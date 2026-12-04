@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html data-theme="">
+<head>
+<title>Why logistical regression is broken with dependent features - Joel Fernandes</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="author" content="Joel Fernandes">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="/page.css">
+<link rel="stylesheet" href="/css/syntax.css">
+<link rel="stylesheet" href="/css/main.css">
+
+</head>
+<body>
+
+<div class="page">
+
+<div class="navmobile">
+<b>Joel's site:</b>
+<a href="/">Home</a> <span class="navsep">&middot;</span>
+<a href="/joel/">Resume</a> <span class="navsep">&middot;</span>
+<a href="/technical.html">Technical Posts</a> <span class="navsep">&middot;</span>
+<a href="/personal.html">Personal Posts</a> <span class="navsep">&middot;</span>
+<a href="/how.html">How!</a> <span class="navsep">&middot;</span>
+<a href="/simulators.html">Simulators</a>
+</div>
+
+<div class="nav">
+<p class="navhdr">Joel's site:</p>
+<a href="/">Home</a><br>
+<a href="/joel/">Resume</a><br>
+<a href="/technical.html">Technical Posts</a><br>
+<a href="/personal.html">Personal Posts</a><br>
+<a href="/how.html">How!</a><br>
+<a href="/simulators.html">Simulators</a><br>
+</div>
+
+<div class="recent">
+<p class="navhdr">Recent technical posts:</p>
+<ul>
+
+
+
+
+<li class="recent">2026-12-03 &raquo;<br><a href="/blog/2026-12-03/two-speed-columns.html">Why logistical regression is broken with dependent features</a></li>
+
+
+
+
+
+
+<li class="recent">2026-11-21 &raquo;<br><a href="/blog/2026-11-21/why-attention-has-an-output-projection.html">Why attention has an output projection: heads add into the residual stream</a></li>
+
+
+
+
+
+
+<li class="recent">2026-11-09 &raquo;<br><a href="/blog/2026-11-09/vanilla-attention-basics-and-llama-kv-cache-design.html">Vanilla attention basics and llama KV cache design</a></li>
+
+
+
+
+
+
+<li class="recent">2026-10-23 &raquo;<br><a href="/blog/2026-10-23/linear-attention-gated-delta-rule.html">How linear attention works: a small memory matrix and the gated delta rule</a></li>
+
+
+
+
+
+
+<li class="recent">2026-10-05 &raquo;<br><a href="/blog/2026-10-05/llama-cpp-kv-cache-memory.html">What does llama.cpp's KV cache actually look like in memory?</a></li>
+
+
+
+
+
+
+<li class="recent">2026-09-15 &raquo;<br><a href="/blog/2026-09-15/build-nanogpt-activation-loss-decay.html">My training run of build-nanoGPT: replacing activation functions to see loss decay</a></li>
+
+
+
+
+
+
+<li class="recent">2026-09-09 &raquo;<br><a href="/blog/2026-09-09/cross-entropy-gradient-accumulation-ddp.html">Multi-GPU calculation of gradients for accelerated training</a></li>
+
+
+
+
+
+
+<li class="recent">2026-09-08 &raquo;<br><a href="/blog/2026-09-08/weight-decay-gravity.html">Weight decay: gravity for a model with too many answers</a></li>
+
+
+
+
+
+
+<li class="recent">2026-09-08 &raquo;<br><a href="/blog/2026-09-08/flash-attention-tiled.html">Flash Attention, tiled: exact attention without the T x T HBM matrix</a></li>
+
+
+
+
+
+
+<li class="recent">2026-08-23 &raquo;<br><a href="/blog/2026-08-23/weight-tying-3-what-it-costs.html">Weight tying, part 3: what it costs and when to stop</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</ul>
+
+<hr>
+
+<p class="navhdr">Recent personal posts:</p>
+<ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<li class="recent">2026-03-20 &raquo;<br><a href="/blog/2026-03-20/waymo-san-francisco.html">My First Waymo Ride in San Francisco</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+<li class="recent">2026-02-24 &raquo;<br><a href="/blog/2026-02-24/happy-accidents.html">Happy Accidents</a></li>
+
+
+
+
+
+
+<li class="recent">2026-02-10 &raquo;<br><a href="/blog/2026-02-10/new-york-trip.html">New York Trip - Celebrating 40</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</ul>
+
+<hr>
+
+<p><a href="/technical.html">All technical posts</a><br>
+<a href="/personal.html">All personal posts</a></p>
+</div>
+
+<div class="site">
+
+<p><a href="/">&laquo; Back to Home</a></p>
+
+<h1 class="title">Why logistical regression is broken with dependent features</h1>
+<p class="meta">03 Dec 2026</p>
+
+<div class="post">
+<p>Why can logistic regression give speed a large coefficient even when speed makes no difference to its predictions? Suppose we’re predicting whether a car crash was fatal. We accidentally give the model two features for speed at impact: x in kilometres per hour and y in miles per hour. There’s only one measurement here. Somebody just converted its units.</p>
+
+<p>Let’s use 1.61 as the conversion factor for this example. If a row says 50 mph, the other column says 80.5 km/h. Logistic regression gives each column a coefficient, or weight, and multiplies the reading by that weight. It adds those contributions to the rest of the score before converting the score into a probability.</p>
+
+<div style="padding:.6em 1em;border-left:3px solid #397674">Speed contribution = W₁ × x + W₂ × y<br />Since x = 1.61 × y, this equals (1.61 × W₁ + W₂) × y.</div>
+
+<p>Now suppose, just for this thought experiment, that speed tells us nothing about whether a crash was fatal. You might expect both speed coefficients to be zero. That works. But look at three ways the model could score that same row:</p>
+
+<p><img src="/images/two-speed-columns/speed.svg" width="346" style="max-width:100%;height:auto" alt="At 50 mph, the weight pairs (0, 0), (1, −1.61), and (−100, 161) contribute 0, 80.5 minus 80.5, and −8050 plus 8050: all zero." /></p>
+
+<p>The first pair ignores both columns. The second looks as if it gives speed a positive weight in kilometres and a negative weight in miles. The third reverses the signs and makes the weights much larger. Yet all three leave the predicted probability unchanged. And this isn’t a coincidence at 50 mph. Double the speed and both sides of each cancellation double too.</p>
+
+<p>What if speed does help predict fatality? Start with any pair of weights that fits the data. Add one to the weight on kilometres per hour and subtract 1.61 from the weight on miles per hour. The first change adds x points to the score; the second takes away exactly x points. You’ve changed both coefficients without changing a single prediction.</p>
+
+<p>That’s the distinction: the data can tell us whether the prediction changes with speed. They can’t tell us how to split that change between two columns recording the same thing. Infinitely many pairs of coefficients describe the same model on these inputs. That means we have a model for predicting the outcome, but not a unique set of weights. Different weight combinations give the same result, so we can’t tell how important either speed column is on its own. That’s a broken model.</p>
+
+<p><em>Speedometer example adapted from <a href="https://stats.stackexchange.com/a/250386">hdkrgr’s answer on Cross Validated</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</em></p>
+
+</div>
+
+<p><a href="/">&laquo; Back to Home</a></p>
+
+<hr>
+<h2>Comments</h2>
+<script src="https://utteranc.es/client.js"
+        repo="joelagnel/joelfernandes.org"
+        issue-term="pathname"
+        theme="github-light"
+        crossorigin="anonymous"
+        async>
+</script>
+
+
+<div class="footer">
+<div class="contact">
+<p>© Joel Fernandes · <a href="https://twitter.com/joel_linux">Twitter</a> · <a href="https://www.linkedin.com/in/joelagnel">LinkedIn</a> · <a href="https://github.com/joelagnel">GitHub</a> · <a href="/about-site.html">About site</a></p>
+</div>
+</div>
+
+</div>
+
+</div>
+
+<button id="dark-mode-btn" onclick="toggleDark()" title="Toggle dark mode">🌙 Dark</button>
+
+<script>
+(function() {
+  var theme = localStorage.getItem('jf-theme') || 'light';
+  if (theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.addEventListener('DOMContentLoaded', function() {
+      var btn = document.getElementById('dark-mode-btn');
+      if (btn) btn.textContent = '☀️ Light';
+    });
+  }
+})();
+
+function toggleDark() {
+  var html = document.documentElement;
+  var btn = document.getElementById('dark-mode-btn');
+  if (html.getAttribute('data-theme') === 'dark') {
+    html.setAttribute('data-theme', '');
+    localStorage.setItem('jf-theme', 'light');
+    btn.textContent = '🌙 Dark';
+  } else {
+    html.setAttribute('data-theme', 'dark');
+    localStorage.setItem('jf-theme', 'dark');
+    btn.textContent = '☀️ Light';
+  }
+}
+</script>
+</body>
+</html>
