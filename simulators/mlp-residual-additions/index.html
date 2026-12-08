@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MLPs as additive vector contributions</title>
+<title>Vector additions: from adding arrows to MLPs and attention heads</title>
 <style>
 :root {
   --ink: #1f2937; --ink2: #4b5563; --line: #d1d5db; --panel: #f8fafc; --accent: #2563eb;
@@ -59,24 +59,52 @@ select { font: inherit; font-size: 18px; padding: 3px 6px; border: 1px solid var
 </head>
 <body>
 <div class="wrap">
-<h1>MLPs as additive vector contributions</h1>
-<p class="sub">An interactive simulator. Drag the sliders and watch the output vector move.</p>
+<h1>Vector additions: from adding arrows to MLPs and attention heads</h1>
+<p class="sub">An interactive simulator. Drag the sliders and watch the sum move.</p>
 
 <p>
-In a transformer, the MLP after each attention layer ends with a down-projection: a matrix <b>W<sub>down</sub></b> that maps
-the hidden layer's activations <b>h</b> to the output <b>y</b>. Written as a matrix-vector product, y = W<sub>down</sub> h.
-Written as a sum over the columns of W<sub>down</sub>, y = h<sub>1</sub>w<sub>1</sub> + h<sub>2</sub>w<sub>2</sub> + h<sub>3</sub>w<sub>3</sub> + h<sub>4</sub>w<sub>4</sub>:
-each hidden neuron adds one whole vector to the output. The neuron's learned weight vector w<sub>i</sub> says <i>what</i> to add, and its
-activation h<sub>i</sub> says <i>how much</i>. The two tabs below show the same idea for an MLP and for the attention heads of a transformer layer. In the MLP tab you can change the activations, the number of hidden neurons n and the feature length d, and the vectors, the sum and the network diagram all follow.
+A transformer layer adds a vector to a token's vector instead of replacing it. Pick a tab, drag the sliders, and watch the sum move.
 </p>
 
 <div class="tabs" role="tablist">
-  <button class="tab" id="tab-mlp" role="tab" aria-selected="true" aria-controls="panel-mlp">MLP neurons</button>
+  <button class="tab" id="tab-vectors" role="tab" aria-selected="true" aria-controls="panel-vectors">Adding vectors</button>
+  <button class="tab" id="tab-mlp" role="tab" aria-selected="false" aria-controls="panel-mlp">MLP neurons</button>
   <button class="tab" id="tab-heads" role="tab" aria-selected="false" aria-controls="panel-heads">Attention heads</button>
 </div>
 
+<!-- ============================ VECTORS TAB ============================ -->
+<section id="panel-vectors" role="tabpanel" aria-labelledby="tab-vectors">
+  <div class="ctrls">
+    <label><input type="checkbox" id="vtip" checked> stack the arrows tip to tail</label>
+    <button class="btn" id="vshuffle">Shuffle the order</button>
+    <button class="btn" id="reset-vectors">Reset</button>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h3>How many vectors</h3>
+        <div class="row"><label for="vn-slider">Vectors n</label><input type="range" id="vn-slider" min="2" max="8" step="1" value="4"><output id="vn-out" for="vn-slider">4</output></div>
+        <div class="eq" id="vorder"></div>
+        <p class="caption" style="margin:4px 0 0">A to D are the example vectors. E to H come from a fixed seeded generator (one decimal, length 1.5 to 4, any direction), so every page load shows the same vectors and adding one never changes the others.</p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>Scale each vector</h3>
+        <div class="result" id="result-vectors"></div>
+        <div class="eq" id="varith"></div>
+        <div id="vsliders"></div>
+        <div id="vlines"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>The vectors as arrows</h3>
+      <svg id="plot-vectors" viewBox="0 0 560 560" role="img" aria-label="The vectors laid tip to tail and their sum"></svg>
+      <p class="caption" style="margin:4px 0 0" id="vcap"></p>
+    </div>
+  </div>
+</section>
+
 <!-- ============================ MLP TAB ============================ -->
-<section id="panel-mlp" role="tabpanel" aria-labelledby="tab-mlp">
+<section id="panel-mlp" role="tabpanel" aria-labelledby="tab-mlp" hidden>
   <div class="ctrls">
     <label><input type="radio" name="mode" value="ordinary" checked> Ordinary MLP: y = sum of neuron contributions</label>
     <label><input type="radio" name="mode" value="residual"> Residual MLP: y = x + sum of neuron contributions</label>
@@ -116,6 +144,7 @@ activation h<sub>i</sub> says <i>how much</i>. The two tabs below show the same 
       </div>
       <svg id="plot-mlp" viewBox="0 0 560 560" role="img" aria-label="Arrows for each neuron's contribution and their sum"></svg>
       <p class="caption" style="margin:4px 0 0" id="plotcap"></p>
+      <p class="caption" style="margin:4px 0 0">Each arrow h<sub>i</sub>w<sub>i</sub> is one vector in the sum, the same kind of arrow as A, B, C and D in the first tab. With the default activations and d = 2 they are those four vectors.</p>
       <h3 style="margin-top:10px">The full output y</h3>
       <div class="strip" id="strip"></div>
     </div>
@@ -164,12 +193,27 @@ activation h<sub>i</sub> says <i>how much</i>. The two tabs below show the same 
   </div>
 </section>
 
+<h2>What the three tabs show</h2>
+<p>
+A transformer layer does not replace a token's vector. It adds a vector to it. The first tab shows that operation by itself: the vectors A, B, C and D
+laid tip to tail, and their sum, the dashed arrow from the origin. Scale any vector, add more vectors, or shuffle the order, and watch what moves and what stays the same.
+</p>
+<p>
+The second tab shows where the same addition happens in an MLP. The MLP ends with a down-projection, a matrix <b>W<sub>down</sub></b> that maps
+the hidden layer's activations <b>h</b> to the output <b>y</b>. Written as a matrix-vector product, y = W<sub>down</sub> h.
+Written as a sum over the columns of W<sub>down</sub>, y = h<sub>1</sub>w<sub>1</sub> + h<sub>2</sub>w<sub>2</sub> + h<sub>3</sub>w<sub>3</sub> + h<sub>4</sub>w<sub>4</sub>:
+each hidden neuron adds one whole vector to the output. The neuron's weights w<sub>i</sub>, one per output cell, say how much it adds to each cell and together form a fixed direction;
+its activation h<sub>i</sub> says how active the neuron is. With the default numbers the four neuron arrows h<sub>i</sub>w<sub>i</sub> are exactly the vectors A, B, C and D of the first tab.
+In the MLP tab you can change the activations, the number of hidden neurons n and the feature length d, and the vectors, the sum and the network diagram all follow.
+The third tab applies the same picture to the attention heads of a transformer layer.
+</p>
+
 <h2>Down-projection as vector addition</h2>
 <p>
 Take an MLP with four hidden neurons and two output neurons. The usual way to write the down-projection is y = W<sub>down</sub> h, where each
 output is a dot product of one row of W<sub>down</sub> with h. The same product can be computed column by column:
 y = h<sub>1</sub>w<sub>1</sub> + h<sub>2</sub>w<sub>2</sub> + h<sub>3</sub>w<sub>3</sub> + h<sub>4</sub>w<sub>4</sub>. Each w<sub>i</sub> is a whole output-sized
-vector (here two numbers) and each h<sub>i</sub> is a single number, the neuron's activation. In code this is
+vector (here two numbers: how much the neuron adds to each output cell) and each h<sub>i</sub> is a single number, the neuron's activation, how active it is. In code this is
 <code>output = zeros(output_dim); for i in range(hidden_dim): output += hidden[i] * W_down[:, i]</code>,
 which is mathematically the same as the matrix-vector product. Bias is omitted here.
 </p>
@@ -187,7 +231,7 @@ instead of replacing it, layers can be stacked: an attention layer and an MLP la
 <h2>Why this view is useful</h2>
 <p>
 A hidden neuron has two parts. The <b>feature detector</b> is the up-projection followed by the nonlinearity: it decides when and how strongly the neuron activates.
-The <b>feature writer</b> is its column of the down-projection: it decides which vector the neuron adds to the output or to the residual stream.
+The <b>feature writer</b> is its column of the down-projection: it decides how much the neuron adds to each output cell, and so which direction it writes into the output or the residual stream.
 Having more hidden neurons than output dimensions gives the layer a larger set of learned directions that it can switch on selectively and combine. Seen this way, the down-projection builds a
 representation by superimposing learned feature vectors; it is not only a reduction in dimension. This is the same reading that mechanistic interpretability work
 uses for transformer MLPs. The attention-heads tab applies it to heads: each head's output is mapped by its slice of W<sub>O</sub> and added to the stream.
@@ -234,6 +278,23 @@ function computeHeads(preset, s1, s2) {
   const a = vscale(c1, s1), b = vscale(c2, s2);
   const afterA = vadd(BANK, a), afterB = vadd(afterA, b);
   return { contribs: [a, b], steps: [afterA, afterB], final: afterB };
+}
+// ---- Adding vectors tab: A, B, C, D are the PDF's four neuron contributions h_i w_i; E..H come from the seeded generator
+const MAX_V = 8, VEC_NAMES = 'ABCDEFGH';
+const VEC_DEFAULT = [[2.5, 5], [-2, 1], [4, -2], [-0.5, -1]];
+function vectorAt(i) {
+  if (i < 4) return VEC_DEFAULT[i].slice();
+  const ang = seeded(i, 0, 4) * 2 * Math.PI, len = 1.5 + seeded(i, 1, 4) * 2.5;      // length 1.5..4, any direction
+  return [tenth(len * Math.cos(ang)), tenth(len * Math.sin(ang))];                    // one decimal
+}
+function vectorsFor(n) { const vs = []; for (let i = 0; i < n; i++) vs.push(vectorAt(i)); return vs; }
+function computeVectors(vs, scales, order) {
+  const scaled = vs.map((v, i) => vscale(v, scales[i]));
+  const ord = order || vs.map((_, i) => i);
+  let p = [0, 0]; const path = [[0, 0]];
+  ord.forEach(i => { p = vadd(p, scaled[i]); path.push(p); });
+  const sum = scaled.reduce((a, c) => vadd(a, c), [0, 0]);
+  return { scaled, order: ord, path, sum };
 }
 </script>
 
@@ -510,18 +571,86 @@ function computeHeads(preset, s1, s2) {
       rows.map(r => '<tr><td>' + r[0] + '</td>' + r[1].map(v => '<td class="num">' + f3(v) + '</td>').join('') + '</tr>').join('');
   }
 
+
+  /* ======================== Adding vectors tab ======================== */
+  const idOrder = n => Array.from({ length: n }, (_, i) => i);
+  const V = { n: 4, s: [1, 1, 1, 1, 1, 1, 1, 1], order: idOrder(4), tip: true };
+  let vRange = [], vOut = [];
+  const signed = (parts) => parts.map((v, k) => { const t = fmt(Math.abs(v), 2); return k === 0 ? (v < 0 ? '−' + t : t) : (v < 0 ? ' − ' : ' + ') + t; }).join('');
+  function buildVSliders() {
+    const box = $('vsliders'); box.textContent = ''; vRange = []; vOut = [];
+    for (let i = 0; i < V.n; i++) {
+      const L = VEC_NAMES[i], row = document.createElement('div'); row.className = 'row';
+      const lab = document.createElement('label'); lab.htmlFor = 'vs' + (i + 1); lab.style.color = COLORS[i]; lab.textContent = L + ' ' + vec(vectorAt(i), 1) + ' ×';
+      const r = document.createElement('input'); r.type = 'range'; r.id = 'vs' + (i + 1); r.min = -3; r.max = 3; r.step = 0.1; r.value = V.s[i]; r.style.color = COLORS[i];
+      const o = document.createElement('output'); o.htmlFor = r.id;
+      r.addEventListener('input', () => { V.s[i] = parseFloat(r.value); drawVectors(); });
+      row.append(lab, r, o); box.appendChild(row); vRange.push(r); vOut.push(o);
+    }
+  }
+  $('vn-slider').addEventListener('input', e => { V.n = +e.target.value; V.order = idOrder(V.n); buildVSliders(); drawVectors(); });
+  $('vtip').addEventListener('change', e => { V.tip = e.target.checked; drawVectors(); });
+  $('vshuffle').addEventListener('click', () => {
+    const cur = V.order.join(); let o, tries = 0;
+    do { o = idOrder(V.n); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = o[i]; o[i] = o[j]; o[j] = t; } tries++; } while (o.join() === cur && tries < 30);
+    if (o.join() === cur) { const t = o[0]; o[0] = o[1]; o[1] = t; }
+    V.order = o; drawVectors();
+  });
+  $('reset-vectors').addEventListener('click', () => {
+    V.n = 4; V.s = [1, 1, 1, 1, 1, 1, 1, 1]; V.order = idOrder(4); V.tip = true; $('vtip').checked = true; $('vn-slider').value = 4;
+    buildVSliders(); drawVectors();
+  });
+  function drawVectors() {
+    const vs = vectorsFor(V.n), sc = V.s.slice(0, V.n), m = computeVectors(vs, sc, V.order);
+    $('vn-out').textContent = V.n;
+    vRange.forEach((r, i) => { r.value = V.s[i]; vOut[i].textContent = fmt(V.s[i], 1); });
+    const names = vs.map((_, i) => VEC_NAMES[i]);
+    $('vlines').innerHTML = m.scaled.map((c, i) => '<div class="eq" style="color:' + COLORS[i] + '" id="vline' + (i + 1) + '" data-vec="' + JSON.stringify(c) + '">' + names[i] + ' &times; ' + fmt(V.s[i], 1) + ' = ' + vec(c, 2) + '</div>').join('');
+    $('result-vectors').textContent = 'Sum = ' + names.join(' + ') + ' = [' + m.sum.map(v => fmt(v, 2)).join(', ') + ']';
+    $('result-vectors').dataset.vec = JSON.stringify(m.sum);
+    $('varith').innerHTML = ['x', 'y'].map((ax, k) => '<div id="arith-' + ax + '">' + ax + ': ' + signed(m.scaled.map(c => c[k])) + ' = ' + fmt(m.sum[k], 2) + '</div>').join('');
+    $('vorder').textContent = V.tip ? 'drawing order, tip to tail: ' + m.order.map(i => names[i]).join(' → ') : 'all arrows start at the origin';
+    $('vorder').dataset.order = JSON.stringify(m.order);
+    $('vcap').textContent = V.tip
+      ? 'Each arrow starts where the previous one ends. The dashed black arrow is the sum: from the origin to the end of the last arrow. Shuffle the order and the path changes; the sum does not.'
+      : 'Every arrow starts at the origin. The dashed black arrow is the sum of all of them. An arrow shorter than a few pixels is drawn as a dot so it never disappears.';
+    const svg = $('plot-vectors'); svg.textContent = '';
+    defs(svg, COLORS.concat(['#111827']));
+    let ext = 1; m.path.forEach(q => { ext = Math.max(ext, Math.abs(q[0]), Math.abs(q[1])); });
+    m.scaled.forEach(c => { ext = Math.max(ext, Math.abs(c[0]), Math.abs(c[1])); });
+    const R = niceRange(ext + 0.5), sp = plotSpace(svg, { xmin: -R, xmax: R, ymin: -R, ymax: R }, R > 12 ? 4 : 2);
+    const TINY = 18, pxlen = c => Math.hypot(c[0] * sp.sx, c[1] * sp.sy);
+    m.order.forEach((i, k) => {
+      const c = m.scaled[i], from = V.tip ? m.path[k] : [0, 0], to = vadd(from, c), L = names[i];
+      if (pxlen(c) < TINY) {
+        el('circle', { cx: sp.px(from[0]), cy: sp.py(from[1]), r: 8, fill: COLORS[i], 'fill-opacity': 0.9, stroke: '#fff', 'stroke-width': 2, id: 'vec-arrow-' + L, 'data-dx': c[0], 'data-dy': c[1], 'data-x': to[0], 'data-y': to[1], 'data-tiny': 1 }, svg);
+        el('text', { x: sp.px(from[0]) + 13, y: sp.py(from[1]) - 10, 'font-size': 19, 'font-weight': 700, fill: COLORS[i], 'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 4 }, svg, L);
+      } else {
+        arrow(svg, sp, from, to, COLORS[i], i, { id: 'vec-arrow-' + L, w: 5, label: L, normal: true, t: 0.35 + 0.3 * (k % 2), side: k % 2 ? -1 : 1, full: c });
+      }
+    });
+    if (pxlen(m.sum) < TINY) {
+      el('circle', { cx: sp.px(0), cy: sp.py(0), r: 11, fill: 'none', stroke: '#111827', 'stroke-width': 3.5, 'stroke-dasharray': '5 4', id: 'vec-arrow-sum', 'data-dx': m.sum[0], 'data-dy': m.sum[1], 'data-x': m.sum[0], 'data-y': m.sum[1], 'data-tiny': 1 }, svg);
+      el('text', { x: sp.px(0) + 16, y: sp.py(0) - 14, 'font-size': 19, 'font-weight': 700, fill: '#111827', 'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 4 }, svg, 'sum');
+    } else {
+      arrow(svg, sp, [0, 0], m.sum, '#111827', COLORS.length, { id: 'vec-arrow-sum', w: 4, dash: '10 7', label: 'sum', lx: -26, ly: -12, full: m.sum });
+    }
+  }
+
   /* ======================== tabs ======================== */
   function showTab(name) {
-    const mlp = name === 'mlp';
-    $('panel-mlp').hidden = !mlp; $('panel-heads').hidden = mlp;
-    $('tab-mlp').setAttribute('aria-selected', mlp); $('tab-heads').setAttribute('aria-selected', !mlp);
-    if (mlp) drawMLP(); else drawHeads();
+    const panels = { vectors: 'panel-vectors', mlp: 'panel-mlp', heads: 'panel-heads' };
+    Object.keys(panels).forEach(k => { $(panels[k]).hidden = k !== name; $('tab-' + k).setAttribute('aria-selected', k === name); });
+    if (name === 'vectors') drawVectors(); else if (name === 'mlp') drawMLP(); else drawHeads();
+    try { history.replaceState(null, '', '#' + name); } catch (e) { /* file:// and sandboxed frames */ }
   }
+  $('tab-vectors').addEventListener('click', () => showTab('vectors'));
   $('tab-mlp').addEventListener('click', () => showTab('mlp'));
   $('tab-heads').addEventListener('click', () => showTab('heads'));
-  buildHSliders(); buildXInputs(); buildAxisSelects();
-  if (location.hash === '#heads') showTab('heads'); else showTab('mlp');
-  buildHeadSliders();
+  buildHSliders(); buildXInputs(); buildAxisSelects(); buildVSliders(); buildHeadSliders();
+  const startTab = location.hash === '#heads' ? 'heads' : (location.hash === '#mlp' ? 'mlp' : 'vectors');
+  showTab(startTab);
+  window.addEventListener('hashchange', () => { const t = location.hash.replace('#', ''); if (['vectors', 'mlp', 'heads'].includes(t)) showTab(t); });
 })();
 </script>
 </body>
