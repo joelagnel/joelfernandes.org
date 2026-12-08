@@ -481,19 +481,19 @@ animates a piece of hardware or an algorithm step by step.
 
 
 <div style="margin: 1.5em 0; padding: 1.2em 1.4em; border-left: 4px solid #4a7fb5; background: #f6f9fc; border-radius: 0 6px 6px 0;">
-  <h3 style="margin-top: 0;"><a href="/simulators/mlp-residual-additions/index.html">MLPs as additive vector contributions</a></h3>
+  <h3 style="margin-top: 0;"><a href="/simulators/mlp-residual-additions/index.html">Vector additions: from adding arrows to MLPs and attention heads</a></h3>
   <p style="margin: 0.5em 0;">
-    <a href="/simulators/mlp-residual-additions/index.html"><img src="/images/simulators/mlp-residual-additions.png" alt="The MLP simulator: a network diagram with four hidden neurons and an arrow graph showing each neuron's vector and their sum" style="max-width: 100%; width: 560px; border: 1px solid #d1d5db; border-radius: 6px;"></a>
+    <a href="/simulators/mlp-residual-additions/index.html"><img src="/images/simulators/mlp-residual-additions.png" alt="The vector additions simulator: arrows A, B, C and D stacked tip to tail with a dashed sum, and a scale slider for each vector" style="max-width: 100%; width: 560px; border: 1px solid #d1d5db; border-radius: 6px;"></a>
   </p>
   <p style="margin: 0.5em 0 0 0; color: #444;">
-    The down-projection of an MLP written as a sum of vectors: each hidden neuron adds one weight vector to the output, scaled by its
-    activation, so y = h<sub>1</sub>w<sub>1</sub> + h<sub>2</sub>w<sub>2</sub> + &hellip; Drag the activation sliders and the arrows, the dashed sum
-    and the network diagram update. Two more sliders set the number of hidden neurons n (1 to 12) and the feature length d (2 to 8). A switch adds the skip
-    connection, y = x + sum, to show a residual MLP, and a second tab applies the same picture to the output projection of two attention heads
-    writing into the residual stream.
+    The first tab adds arrows: vectors A, B, C and D are stacked tip to tail and the dashed arrow from the origin is their sum, [4, 3]. Scale each
+    vector with its own slider (&minus;3 to 3), change how many vectors there are (2 to 8), shuffle the order, or draw them all from the origin.
+    The second tab shows that an MLP does exactly this: y = h<sub>1</sub>w<sub>1</sub> + h<sub>2</sub>w<sub>2</sub> + &hellip;, each hidden neuron adds
+    its weight vector scaled by its activation, with sliders for the number of neurons and the feature length, and a switch for the skip connection
+    y = x + sum. The third tab applies the same picture to the output projection of two attention heads writing into the residual stream.
   </p>
   <p style="margin: 0.6em 0 0 0; color: #666; font-size: 0.93em;">
-    single web page, no install &middot; activations from &minus;3 to 3 &middot; ordinary or residual MLP &middot; pick which two of the d features to plot &middot; attention-heads tab
+    single web page, no install &middot; adding-vectors tab &middot; scales from &minus;3 to 3 &middot; ordinary or residual MLP &middot; attention-heads tab
   </p>
 </div>
 </div>
