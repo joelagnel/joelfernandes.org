@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MLPs as additive vector contributions</title>
+<style>
+:root {
+  --ink: #1f2937; --ink2: #4b5563; --line: #d1d5db; --panel: #f8fafc; --accent: #2563eb;
+  --n1: #2563eb; --n2: #16a34a; --n3: #d97706; --n4: #9333ea;
+  --sans: "Helvetica Neue", Helvetica, Arial, "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #fff; color: var(--ink); font-family: var(--sans); }
+body { font-size: 19px; line-height: 1.5; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 18px 22px 48px; }
+h1 { font-size: 34px; margin: 6px 0 4px; line-height: 1.2; }
+h2 { font-size: 26px; margin: 34px 0 8px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+p { margin: 0.6em 0; max-width: 62em; }
+a { color: var(--accent); }
+.sub { color: var(--ink2); margin-top: 0; }
+.tabs { display: flex; gap: 8px; margin: 18px 0 10px; flex-wrap: wrap; }
+.tab { font: inherit; font-size: 20px; padding: 8px 18px; border: 2px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; cursor: pointer; }
+.tab[aria-selected="true"] { border-color: var(--accent); background: #eff6ff; font-weight: 700; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } body { font-size: 17px; } h1 { font-size: 27px; } }
+@media (max-width: 520px) { table { font-size: 15px; table-layout: fixed; word-break: break-word; } th, td { padding: 5px 3px; } .row { grid-template-columns: 7.5em minmax(0, 1fr) 3em; gap: 6px; } .row label { font-size: 17px; } .wrap { padding: 14px 12px 40px; } }
+.card { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 12px 14px; }
+.card h3 { margin: 0 0 6px; font-size: 21px; }
+svg { display: block; width: 100%; height: auto; background: #fff; border-radius: 6px; }
+svg text { font-family: var(--sans); }
+.row { display: grid; grid-template-columns: 11.5em minmax(0, 1fr) 3.4em; align-items: center; gap: 10px; margin: 8px 0; }
+.row label { font-size: 19px; font-weight: 600; }
+.row output { font-family: var(--mono); font-size: 19px; text-align: right; }
+input[type=range] { width: 100%; height: 30px; accent-color: currentColor; }
+input[type=number] { font: inherit; font-family: var(--mono); font-size: 19px; width: 5.2em; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; }
+.eq { font-family: var(--mono); font-size: 18px; margin: 3px 0; overflow-wrap: anywhere; }
+.result { font-family: var(--mono); font-size: 23px; font-weight: 700; margin: 10px 0 2px; }
+.ctrls { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.ctrls label { font-size: 19px; display: flex; gap: 6px; align-items: center; cursor: pointer; }
+button.btn { font: inherit; font-size: 19px; padding: 6px 16px; border: 2px solid var(--line); background: #fff; border-radius: 8px; cursor: pointer; }
+button.btn:hover { border-color: var(--accent); }
+table { border-collapse: collapse; width: 100%; font-size: 18px; margin: 8px 0; }
+th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+td.num, th.num { text-align: right; font-family: var(--mono); }
+th { background: #eef2f7; }
+.act { background: #fff7d6; }
+.caption { color: var(--ink2); font-size: 17px; }
+.n1 { color: var(--n1); } .n2 { color: var(--n2); } .n3 { color: var(--n3); } .n4 { color: var(--n4); }
+.foot { margin-top: 40px; color: var(--ink2); font-size: 17px; }
+select { font: inherit; font-size: 18px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.strip { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; }
+.cell { min-width: 3.6em; padding: 6px 8px; border: 2px solid var(--line); border-radius: 6px; background: #fff; font-family: var(--mono); font-size: 17px; text-align: center; }
+.cell.sel { border-color: #111827; background: #fff7d6; }
+.cell small { display: block; color: var(--ink2); font-size: 13px; font-family: var(--sans); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>MLPs as additive vector contributions</h1>
+<p class="sub">An interactive simulator. Drag the sliders and watch the output vector move.</p>
+
+<p>
+In a transformer, the MLP after each attention layer ends with a down-projection: a matrix <b>W<sub>down</sub></b> that maps
+the hidden layer's activations <b>h</b> to the output <b>y</b>. Written as a matrix-vector product, y = W<sub>down</sub> h.
+Written as a sum over the columns of W<sub>down</sub>, y = h<sub>1</sub>w<sub>1</sub> + h<sub>2</sub>w<sub>2</sub> + h<sub>3</sub>w<sub>3</sub> + h<sub>4</sub>w<sub>4</sub>:
+each hidden neuron adds one whole vector to the output. The neuron's learned weight vector w<sub>i</sub> says <i>what</i> to add, and its
+activation h<sub>i</sub> says <i>how much</i>. The two tabs below show the same idea for an MLP and for the attention heads of a transformer layer. In the MLP tab you can change the activations, the number of hidden neurons n and the feature length d, and the vectors, the sum and the network diagram all follow.
+</p>
+
+<div class="tabs" role="tablist">
+  <button class="tab" id="tab-mlp" role="tab" aria-selected="true" aria-controls="panel-mlp">MLP neurons</button>
+  <button class="tab" id="tab-heads" role="tab" aria-selected="false" aria-controls="panel-heads">Attention heads</button>
+</div>
+
+<!-- ============================ MLP TAB ============================ -->
+<section id="panel-mlp" role="tabpanel" aria-labelledby="tab-mlp">
+  <div class="ctrls">
+    <label><input type="radio" name="mode" value="ordinary" checked> Ordinary MLP: y = sum of neuron contributions</label>
+    <label><input type="radio" name="mode" value="residual"> Residual MLP: y = x + sum of neuron contributions</label>
+    <label><input type="checkbox" id="tip" checked> stack the arrows tip to tail</label>
+    <button class="btn" id="reset-mlp">Reset</button>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h3>The MLP: input, hidden layer, output</h3>
+        <svg id="net" viewBox="0 0 680 340" role="img" aria-label="Input layer, hidden layer and output layer of the MLP"></svg>
+        <p class="caption" style="margin:4px 0 0">Each hidden neuron writes one weight vector w<sub>i</sub> (a column of W<sub>down</sub>, one weight per output) to the output.
+        Edge width follows the size of the weight and edge opacity follows the activation, so a neuron with activation 0 fades out.
+        The grey edges into the hidden layer are the up-projection; the simulator sets the activations h<sub>i</sub> directly with the sliders instead of computing them from the input.</p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>Size of the MLP</h3>
+        <div class="row"><label for="n-slider">Hidden neurons n</label><input type="range" id="n-slider" min="1" max="12" step="1" value="4"><output id="n-out" for="n-slider">4</output></div>
+        <div class="row"><label for="d-slider">Feature length d</label><input type="range" id="d-slider" min="2" max="8" step="1" value="2"><output id="d-out" for="d-slider">2</output></div>
+        <div class="eq" id="count"></div>
+        <p class="caption" style="margin:4px 0 0">Input and output have the same length d. In a transformer MLP the output is added back to the input through the skip connection, so the two vectors must have the same size.
+        Each extra hidden neuron adds one more vector to the sum.</p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>Activations h<sub>i</sub></h3>
+        <div id="sliders"></div>
+        <div id="lines"></div>
+        <div class="result" id="result-mlp"></div>
+        <div id="xinputs" hidden></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>The contributions as arrows</h3>
+      <div class="ctrls" id="planeCtl" hidden>
+        <label>x axis = feature <select id="ax" aria-label="feature on the x axis"></select></label>
+        <label>y axis = feature <select id="ay" aria-label="feature on the y axis"></select></label>
+      </div>
+      <svg id="plot-mlp" viewBox="0 0 560 560" role="img" aria-label="Arrows for each neuron's contribution and their sum"></svg>
+      <p class="caption" style="margin:4px 0 0" id="plotcap"></p>
+      <h3 style="margin-top:10px">The full output y</h3>
+      <div class="strip" id="strip"></div>
+    </div>
+  </div>
+  <table id="cmp">
+    <tr><th></th><th>Ordinary MLP</th><th>Residual MLP</th></tr>
+    <tr><td>Starts from</td><td data-col="ordinary">zero (ignoring bias)</td><td data-col="residual">the existing representation x</td></tr>
+    <tr><td>Does</td><td data-col="ordinary">constructs a new representation</td><td data-col="residual">modifies an existing representation</td></tr>
+    <tr><td>Output</td><td data-col="ordinary">y = sum of neuron contributions</td><td data-col="residual">y = x + sum of neuron contributions</td></tr>
+  </table>
+</section>
+
+<!-- ============================ HEADS TAB ============================ -->
+<section id="panel-heads" role="tabpanel" aria-labelledby="tab-heads" hidden>
+  <p>
+    The same picture for attention. The token is <i>bank</i> in "the river bank". Each head hands back a small vector, and W<sub>O</sub>, the output
+    projection, maps it onto all four cells of the stream (water, money, filler, place). The result is added into the residual stream,
+    the running vector the token carries from layer to layer. Head 1 answers "which bank, river or money?" and head 2 answers
+    "is <i>the</i> right before me?". With one head, both questions share one softmax and the head hands back one vector.
+  </p>
+  <div class="ctrls">
+    <label><input type="radio" name="preset" value="two" checked> Two heads, one question each</label>
+    <label><input type="radio" name="preset" value="one"> One head, both questions at once</label>
+    <label><input type="checkbox" id="ghost" checked> show the other case's result as a ghost point</label>
+    <button class="btn" id="reset-heads">Reset</button>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h3>Scale each head's contribution</h3>
+        <div id="hsliders"></div>
+        <div id="hlines"></div>
+        <div class="result" id="result-heads"></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>The four cells of the stream</h3>
+        <table id="htable"></table>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Water and filler</h3>
+      <svg id="plot-heads" viewBox="0 0 560 560" role="img" aria-label="bank's embedding plus each head's contribution"></svg>
+      <p class="caption" style="margin:4px 0 0">Toy numbers. Only the water and filler cells are drawn; money and place are in the table. Real heads are not cleanly one question each.
+      The vectors are those of <a href="/blog/2026-11-21/why-attention-has-an-output-projection.html">the post on the output projection</a>.</p>
+    </div>
+  </div>
+</section>
+
+<h2>Down-projection as vector addition</h2>
+<p>
+Take an MLP with four hidden neurons and two output neurons. The usual way to write the down-projection is y = W<sub>down</sub> h, where each
+output is a dot product of one row of W<sub>down</sub> with h. The same product can be computed column by column:
+y = h<sub>1</sub>w<sub>1</sub> + h<sub>2</sub>w<sub>2</sub> + h<sub>3</sub>w<sub>3</sub> + h<sub>4</sub>w<sub>4</sub>. Each w<sub>i</sub> is a whole output-sized
+vector (here two numbers) and each h<sub>i</sub> is a single number, the neuron's activation. In code this is
+<code>output = zeros(output_dim); for i in range(hidden_dim): output += hidden[i] * W_down[:, i]</code>,
+which is mathematically the same as the matrix-vector product. Bias is omitted here.
+</p>
+
+<h2>How this relates to residual connections</h2>
+<p>
+In a transformer, the MLP writes into the residual stream: y = x + W<sub>down</sub> h, which expands to
+y = x + h<sub>1</sub>w<sub>1</sub> + &hellip; + h<sub>n</sub>w<sub>n</sub>. Each hidden neuron writes an additive contribution into the stream.
+Switch the simulator to the residual MLP to see this: the arrows now start at x instead of the origin. The term residual addition
+is reserved for the case where the contributions are added to an existing input representation through a skip connection.
+In the ordinary MLP the same contributions are added to zero. Because every layer adds to the vector it receives
+instead of replacing it, layers can be stacked: an attention layer and an MLP layer each add their contributions on top of what the earlier layers wrote.
+</p>
+
+<h2>Why this view is useful</h2>
+<p>
+A hidden neuron has two parts. The <b>feature detector</b> is the up-projection followed by the nonlinearity: it decides when and how strongly the neuron activates.
+The <b>feature writer</b> is its column of the down-projection: it decides which vector the neuron adds to the output or to the residual stream.
+Having more hidden neurons than output dimensions gives the layer a larger set of learned directions that it can switch on selectively and combine. Seen this way, the down-projection builds a
+representation by superimposing learned feature vectors; it is not only a reduction in dimension. This is the same reading that mechanistic interpretability work
+uses for transformer MLPs. The attention-heads tab applies it to heads: each head's output is mapped by its slice of W<sub>O</sub> and added to the stream.
+</p>
+
+<p class="foot"><a href="/simulators.html">&larr; All simulators</a></p>
+</div>
+
+<script id="math">
+// Pure math, no DOM: used by the page and by the node test.
+const MAX_N = 12, MAX_D = 8, SIM_SEED = 20261208;
+const PDF_W = [[1, 2], [-2, 1], [2, -1], [-1, -2]];            // w1..w4 for d = 2, exactly as in the PDF
+const PDF_H = [2.5, 1, 2, 0.5];                                 // default activations of neurons 1..4
+const WO = [[1, .2, 0, 0], [0, 1, 0, .2], [.2, 0, 1, 0], [0, 0, .2, 1]];   // rows: head 1 owns rows 1-2, head 2 rows 3-4
+const HEAD1_OUT = [0.511, 0.104], HEAD2_OUT = [0.752, 0.149];
+const SINGLE_OUT = [0.253, 0.051, 0.604, 0.222];
+const BANK = [0.3, 0.3, 0, 0.9];                                // water, money, filler, place
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function seeded(i, k, salt) { return mulberry32(SIM_SEED + salt * 100003 + i * 1009 + k * 31)(); }   // one stable number per (neuron, feature, purpose)
+function tenth(v) { const r = Math.round(v * 10) / 10; return r === 0 ? 0 : r; }
+function weightAt(i, k) { return (i < 4 && k < 2) ? PDF_W[i][k] : tenth(seeded(i, k, 1) * 4 - 2); }     // -2..2, one decimal
+function weightsFor(n, d) { const W = []; for (let i = 0; i < n; i++) { const w = []; for (let k = 0; k < d; k++) w.push(weightAt(i, k)); W.push(w); } return W; }
+function defaultActivation(i) { return i < 4 ? PDF_H[i] : tenth(seeded(i, 0, 2) * 3 - 0.5); }            // -0.5..2.5
+function defaultH(n) { const h = []; for (let i = 0; i < n; i++) h.push(defaultActivation(i)); return h; }
+function defaultX(d) { const x = []; for (let k = 0; k < d; k++) x.push(k < 2 ? 1 : tenth(seeded(0, k, 3) * 2 - 1)); return x; }
+function vadd(a, b) { return a.map((v, i) => v + b[i]); }
+function vscale(a, s) { return a.map(v => v * s); }
+function rowTimes(vec, rows) { let out = rows[0].map(() => 0); vec.forEach((v, i) => { out = vadd(out, vscale(rows[i], v)); }); return out; }
+function computeMLP(h, W, mode, x) {
+  const contrib = h.map((hi, i) => vscale(W[i], hi));
+  const start = mode === 'residual' ? x.slice() : W[0].map(() => 0);
+  let y = start.slice();
+  contrib.forEach(c => { y = vadd(y, c); });
+  return { contrib, start, y };
+}
+function computeHeads(preset, s1, s2) {
+  const c1 = rowTimes(HEAD1_OUT, [WO[0], WO[1]]);
+  const c2 = rowTimes(HEAD2_OUT, [WO[2], WO[3]]);
+  const cs = rowTimes(SINGLE_OUT, WO);
+  if (preset === 'one') {
+    const c = vscale(cs, s1);
+    return { contribs: [c], steps: [vadd(BANK, c)], final: vadd(BANK, c) };
+  }
+  const a = vscale(c1, s1), b = vscale(c2, s2);
+  const afterA = vadd(BANK, a), afterB = vadd(afterA, b);
+  return { contribs: [a, b], steps: [afterA, afterB], final: afterB };
+}
+</script>
+
+<script>
+(function () {
+  const NS = 'http://www.w3.org/2000/svg';
+  const COLORS = ['#2563eb', '#16a34a', '#d97706', '#9333ea', '#dc2626', '#0891b2', '#be185d', '#65a30d', '#7c3aed', '#ea580c', '#0d9488', '#a16207'];
+  const $ = id => document.getElementById(id);
+  const fmt = (v, d) => { d = d == null ? 2 : d; const s = (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toString(); return s === '-0' ? '0' : s; };
+  const f3 = v => fmt(v, 3);
+  const vec = (a, d) => '(' + a.map(v => fmt(v, d)).join(', ') + ')';
+  function el(tag, attrs, parent, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function defs(svg, colors) {
+    const d = el('defs', {}, svg);
+    colors.forEach((c, i) => {
+      const m = el('marker', { id: svg.id + '-m' + i, markerUnits: 'userSpaceOnUse', markerWidth: 18, markerHeight: 18, refX: 16, refY: 9, orient: 'auto' }, d);
+      el('path', { d: 'M1,2 L16,9 L1,16 z', fill: c }, m);
+    });
+  }
+
+  /* ---------- generic plot: math (x, y) to svg pixels ---------- */
+  function plotSpace(svg, b, step) {
+    const VB = 560, L = 56, R = 520, T = 28, B = 492;   // plot box inside the 560 viewBox
+    const sx = (R - L) / (b.xmax - b.xmin), sy = (B - T) / (b.ymax - b.ymin);
+    const px = x => L + (x - b.xmin) * sx, py = y => B - (y - b.ymin) * sy;
+    for (let gx = Math.ceil(b.xmin / step) * step; gx <= b.xmax + 1e-9; gx += step)
+      el('line', { x1: px(gx), y1: T, x2: px(gx), y2: B, stroke: '#e5e7eb', 'stroke-width': 1 }, svg);
+    for (let gy = Math.ceil(b.ymin / step) * step; gy <= b.ymax + 1e-9; gy += step)
+      el('line', { x1: L, y1: py(gy), x2: R, y2: py(gy), stroke: '#e5e7eb', 'stroke-width': 1 }, svg);
+    el('line', { x1: L, y1: py(0), x2: R, y2: py(0), stroke: '#6b7280', 'stroke-width': 1.5 }, svg);
+    el('line', { x1: px(0), y1: T, x2: px(0), y2: B, stroke: '#6b7280', 'stroke-width': 1.5 }, svg);
+    const lab = (gx) => Math.abs(gx) < 1e-9 ? null : fmt(gx, 2);
+    for (let gx = Math.ceil(b.xmin / step) * step; gx <= b.xmax + 1e-9; gx += step) { const t = lab(gx); if (t) el('text', { x: px(gx), y: py(0) + 20, 'text-anchor': 'middle', 'font-size': 15, fill: '#6b7280' }, svg, t); }
+    for (let gy = Math.ceil(b.ymin / step) * step; gy <= b.ymax + 1e-9; gy += step) { const t = lab(gy); if (t) el('text', { x: px(0) - 8, y: py(gy) + 5, 'text-anchor': 'end', 'font-size': 15, fill: '#6b7280' }, svg, t); }
+    return { px, py, L, R, T, B, sx, sy, VB };
+  }
+  function arrow(svg, sp, from, to, color, mi, opts) {
+    opts = opts || {};
+    const a = el('line', {
+      x1: sp.px(from[0]), y1: sp.py(from[1]), x2: sp.px(to[0]), y2: sp.py(to[1]),
+      stroke: color, 'stroke-width': opts.w || 5, 'stroke-linecap': 'round',
+      'marker-end': 'url(#' + svg.id + '-m' + mi + ')',
+      'stroke-dasharray': opts.dash || '', 'data-x': to[0], 'data-y': to[1], 'data-dx': to[0] - from[0], 'data-dy': to[1] - from[1]
+    }, svg);
+    if (opts.full) a.setAttribute('data-full', JSON.stringify(opts.full));
+    if (opts.id) a.id = opts.id;
+    if (opts.label) {
+      const x1 = sp.px(from[0]), y1 = sp.py(from[1]), x2 = sp.px(to[0]), y2 = sp.py(to[1]);
+      const t = opts.t == null ? 0.5 : opts.t, mx = x1 + (x2 - x1) * t, my = y1 + (y2 - y1) * t;
+      let tx = mx + (opts.lx || 8), ty = my + (opts.ly || -8), anchor = 'start';
+      if (opts.normal) {            // place the label beside the arrow, on alternating sides, so stacked arrows do not hide each other's labels
+        const L = Math.hypot(x2 - x1, y2 - y1) || 1; let nx = -(y2 - y1) / L, ny = (x2 - x1) / L;
+        if (ny > 0) { nx = -nx; ny = -ny; }
+        const side = opts.side || 1; tx = mx + nx * 20 * side; ty = my + ny * 20 * side + 6; anchor = nx * side < -0.2 ? 'end' : (nx * side > 0.2 ? 'start' : 'middle');
+      }
+      const tt = el('text', { x: tx, y: ty, 'text-anchor': anchor, 'font-size': 19, 'font-weight': 700, fill: color, 'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 4 }, svg, opts.label);
+      tt.setAttribute('data-label', opts.label);
+    }
+    return a;
+  }
+
+  /* ======================== MLP tab ======================== */
+  const S = { n: 4, d: 2, h: defaultH(MAX_N), mode: 'ordinary', x: defaultX(MAX_D), tip: true, ax: 1, ay: 2 };
+  let rangeEls = [], outEls = [];
+  function buildHSliders() {
+    const box = $('sliders'); box.textContent = ''; rangeEls = []; outEls = [];
+    for (let i = 0; i < S.n; i++) {
+      const row = document.createElement('div'); row.className = 'row';
+      const lab = document.createElement('label'); lab.htmlFor = 'h' + (i + 1); lab.style.color = COLORS[i]; lab.innerHTML = 'Neuron ' + (i + 1) + ': h<sub>' + (i + 1) + '</sub>';
+      const r = document.createElement('input'); r.type = 'range'; r.id = 'h' + (i + 1); r.min = -3; r.max = 3; r.step = 0.1; r.value = S.h[i]; r.style.color = COLORS[i];
+      const o = document.createElement('output'); o.htmlFor = r.id;
+      r.addEventListener('input', () => { S.h[i] = parseFloat(r.value); drawMLP(); });
+      row.append(lab, r, o); box.appendChild(row); rangeEls.push(r); outEls.push(o);
+    }
+  }
+  function buildXInputs() {
+    const box = $('xinputs'); box.textContent = '';
+    const wrap = document.createElement('div'); wrap.className = 'eq'; wrap.append('input x: ');
+    for (let k = 0; k < S.d; k++) {
+      const inp = document.createElement('input'); inp.type = 'number'; inp.step = 0.1; inp.id = 'x' + (k + 1); inp.value = S.x[k]; inp.setAttribute('aria-label', 'x feature ' + (k + 1));
+      inp.addEventListener('input', () => { const v = parseFloat(inp.value); if (!isNaN(v)) { S.x[k] = v; drawMLP(); } });
+      wrap.append(inp, ' ');
+    }
+    wrap.append('(or drag the grey point on the graph; it moves the two plotted features)');
+    box.appendChild(wrap);
+  }
+  function buildAxisSelects() {
+    ['ax', 'ay'].forEach(id => {
+      const sel = $(id); sel.textContent = '';
+      for (let k = 1; k <= S.d; k++) { const o = document.createElement('option'); o.value = k; o.textContent = k; sel.appendChild(o); }
+      sel.value = S[id];
+    });
+  }
+  $('ax').addEventListener('change', e => { S.ax = +e.target.value; if (S.ay === S.ax) S.ay = (S.ax % S.d) + 1; buildAxisSelects(); drawMLP(); });
+  $('ay').addEventListener('change', e => { S.ay = +e.target.value; if (S.ax === S.ay) S.ax = (S.ay % S.d) + 1; buildAxisSelects(); drawMLP(); });
+  $('n-slider').addEventListener('input', e => { S.n = +e.target.value; buildHSliders(); drawMLP(); });
+  $('d-slider').addEventListener('input', e => {
+    S.d = +e.target.value; if (S.ax > S.d) S.ax = 1; if (S.ay > S.d || S.ay === S.ax) S.ay = S.ax === 1 ? 2 : 1;
+    buildXInputs(); buildAxisSelects(); drawMLP();
+  });
+  document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { S.mode = r.value; drawMLP(); }));
+  $('tip').addEventListener('change', e => { S.tip = e.target.checked; drawMLP(); });
+  $('reset-mlp').addEventListener('click', () => {
+    S.n = 4; S.d = 2; S.h = defaultH(MAX_N); S.x = defaultX(MAX_D); S.tip = true; S.mode = 'ordinary'; S.ax = 1; S.ay = 2;
+    $('tip').checked = true; document.querySelector('input[name=mode][value=ordinary]').checked = true;
+    $('n-slider').value = 4; $('d-slider').value = 2;
+    buildHSliders(); buildXInputs(); buildAxisSelects(); drawMLP();
+  });
+
+  function drawNet(m, W) {
+    const n = S.n, d = S.d, svg = $('net'); svg.textContent = '';
+    const rows = Math.max(n, d), gap = Math.min(58, 430 / rows), H = Math.max(290, rows * gap + 110);
+    svg.setAttribute('viewBox', '0 0 680 ' + H);
+    const r = Math.max(9, Math.min(24, gap * 0.42)), xi = 96, xh = 340, xo = 570, cy = H / 2 + 14;
+    const yat = (k, count) => cy + (k - (count - 1) / 2) * gap;
+    const fs = Math.max(11, Math.min(20, r * 0.85));
+    [['input x (' + d + ')', xi], ['hidden (' + n + ')', xh], ['output y (' + d + ')', xo]].forEach(t => el('text', { x: t[1], y: 24, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 700, fill: '#374151' }, svg, t[0]));
+    for (let i = 0; i < n; i++) for (let k = 0; k < d; k++)
+      el('line', { x1: xi + r, y1: yat(k, d), x2: xh - r, y2: yat(i, n), stroke: '#cbd5e1', 'stroke-width': 1, 'stroke-opacity': 0.55 }, svg);
+    if (S.mode === 'residual') {
+      for (let k = 0; k < d; k++) el('line', { x1: xi + r, y1: yat(k, d), x2: xo - r, y2: yat(k, d), stroke: '#94a3b8', 'stroke-width': 2.5, 'stroke-dasharray': '8 6', 'data-skip': k + 1 }, svg);
+      el('text', { x: (xi + xo) / 2, y: H - 10, 'text-anchor': 'middle', 'font-size': 16, fill: '#64748b' }, svg, 'dashed: the skip connection adds x to the output');
+    }
+    const labelEdges = n * d <= 8;
+    for (let i = 0; i < n; i++) {
+      const a = Math.min(1, Math.abs(S.h[i]) / 3), op = 0.12 + 0.88 * a;
+      for (let k = 0; k < d; k++) {
+        const w = W[i][k];
+        el('line', { x1: xh + r, y1: yat(i, n), x2: xo - r, y2: yat(k, d), stroke: COLORS[i], 'stroke-width': 1 + 4.5 * Math.min(1, Math.abs(w) / 2), 'stroke-opacity': op, 'data-edge': 'h' + (i + 1) + '-y' + (k + 1) }, svg);
+        if (labelEdges) {
+          const t = k === 0 ? 0.62 : 0.4, x1 = xh + r, x2 = xo - r, y1 = yat(i, n), y2 = yat(k, d);
+          el('text', { x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700, fill: COLORS[i], 'fill-opacity': Math.max(0.35, op), 'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 5 }, svg, fmt(w));
+        }
+      }
+    }
+    for (let k = 0; k < d; k++) {
+      el('circle', { cx: xi, cy: yat(k, d), r: r, fill: '#fff', stroke: '#374151', 'stroke-width': 3, 'data-role': 'input' }, svg);
+      el('text', { x: xi, y: yat(k, d) + fs * 0.35, 'text-anchor': 'middle', 'font-size': fs, 'font-weight': 700, fill: '#374151' }, svg, 'x' + (k + 1));
+      if (S.mode === 'residual') el('text', { x: xi - r - 6, y: yat(k, d) + 5, 'text-anchor': 'end', 'font-size': Math.min(18, fs + 2), fill: '#374151' }, svg, fmt(S.x[k], 1));
+    }
+    for (let i = 0; i < n; i++) {
+      const a = Math.min(1, Math.abs(S.h[i]) / 3), g = el('g', { opacity: 0.3 + 0.7 * a, 'data-role': 'hidden', 'data-index': i + 1 }, svg);
+      el('title', {}, g, 'neuron ' + (i + 1) + ': h = ' + fmt(S.h[i], 1));
+      el('circle', { cx: xh, cy: yat(i, n), r: r, fill: '#fff', stroke: COLORS[i], 'stroke-width': 3.5 }, g);
+      el('text', { x: xh, y: yat(i, n) + fs * 0.35, 'text-anchor': 'middle', 'font-size': fs, 'font-weight': 700, fill: COLORS[i] }, g, 'h' + (i + 1));
+      if (gap >= 30) el('text', { x: xh - r - 6, y: yat(i, n) + 5, 'text-anchor': 'end', 'font-size': Math.min(18, fs + 2), fill: '#1f2937' }, g, fmt(S.h[i], 1));
+    }
+    for (let k = 0; k < d; k++) {
+      el('circle', { cx: xo, cy: yat(k, d), r: r, fill: '#fff', stroke: '#111827', 'stroke-width': 3.5, 'data-role': 'output' }, svg);
+      el('text', { x: xo, y: yat(k, d) + fs * 0.35, 'text-anchor': 'middle', 'font-size': fs, 'font-weight': 700 }, svg, 'y' + (k + 1));
+      el('text', { x: xo + r + 8, y: yat(k, d) + 6, 'font-size': Math.min(20, fs + 3), 'font-weight': 700, id: 'ylabel' + (k + 1) }, svg, '= ' + fmt(m.y[k], 2));
+    }
+  }
+
+  function niceRange(v) { for (const r of [6, 8, 10, 12, 16, 20]) if (v <= r) return r; return 24; }
+
+  function drawPlotMLP(m) {
+    const svg = $('plot-mlp'); svg.textContent = '';
+    defs(svg, COLORS.concat(['#111827', '#6b7280']));
+    const a = S.ax - 1, b = S.ay - 1, pt = v => [v[a], v[b]];
+    let ext = 1; const pts = [pt(m.start), pt(m.y)]; let p = m.start.slice();
+    m.contrib.forEach(c => { p = vadd(p, c); pts.push(pt(p)); pts.push(pt(c)); });
+    pts.forEach(q => { ext = Math.max(ext, Math.abs(q[0]), Math.abs(q[1])); });
+    const R = niceRange(ext + 0.5);
+    const sp = plotSpace(svg, { xmin: -R, xmax: R, ymin: -R, ymax: R }, R > 12 ? 4 : 2);
+    S._sp = sp; S._R = R;
+    if (S.d > 2) {
+      el('text', { x: 520, y: sp.py(0) - 8, 'text-anchor': 'end', 'font-size': 18, 'font-weight': 700, fill: '#374151' }, svg, 'feature ' + S.ax);
+      el('text', { x: sp.px(0) + 10, y: 44, 'font-size': 18, 'font-weight': 700, fill: '#374151' }, svg, 'feature ' + S.ay);
+    }
+    const x2 = S.x.slice(0, S.d);
+    if (S.mode === 'residual') arrow(svg, sp, [0, 0], pt(x2), '#6b7280', MAX_N + 1, { id: 'arrow-x', w: 5, label: 'x', lx: 8, ly: 20, full: x2 });
+    let cur = pt(m.start);
+    const small = S.n > 6;
+    m.contrib.forEach((c, i) => {
+      const from = S.tip ? cur : [0, 0], to = vadd(from, pt(c));
+      arrow(svg, sp, from, to, COLORS[i], i, { id: 'arrow-' + (i + 1), w: small ? 4 : 5, label: small ? '' + (i + 1) : 'h' + (i + 1) + 'w' + (i + 1), normal: true, t: 0.35 + 0.3 * (i % 2), side: i % 2 ? -1 : 1, full: c });
+      cur = vadd(cur, pt(c));
+    });
+    arrow(svg, sp, [0, 0], pt(m.y), '#111827', MAX_N, { id: 'arrow-sum', w: 4, dash: '10 7', label: 'y', lx: -22, ly: -12, full: m.y });
+    if (S.mode === 'residual') {
+      const g = el('circle', { cx: sp.px(x2[a]), cy: sp.py(x2[b]), r: 11, fill: '#9ca3af', stroke: '#374151', 'stroke-width': 3, cursor: 'grab', id: 'xhandle', tabindex: 0 }, svg);
+      g.addEventListener('pointerdown', ev => {
+        ev.preventDefault(); g.setPointerCapture(ev.pointerId);
+        const move = e2 => {
+          const r = svg.getBoundingClientRect(), k = 560 / r.width;
+          const mx = ((e2.clientX - r.left) * k - sp.L) / sp.sx - S._R, my = -(((e2.clientY - r.top) * k - sp.T) / sp.sy - S._R);
+          S.x[a] = Math.round(mx * 10) / 10; S.x[b] = Math.round(my * 10) / 10;
+          $('x' + S.ax).value = S.x[a]; $('x' + S.ay).value = S.x[b]; drawMLP();
+        };
+        const up = () => { g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); };
+        g.addEventListener('pointermove', move); g.addEventListener('pointerup', up);
+      });
+    }
+  }
+
+  function drawMLP() {
+    const n = S.n, d = S.d, W = weightsFor(n, d), h = S.h.slice(0, n), x = S.x.slice(0, d);
+    const m = computeMLP(h, W, S.mode, x);
+    $('n-out').textContent = n; $('d-out').textContent = d;
+    rangeEls.forEach((r, i) => { r.value = S.h[i]; outEls[i].textContent = fmt(S.h[i], 1); });
+    $('count').textContent = 'vectors added = ' + n + (S.mode === 'residual' ? ', onto the input x' : ', onto zero');
+    $('lines').innerHTML = h.map((hi, i) => '<div class="eq" style="color:' + COLORS[i] + '" id="line' + (i + 1) + '" data-vec="' + JSON.stringify(m.contrib[i]) + '">Neuron ' + (i + 1) + ': ' + fmt(hi, 1) + ' &times; (' + W[i].join(', ') + ') = ' + vec(m.contrib[i]) + '</div>').join('');
+    $('result-mlp').textContent = (S.mode === 'residual' ? 'Resulting output y = x + sum: [' : 'Resulting output vector: [') + m.y.map(v => fmt(v, 2)).join(', ') + ']';
+    $('result-mlp').dataset.vec = JSON.stringify(m.y);
+    $('xinputs').hidden = S.mode !== 'residual';
+    $('planeCtl').hidden = d <= 2;
+    $('plotcap').innerHTML = d > 2
+      ? 'Showing features ' + S.ax + ' and ' + S.ay + ' of the ' + d + '-dimensional vectors; the other features are in the strip below. Colored arrows: h<sub>i</sub>w<sub>i</sub> for each neuron. Dashed black arrow: the output y, from the origin.'
+      : 'Colored arrows: h<sub>i</sub>w<sub>i</sub> for each neuron. Dashed black arrow: the output y, from the origin.';
+    $('strip').innerHTML = m.y.map((v, k) => '<div class="cell' + (d > 2 && (k + 1 === S.ax || k + 1 === S.ay) ? ' sel' : '') + '" data-k="' + (k + 1) + '"><small>y' + (k + 1) + '</small>' + fmt(v, 2) + '</div>').join('');
+    document.querySelectorAll('#cmp td[data-col]').forEach(td => td.classList.toggle('act', td.dataset.col === S.mode));
+    drawNet(m, W); drawPlotMLP(m);
+  }
+
+  /* ======================== Heads tab ======================== */
+  const H = { preset: 'two', s1: 1, s2: 1, ghost: true };
+  const hsl = $('hsliders');
+  function buildHeadSliders() {
+    hsl.textContent = '';
+    const defs_ = H.preset === 'two' ? [['Head 1 scale', 's1', COLORS[0]], ['Head 2 scale', 's2', COLORS[1]]] : [['One head scale', 's1', COLORS[2]]];
+    defs_.forEach(d => {
+      const row = document.createElement('div'); row.className = 'row';
+      const lab = document.createElement('label'); lab.htmlFor = 'hs-' + d[1]; lab.textContent = d[0]; lab.style.color = d[2];
+      const r = document.createElement('input'); r.type = 'range'; r.id = 'hs-' + d[1]; r.min = 0; r.max = 2; r.step = 0.05; r.value = H[d[1]]; r.style.color = d[2];
+      const o = document.createElement('output'); o.htmlFor = r.id; o.textContent = fmt(H[d[1]], 2);
+      r.addEventListener('input', () => { H[d[1]] = parseFloat(r.value); o.textContent = fmt(H[d[1]], 2); drawHeads(); });
+      row.append(lab, r, o); hsl.appendChild(row);
+    });
+  }
+  document.querySelectorAll('input[name=preset]').forEach(r => r.addEventListener('change', () => { H.preset = r.value; buildHeadSliders(); drawHeads(); }));
+  $('ghost').addEventListener('change', e => { H.ghost = e.target.checked; drawHeads(); });
+  $('reset-heads').addEventListener('click', () => { H.s1 = 1; H.s2 = 1; H.preset = 'two'; H.ghost = true; $('ghost').checked = true; document.querySelector('input[name=preset][value=two]').checked = true; buildHeadSliders(); drawHeads(); });
+
+  function drawHeads() {
+    const m = computeHeads(H.preset, H.s1, H.s2);
+    const other = computeHeads(H.preset === 'two' ? 'one' : 'two', 1, 1).final;
+    const svg = $('plot-heads'); svg.textContent = '';
+    defs(svg, [COLORS[0], COLORS[1], COLORS[2], '#111827', '#374151']);
+    const sp = plotSpace(svg, { xmin: -0.2, xmax: 1.8, ymin: -0.2, ymax: 1.8 }, 0.2);
+    el('text', { x: 520, y: sp.py(0) - 8, 'text-anchor': 'end', 'font-size': 19, 'font-weight': 700, fill: '#374151' }, svg, 'water');
+    el('text', { x: sp.px(0) + 10, y: 40, 'font-size': 19, 'font-weight': 700, fill: '#374151' }, svg, 'filler');
+    const b2 = [BANK[0], BANK[2]];
+    arrow(svg, sp, [0, 0], b2, '#374151', 4, { id: 'arrow-bank', w: 5, label: 'bank', lx: -2, ly: 22 });
+    if (H.ghost) {
+      el('circle', { cx: sp.px(other[0]), cy: sp.py(other[2]), r: 9, fill: 'none', stroke: '#6b7280', 'stroke-width': 3, 'stroke-dasharray': '4 3', id: 'ghost-point', 'data-x': other[0], 'data-y': other[2] }, svg);
+      el('text', { x: sp.px(other[0]) + 14, y: sp.py(other[2]) + 5, 'font-size': 16, fill: '#4b5563', 'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 4 }, svg, (H.preset === 'two' ? 'one-head result ' : 'two-head result ') + '(' + f3(other[0]) + ', ' + f3(other[2]) + ')');
+    }
+    let cur = b2.slice();
+    const cols = H.preset === 'two' ? [0, 1] : [2];
+    m.contribs.forEach((c, k) => {
+      const to = [cur[0] + c[0], cur[1] + c[2]];
+      arrow(svg, sp, cur, to, COLORS[cols[k]], cols[k], { id: 'arrow-head' + (k + 1), label: H.preset === 'two' ? 'head ' + (k + 1) : 'one head', lx: 10, ly: -9 });
+      cur = to;
+    });
+    const fin = m.final;
+    arrow(svg, sp, [0, 0], [fin[0], fin[2]], '#111827', 3, { id: 'arrow-final', w: 4, dash: '10 7' });
+    el('circle', { cx: sp.px(fin[0]), cy: sp.py(fin[2]), r: 8, fill: '#111827', id: 'final-point', 'data-x': fin[0], 'data-y': fin[2] }, svg);
+    el('text', { x: sp.px(fin[0]) + 14, y: sp.py(fin[2]) - 12, 'font-size': 19, 'font-weight': 700, fill: '#111827', 'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 4 }, svg, 'bank in context');
+
+    const lines = m.contribs.map((c, k) => '<div class="eq" style="color:' + COLORS[cols[k]] + '">' + (H.preset === 'two' ? 'Head ' + (k + 1) : 'One head') + ' adds ' + vec(c, 3) + '</div>');
+    $('hlines').innerHTML = lines.join('');
+    $('result-heads').textContent = 'bank in context: (water ' + f3(fin[0]) + ', filler ' + f3(fin[2]) + ')  |  added water: ' + f3(m.contribs.reduce((s, c) => s + c[0], 0));
+    const rows = [['embedding of bank', BANK]];
+    if (H.preset === 'two') { rows.push(['+ head 1', m.contribs[0]], ['= after head 1', m.steps[0]], ['+ head 2', m.contribs[1]], ['= after head 2', m.steps[1]]); }
+    else { rows.push(['+ the one head', m.contribs[0]], ['= result', m.steps[0]]); }
+    $('htable').innerHTML = '<tr><th></th><th class="num">water</th><th class="num">money</th><th class="num">filler</th><th class="num">place</th></tr>' +
+      rows.map(r => '<tr><td>' + r[0] + '</td>' + r[1].map(v => '<td class="num">' + f3(v) + '</td>').join('') + '</tr>').join('');
+  }
+
+  /* ======================== tabs ======================== */
+  function showTab(name) {
+    const mlp = name === 'mlp';
+    $('panel-mlp').hidden = !mlp; $('panel-heads').hidden = mlp;
+    $('tab-mlp').setAttribute('aria-selected', mlp); $('tab-heads').setAttribute('aria-selected', !mlp);
+    if (mlp) drawMLP(); else drawHeads();
+  }
+  $('tab-mlp').addEventListener('click', () => showTab('mlp'));
+  $('tab-heads').addEventListener('click', () => showTab('heads'));
+  buildHSliders(); buildXInputs(); buildAxisSelects();
+  if (location.hash === '#heads') showTab('heads'); else showTab('mlp');
+  buildHeadSliders();
+})();
+</script>
+</body>
+</html>
