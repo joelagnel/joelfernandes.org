@@ -2,8 +2,8 @@
 layout: post
 title: "Turning the Temperature Up on Softmax"
 date: 2026-08-01
-categories: [ai, llm, machine-learning]
-tags: [ai, llm, machine-learning, ml, softmax, temperature, sampling, inference, logits, decoding, greedy-decoding, argmax, probability, neural-networks, hallucination]
+categories: [artificial-intelligence, llm, machine-learning]
+tags: [ai, llm, machine-learning, ml, softmax, temperature, sampling, inference, logits, decoding, greedy-decoding, argmax, probability, neural-networks, hallucination, artificial-intelligence]
 author: Joel Fernandes
 description: "Softmax barely notices the size of its inputs. What it reacts to is the gaps between them, and temperature is the one knob that stretches or squashes those gaps."
 published: true

@@ -2,8 +2,8 @@
 layout: post
 title: "My training run of build-nanoGPT: replacing activation functions to see loss decay"
 date: 2026-09-15 17:46:00 -0400
-categories: [machine-learning]
-tags: [gpt-2, build-nanogpt, gelu, swiglu, silu, relu, training]
+categories: [machine-learning, artificial-intelligence, llm]
+tags: [gpt-2, build-nanogpt, gelu, swiglu, silu, relu, training, machine-learning, artificial-intelligence, llm]
 author: Joel Fernandes
 description: "A controlled 30-minute build-nanoGPT experiment comparing parameter-matched GELU, SwiGLU, and ReLU feed-forward networks."
 math: true

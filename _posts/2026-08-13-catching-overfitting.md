@@ -2,8 +2,8 @@
 layout: post
 title: "Deep transformers and overfitting"
 date: 2026-08-13
-categories: [machine-learning, neural-networks]
-tags: [machine-learning, ml, deep-learning, neural-networks, overfitting, generalization, training-loss, validation-loss, transformers, gpt, model-capacity]
+categories: [machine-learning, neural-networks, artificial-intelligence, llm]
+tags: [machine-learning, ml, deep-learning, neural-networks, overfitting, generalization, training-loss, validation-loss, transformers, gpt, model-capacity, artificial-intelligence, llm]
 author: Joel Fernandes
 description: "Training loss kept falling while validation loss turned around and climbed. Notes on what that looked like on one run, and what I am still figuring out about reading these curves."
 published: true

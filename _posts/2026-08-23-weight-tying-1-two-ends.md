@@ -2,8 +2,8 @@
 layout: post
 title: "Weight tying, part 1: the two ends of a transformer"
 date: 2026-08-23
-categories: [machine-learning, neural-networks, transformers]
-tags: [machine-learning, ml, deep-learning, neural-networks, transformers, gpt-2, llm-c, embeddings, weight-tying, pytorch]
+categories: [machine-learning, neural-networks, transformers, artificial-intelligence, llm]
+tags: [machine-learning, ml, deep-learning, neural-networks, transformers, gpt-2, llm-c, embeddings, weight-tying, pytorch, artificial-intelligence, llm]
 author: Joel Fernandes
 description: "wte turns an index into a vector, lm_head turns a vector into 50257 scores. Working through both with real GPT-2 tensors, and why the two matrices end up the same shape."
 published: true

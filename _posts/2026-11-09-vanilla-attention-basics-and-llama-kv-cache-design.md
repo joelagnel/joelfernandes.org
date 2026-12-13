@@ -2,8 +2,8 @@
 layout: post
 title: "Vanilla attention basics and llama KV cache design"
 date: 2026-11-09 16:45:00 -0500
-categories: [machine-learning]
-tags: [attention, llama.cpp, kv-cache, talks]
+categories: [machine-learning, artificial-intelligence, llm]
+tags: [attention, llama.cpp, kv-cache, talks, machine-learning, artificial-intelligence, llm]
 author: Joel Fernandes
 description: "Slides on vanilla attention, KV cache layout, and unified versus split KV caches in llama.cpp."
 published: true

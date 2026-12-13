@@ -2,8 +2,8 @@
 layout: post
 title: "Multi-GPU calculation of gradients for accelerated training"
 date: 2026-09-09 05:55:00 -0400
-categories: [machine-learning]
-tags: [gpt-2, pytorch, gradient-accumulation, distributed-training, ddp, cross-entropy]
+categories: [machine-learning, artificial-intelligence, llm]
+tags: [gpt-2, pytorch, gradient-accumulation, distributed-training, ddp, cross-entropy, machine-learning, artificial-intelligence, llm]
 author: Joel Fernandes
 description: "How gradient accumulation makes a half-million-token GPT-2 training batch fit, and how DDP divides that work across GPUs without changing its mean gradient."
 math: true

@@ -2,8 +2,8 @@
 layout: post
 title: "Backprop: Gradients Through Batch Normalization"
 date: 2026-08-05
-categories: [machine-learning, neural-networks, backpropagation]
-tags: [machine-learning, ml, deep-learning, neural-networks, neural-nets, backpropagation, backprop, autograd, chain-rule, gradients, gradient-descent, batch-normalization, batchnorm, normalization, computational-graph, numpy, pytorch, calculus]
+categories: [machine-learning, neural-networks, backpropagation, artificial-intelligence]
+tags: [machine-learning, ml, deep-learning, neural-networks, neural-nets, backpropagation, backprop, autograd, chain-rule, gradients, gradient-descent, batch-normalization, batchnorm, normalization, computational-graph, numpy, pytorch, calculus, artificial-intelligence]
 author: Joel Fernandes
 description: "Part 6. Batch normalization ties every example in a batch to every other one. This post draws the computational graph, then derives the gradient it implies, one equation at a time."
 math: true

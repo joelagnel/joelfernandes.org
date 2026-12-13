@@ -2,8 +2,8 @@
 layout: post
 title: "How Do You Turn Off Thinking In a Model That Was Trained to Always Think?"
 date: 2026-07-23
-categories: [ai, llm]
-tags: [ai, llm, llama-cpp, inference, reasoning, deepseek, autoregressive]
+categories: [artificial-intelligence, llm, machine-learning]
+tags: [ai, llm, llama-cpp, inference, reasoning, deepseek, autoregressive, machine-learning, artificial-intelligence]
 description: "How a runtime flag can switch off a reasoning model's thinking block even when every training example told it to think first, by conditioning the autoregressive prefix rather than changing the weights."
 ---
 

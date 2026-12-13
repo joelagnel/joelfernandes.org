@@ -2,7 +2,8 @@
 layout: post
 title: "Why logistical regression is broken with dependent features"
 date: 2026-12-03 19:00:00 -0500
-categories: [machine-learning]
+categories: [machine-learning, artificial-intelligence]
+tags: [machine-learning, artificial-intelligence]
 author: Joel Fernandes
 published: true
 ---

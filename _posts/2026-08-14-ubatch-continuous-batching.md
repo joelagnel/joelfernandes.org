@@ -2,8 +2,8 @@
 layout: post
 title: "llama.cpp and the ubatch"
 date: 2026-08-14
-categories: [machine-learning, inference]
-tags: [machine-learning, ml, llama-cpp, inference, transformers, attention, continuous-batching, kv-cache, vram, ubatch]
+categories: [machine-learning, inference, artificial-intelligence, llm]
+tags: [machine-learning, ml, llama-cpp, inference, transformers, attention, continuous-batching, kv-cache, vram, ubatch, artificial-intelligence, llm]
 author: Joel Fernandes
 description: "Notes from working out why -ub changes VRAM when only one session is active, why the ubatch is not the batch, and what continuous batching actually does inside a transformer layer."
 published: true

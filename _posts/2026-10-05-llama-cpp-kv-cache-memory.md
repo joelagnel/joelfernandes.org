@@ -2,8 +2,8 @@
 layout: post
 title: "What does llama.cpp's KV cache actually look like in memory?"
 date: 2026-10-05 19:58:00 -0400
-categories: [machine-learning]
-tags: [llama-cpp, kv-cache, attention, memory, qwen]
+categories: [machine-learning, artificial-intelligence, llm]
+tags: [llama-cpp, kv-cache, attention, memory, qwen, machine-learning, artificial-intelligence, llm]
 author: Joel Fernandes
 description: "A look inside a real Qwen3-0.6B KV-cache dump: 28 layers, 56 tensors, rows of F16 values, and unified versus non-unified streams."
 published: true

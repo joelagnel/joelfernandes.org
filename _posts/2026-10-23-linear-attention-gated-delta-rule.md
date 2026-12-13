@@ -2,8 +2,8 @@
 layout: post
 title: "How linear attention works: a small memory matrix and the gated delta rule"
 date: 2026-10-23 14:20:00 -0400
-categories: [machine-learning]
-tags: [linear-attention, gated-deltanet, attention, memory]
+categories: [machine-learning, artificial-intelligence, llm]
+tags: [linear-attention, gated-deltanet, attention, memory, machine-learning, artificial-intelligence, llm]
 author: Joel Fernandes
 description: "Follow a 3 by 2 memory matrix from key-value outer products to a query readout, then unpack every part of the gated delta rule."
 published: true

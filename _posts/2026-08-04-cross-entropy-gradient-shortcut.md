@@ -2,8 +2,8 @@
 layout: post
 title: "Backprop: Easy Gradient Shortcut Through Cross-Entropy"
 date: 2026-08-04
-categories: [machine-learning, neural-networks, backpropagation]
-tags: [machine-learning, ml, deep-learning, neural-networks, neural-nets, backpropagation, backprop, autograd, chain-rule, gradients, gradient-descent, cross-entropy, softmax, logits, loss-function, classification, numpy, pytorch, calculus]
+categories: [machine-learning, neural-networks, backpropagation, artificial-intelligence]
+tags: [machine-learning, ml, deep-learning, neural-networks, neural-nets, backpropagation, backprop, autograd, chain-rule, gradients, gradient-descent, cross-entropy, softmax, logits, loss-function, classification, numpy, pytorch, calculus, artificial-intelligence]
 author: Joel Fernandes
 description: "Part 5. The long way to the logit gradient needs eight intermediate tensors and five backward passes. Freeze everything except the one logit you care about, and it collapses to three lines."
 math: true

@@ -2,8 +2,8 @@
 layout: post
 title: "Flash Attention, tiled: exact attention without the T x T HBM matrix"
 date: 2026-09-08
-categories: [machine-learning, transformers, gpu]
-tags: [machine-learning, transformers, attention, flash-attention, softmax, pytorch, gpu, hbm, sram, gpt-2]
+categories: [machine-learning, transformers, gpu, artificial-intelligence, llm]
+tags: [machine-learning, transformers, attention, flash-attention, softmax, pytorch, gpu, hbm, sram, gpt-2, artificial-intelligence, llm]
 author: Joel Fernandes
 description: "Flash Attention still evaluates dense query-key interactions. Its speed comes from changing where temporary results live: tiles and online-softmax state stay on chip instead of becoming full T x T HBM tensors."
 published: true

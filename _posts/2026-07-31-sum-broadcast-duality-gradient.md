@@ -2,8 +2,8 @@
 layout: post
 title: "Backprop: Why the Gradient of a Sum Is a Broadcast"
 date: 2026-07-31
-categories: [machine-learning, neural-networks, backpropagation]
-tags: [machine-learning, ml, deep-learning, neural-networks, neural-nets, backpropagation, backprop, autograd, chain-rule, gradients, gradient-descent, broadcasting, duality, softmax, numpy, pytorch, calculus]
+categories: [machine-learning, neural-networks, backpropagation, artificial-intelligence]
+tags: [machine-learning, ml, deep-learning, neural-networks, neural-nets, backpropagation, backprop, autograd, chain-rule, gradients, gradient-descent, broadcasting, duality, softmax, numpy, pytorch, calculus, artificial-intelligence]
 author: Joel Fernandes
 description: "Part 4. Adding up each row of a 2x2 matrix gives a 2x1 column. The backward pass copies that column right back out again, which is exactly part 1 read in reverse."
 published: true

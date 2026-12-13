@@ -2,8 +2,8 @@
 layout: post
 title: "Why attention has an output projection: heads add into the residual stream"
 date: 2026-11-21 12:00:00 -0500
-categories: [machine-learning]
-tags: [attention, multi-head-attention, residual-stream, output-projection, transformers]
+categories: [machine-learning, artificial-intelligence, llm]
+tags: [attention, multi-head-attention, residual-stream, output-projection, transformers, machine-learning, artificial-intelligence, llm]
 author: Joel Fernandes
 description: "Multi-head attention's output projection W_O can be read as mixing the heads or as each head writing additively into the residual stream; W_O decides where each contribution lands. Notation, proof and a checked numeric example."
 published: true

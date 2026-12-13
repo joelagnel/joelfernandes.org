@@ -2,8 +2,8 @@
 layout: post
 title: "Weight tying, part 2: how one matrix means two different things"
 date: 2026-08-23
-categories: [machine-learning, neural-networks, transformers]
-tags: [machine-learning, ml, deep-learning, neural-networks, transformers, gpt-2, llm-c, embeddings, weight-tying, pytorch]
+categories: [machine-learning, neural-networks, transformers, artificial-intelligence, llm]
+tags: [machine-learning, ml, deep-learning, neural-networks, transformers, gpt-2, llm-c, embeddings, weight-tying, pytorch, artificial-intelligence, llm]
 author: Joel Fernandes
 description: "The same 50257 vectors serve a lookup at the input and a prediction at the output. Why that is not a contradiction, measured on real GPT-2 weights."
 published: true

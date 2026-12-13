@@ -2,8 +2,8 @@
 layout: post
 title: "Weight decay: gravity for a model with too many answers"
 date: 2026-09-08 10:00:00 -0400
-categories: [machine-learning]
-tags: [gpt, pytorch, optimization, regularization]
+categories: [machine-learning, artificial-intelligence, llm]
+tags: [gpt, pytorch, optimization, regularization, machine-learning, artificial-intelligence, llm]
 published: true
 math: true
 image: /images/weight-decay/traffic-stop.png

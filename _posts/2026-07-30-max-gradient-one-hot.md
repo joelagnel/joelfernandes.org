@@ -2,8 +2,8 @@
 layout: post
 title: "Backprop: Why the Gradient of a Max Is a One-Hot Mask"
 date: 2026-07-30
-categories: [machine-learning, neural-networks, backpropagation]
-tags: [machine-learning, ml, deep-learning, neural-networks, neural-nets, backpropagation, backprop, autograd, chain-rule, gradients, gradient-descent, max, argmax, one-hot, softmax, relu, numpy, pytorch, calculus]
+categories: [machine-learning, neural-networks, backpropagation, artificial-intelligence]
+tags: [machine-learning, ml, deep-learning, neural-networks, neural-nets, backpropagation, backprop, autograd, chain-rule, gradients, gradient-descent, max, argmax, one-hot, softmax, relu, numpy, pytorch, calculus, artificial-intelligence]
 author: Joel Fernandes
 description: "Part 2. A row-wise max collapses a matrix to a column. Backward, the entire gradient goes to whichever element won, and every loser gets exactly zero."
 published: true

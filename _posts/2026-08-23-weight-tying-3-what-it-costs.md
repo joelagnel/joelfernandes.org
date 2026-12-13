@@ -2,8 +2,8 @@
 layout: post
 title: "Weight tying, part 3: what it costs and when to stop"
 date: 2026-08-23
-categories: [machine-learning, neural-networks, transformers]
-tags: [machine-learning, ml, deep-learning, neural-networks, transformers, gpt-2, llm-c, embeddings, weight-tying, pytorch]
+categories: [machine-learning, neural-networks, transformers, artificial-intelligence, llm]
+tags: [machine-learning, ml, deep-learning, neural-networks, transformers, gpt-2, llm-c, embeddings, weight-tying, pytorch, artificial-intelligence, llm]
 author: Joel Fernandes
 description: "Sharing one tensor between wte and lm_head means two gradients by two very different routes. What that does to training, and why models above 8B untie."
 published: true

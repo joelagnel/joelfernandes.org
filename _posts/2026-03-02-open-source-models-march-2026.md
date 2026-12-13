@@ -2,8 +2,8 @@
 layout: post
 title: "Open Source AI Models in March 2026: The Cheapest and Most Capable"
 date: 2026-03-02
-categories: ai technology
-tags: [artificial-intelligence, llm]
+categories: [artificial-intelligence, technology, machine-learning, llm]
+tags: [artificial-intelligence, llm, machine-learning]
 published: true
 ---
 

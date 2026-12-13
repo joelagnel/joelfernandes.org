@@ -2,8 +2,8 @@
 layout: post
 title: "Backprop: Propagating Gradient Through a Neuron"
 date: 2026-07-30
-categories: [machine-learning, neural-networks, backpropagation]
-tags: [machine-learning, ml, deep-learning, neural-networks, neural-nets, backpropagation, backprop, autograd, chain-rule, gradients, gradient-descent, matrix-calculus, linear-layer, transpose, bias, batch, numpy, pytorch, calculus]
+categories: [machine-learning, neural-networks, backpropagation, artificial-intelligence]
+tags: [machine-learning, ml, deep-learning, neural-networks, neural-nets, backpropagation, backprop, autograd, chain-rule, gradients, gradient-descent, matrix-calculus, linear-layer, transpose, bias, batch, numpy, pytorch, calculus, artificial-intelligence]
 author: Joel Fernandes
 description: "Part 3. A linear layer computes N = A @ W + b. Working out dW, dA and db by hand shows where the transposes come from, and why the bias gradient is a column sum."
 published: true

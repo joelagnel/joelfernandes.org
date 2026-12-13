@@ -2,6 +2,8 @@
 layout: post
 title: "Memory Research in the Age of LLMs"
 date: 2026-03-23
+categories: [machine-learning, artificial-intelligence, llm]
+tags: [machine-learning, artificial-intelligence, llm]
 published: false
 ---
 

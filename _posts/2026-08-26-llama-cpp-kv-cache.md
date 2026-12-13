@@ -2,8 +2,8 @@
 layout: post
 title: "The KV cache in llama.cpp"
 date: 2026-08-26
-categories: [machine-learning, inference]
-tags: [machine-learning, ml, llama-cpp, inference, transformers, attention, kv-cache, vram, gqa, quantization]
+categories: [machine-learning, inference, artificial-intelligence, llm]
+tags: [machine-learning, ml, llama-cpp, inference, transformers, attention, kv-cache, vram, gqa, quantization, artificial-intelligence, llm]
 author: Joel Fernandes
 description: "Building up what a KV cache cell is from what attention actually needs, then following it through llama.cpp: the metadata columns, slot allocation, the server's prefix reuse, and measurements of how the pre-allocated cache scales with context size and -np on an RTX 4090."
 published: false

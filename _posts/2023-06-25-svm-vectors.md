@@ -2,7 +2,8 @@
 layout: post
 title: "SVM and vectors for the curious"
 comments: true
-categories: [svm, vectors, machinelearning ]
+categories: [svm, vectors, machine-learning, artificial-intelligence]
+tags: [machine-learning, artificial-intelligence]
 ---
 I posted a pair of articles/notes on SVM and vectors. I was curious how they
 worked and I'm sure these notes will be useful to me or others. Especially

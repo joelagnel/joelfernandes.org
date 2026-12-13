@@ -2,8 +2,8 @@
 layout: post
 title: "Teaching a Bigram Model Where It Is: Positional Encoding in makemore"
 date: 2026-06-29
-categories: [ml, language-models]
-tags: [makemore, karpathy, positional-encoding, bigram, neural-networks, python, pytorch]
+categories: [machine-learning, language-models, artificial-intelligence, llm]
+tags: [makemore, karpathy, positional-encoding, bigram, neural-networks, python, pytorch, machine-learning, artificial-intelligence, llm]
 author: Joel Fernandes
 published: true
 ---
