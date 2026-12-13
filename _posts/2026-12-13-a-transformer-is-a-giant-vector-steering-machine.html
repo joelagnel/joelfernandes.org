@@ -295,7 +295,7 @@ published: true
 
 <main>
 <div class="prose">
-<p>For a long time I pictured a Transformer as a stack of layers that “process” tokens. A better picture: one vector per token, nudged again and again until it points at the word that should come next. This post builds that picture from arrows, then asks why training produces it.</p>
+<p>One way to look at a Transformer: one vector per token, nudged again and again until it points at the word that should come next. This post builds that picture from arrows, then asks why training produces it.</p>
 
 <h2>Arrows that agree</h2>
 <p>A vector is an arrow with a direction and a length. The dot product asks how much two arrows agree, weighted by length: multiply matching cells and add, or multiply one arrow’s length by the shadow of the other. For a = (2, 0) and b = (1, 1) the shadow of b is 1 long, so a · b = 2 × 1 = 2.</p>
