@@ -104,7 +104,7 @@ For each draft token, we look up its probability in two distributions: the draft
 
 > min(1, target probability / draft probability)
 
-For example, if the draft model gave "France" an 80% probability and the target model gives it 60%, then 0.60 / 0.80 = 0.75, so "France" is accepted with 75% probability. If the target probability is equal to or higher than the draft probability, the token is always accepted.
+For example, if the draft model gave "France" an 80% probability and the target model gives it 60%, then 0.60 / 0.80 = 0.75, so "France" is accepted with 75% probability. If the target probability is equal to or higher than the draft probability, the token is always accepted. [Speculative Decode: How Probabilities Are Adjusted and Rejection Sampling](/blog/2026-12-13/speculative-decode-probabilities-and-rejection-sampling.html) explains why this ratio works, when a draft token is rejected, and what changes under greedy and top-k decoding.
 
 Verification proceeds left to right. If a token is rejected, we sample a replacement from a corrected distribution: for every token in the vocabulary, take the target probability minus the draft probability, set negative values to zero, and renormalize so it sums to one. The rejected token and every draft token after it are discarded, along with the KV cache entries this pass wrote for them. The replacement token is then in the same situation "of" was in section 3: generated but not yet processed.
 
