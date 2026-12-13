@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html data-theme="">
+<head>
+<title>[DRAFT] A Transformer is a giant vector steering machine - Joel Fernandes</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="author" content="Joel Fernandes">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="/page.css">
+<link rel="stylesheet" href="/css/syntax.css">
+<link rel="stylesheet" href="/css/main.css">
+
+</head>
+<body>
+
+<div class="page">
+
+<div class="navmobile">
+<b>Joel's site:</b>
+<a href="/">Home</a> <span class="navsep">&middot;</span>
+<a href="/joel/">Resume</a> <span class="navsep">&middot;</span>
+<a href="/technical.html">Technical Posts</a> <span class="navsep">&middot;</span>
+<a href="/personal.html">Personal Posts</a> <span class="navsep">&middot;</span>
+<a href="/how.html">How!</a> <span class="navsep">&middot;</span>
+<a href="/simulators.html">Simulators</a>
+</div>
+
+<div class="nav">
+<p class="navhdr">Joel's site:</p>
+<a href="/">Home</a><br>
+<a href="/joel/">Resume</a><br>
+<a href="/technical.html">Technical Posts</a><br>
+<a href="/personal.html">Personal Posts</a><br>
+<a href="/how.html">How!</a><br>
+<a href="/simulators.html">Simulators</a><br>
+</div>
+
+<div class="recent">
+<p class="navhdr">Recent technical posts:</p>
+<ul>
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">[DRAFT] A Transformer is a giant vector steering machine</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-03 &raquo;<br><a href="/blog/2026-12-03/two-speed-columns.html">Why logistical regression is broken with dependent features</a></li>
+
+
+
+
+
+
+<li class="recent">2026-11-21 &raquo;<br><a href="/blog/2026-11-21/why-attention-has-an-output-projection.html">Why attention has an output projection: heads add into the residual stream</a></li>
+
+
+
+
+
+
+<li class="recent">2026-11-09 &raquo;<br><a href="/blog/2026-11-09/vanilla-attention-basics-and-llama-kv-cache-design.html">Vanilla attention basics and llama KV cache design</a></li>
+
+
+
+
+
+
+<li class="recent">2026-10-23 &raquo;<br><a href="/blog/2026-10-23/linear-attention-gated-delta-rule.html">How linear attention works: a small memory matrix and the gated delta rule</a></li>
+
+
+
+
+
+
+<li class="recent">2026-10-05 &raquo;<br><a href="/blog/2026-10-05/llama-cpp-kv-cache-memory.html">What does llama.cpp's KV cache actually look like in memory?</a></li>
+
+
+
+
+
+
+<li class="recent">2026-09-15 &raquo;<br><a href="/blog/2026-09-15/build-nanogpt-activation-loss-decay.html">My training run of build-nanoGPT: replacing activation functions to see loss decay</a></li>
+
+
+
+
+
+
+<li class="recent">2026-09-09 &raquo;<br><a href="/blog/2026-09-09/cross-entropy-gradient-accumulation-ddp.html">Multi-GPU calculation of gradients for accelerated training</a></li>
+
+
+
+
+
+
+<li class="recent">2026-09-08 &raquo;<br><a href="/blog/2026-09-08/weight-decay-gravity.html">Weight decay: gravity for a model with too many answers</a></li>
+
+
+
+
+
+
+<li class="recent">2026-09-08 &raquo;<br><a href="/blog/2026-09-08/flash-attention-tiled.html">Flash Attention, tiled: exact attention without the T x T HBM matrix</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</ul>
+
+<hr>
+
+<p class="navhdr">Recent personal posts:</p>
+<ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<li class="recent">2026-03-20 &raquo;<br><a href="/blog/2026-03-20/waymo-san-francisco.html">My First Waymo Ride in San Francisco</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+<li class="recent">2026-02-24 &raquo;<br><a href="/blog/2026-02-24/happy-accidents.html">Happy Accidents</a></li>
+
+
+
+
+
+
+<li class="recent">2026-02-10 &raquo;<br><a href="/blog/2026-02-10/new-york-trip.html">New York Trip - Celebrating 40</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</ul>
+
+<hr>
+
+<p><a href="/technical.html">All technical posts</a><br>
+<a href="/personal.html">All personal posts</a></p>
+</div>
+
+<div class="site">
+
+<p><a href="/">&laquo; Back to Home</a></p>
+
+<h1 class="title">[DRAFT] A Transformer is a giant vector steering machine</h1>
+<p class="meta">13 Dec 2026</p>
+
+<div class="post">
+<style>
+.steer-post{--bg: #fbfbfd; --ink: #1f2937; --ink2: #4b5563; --line: #d7dce3; --panel: #f3f5f9; --grid: #e3e7ee;
+  --blue: #2563eb; --green: #15803d; --gray: #6b7280; --purple: #9333ea; --red: #dc2626; --amber: #fff3c4;
+  --sans: "Helvetica Neue", Helvetica, Arial, "Segoe UI", system-ui, sans-serif;
+  --serif: Charter, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;}
+.steer-post *{box-sizing: border-box;}
+.steer-post{-webkit-text-size-adjust: 100%;}
+.steer-post{margin: 0; background: var(--bg); color: var(--ink); font-family: var(--serif); font-size: 19px; line-height: 1.62; overflow-x: hidden;}
+.steer-post a{color: var(--blue);}
+.steer-post .prose,.steer-post .wide{margin: 0 auto; padding: 0 16px;}
+.steer-post .prose{max-width: 42rem;}
+.steer-post .wide{max-width: 62rem;}
+.steer-post header.prose{padding-top: 34px;}
+.steer-post h1{font-family: var(--sans); font-size: clamp(28px, 5.2vw, 44px); line-height: 1.12; margin: 0 0 8px; letter-spacing: -0.01em;}
+.steer-post .by{font-family: var(--sans); color: var(--ink2); font-size: 16px; margin: 0 0 4px;}
+.steer-post h2{font-family: var(--sans); font-size: clamp(22px, 3.4vw, 28px); line-height: 1.2; margin: 2.1em 0 .5em; letter-spacing: -0.005em;}
+.steer-post p{margin: .8em 0;}
+.steer-post .cover{margin: 10px auto 6px; max-width: 520px; padding: 0 16px;}
+.steer-post .cover svg{display: block; width: 100%; height: auto;}
+.steer-post figure{margin: 26px 0;}
+.steer-post figure svg{display: block; width: 100%; height: auto;}
+.steer-post figcaption,.steer-post .cap{font-family: var(--sans); font-size: 15px; line-height: 1.45; color: var(--ink2); margin: 8px 0 0;}
+.steer-post .cap{margin: 6px 0;}
+.steer-post .fig-row{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; align-items: end;}
+.steer-post .fig-pair{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 22px; align-items: start;}
+.steer-post .card{border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 12px;}
+.steer-post svg text{font-family: var(--sans);}
+.steer-post .lbl{font: 600 19px var(--sans); fill: var(--ink);}
+.steer-post .big{font-size: 22px;}
+.steer-post .num{font-family: var(--mono); font-weight: 600;}
+.steer-post .cl{font: 500 13px var(--sans); fill: var(--ink2);}
+.steer-post .t-blue{fill: var(--blue);}
+.steer-post .t-green{fill: var(--green);}
+.steer-post .t-gray{fill: var(--gray);}
+.steer-post .t-purple{fill: var(--purple);}
+.steer-post .t-red{fill: var(--red);}
+.steer-post .a{stroke: var(--c); stroke-linecap: round; fill: none;}
+.steer-post .h{fill: var(--c);}
+.steer-post .grid{stroke: var(--grid); stroke-width: 1;}
+.steer-post .axis{stroke: var(--ink2); stroke-width: 1.4; opacity: .55;}
+.steer-post .faint{stroke: var(--grid); fill: none; stroke-width: 1.3;}
+.steer-post .dash{stroke: var(--ink2); stroke-dasharray: 6 6; stroke-width: 1.7; fill: none;}
+.steer-post .arc{stroke: var(--ink2); stroke-width: 2; fill: none; stroke-dasharray: 4 4;}
+.steer-post .box{fill: var(--panel); stroke: var(--line); stroke-width: 2;}
+.steer-post .node{fill: var(--bg); stroke: var(--blue); stroke-width: 2.4;}
+.steer-post .plus{stroke: var(--blue); stroke-width: 2.4; fill: none;}
+.steer-post .hubdisc{fill: color-mix(in srgb, var(--blue) 9%, transparent);}
+.steer-post .handle{fill: var(--purple); stroke: var(--bg); stroke-width: 3;}
+.steer-post math{font-size: 1.12em;}
+.steer-post math[display="block"]{margin: 1.1em 0;}
+.steer-post math .v,.steer-post mi.v{font-weight: 700;}
+.steer-post .eqrow{display: flex; flex-wrap: wrap; gap: 6px 26px; justify-content: center; margin: 1.1em 0 .4em;}
+.steer-post .eqrow math{margin: 0; math-style: normal; font-size: 1.2em;}
+.steer-post .ctrls{display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0;}
+.steer-post .btn,.steer-post .tab{font: 600 17px var(--sans); min-height: 44px; min-width: 88px; padding: 8px 18px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; cursor: pointer; touch-action: manipulation;}
+.steer-post .btn:hover,.steer-post .tab:hover{border-color: var(--blue);}
+.steer-post .btn:focus-visible,.steer-post .tab:focus-visible,.steer-post input:focus-visible{outline: 3px solid var(--blue); outline-offset: 2px;}
+.steer-post .tab{min-width: 0; flex: 1 1 14em; text-align: center;}
+.steer-post .tab[aria-selected="true"]{border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, var(--bg));}
+.steer-post .tabs{display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;}
+.steer-post .sl{display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 10px 0; font: 600 16px var(--sans);}
+.steer-post .sl .t{flex: 1 1 100%; display: flex; justify-content: space-between; gap: 10px;}
+.steer-post .sl input[type=range]{flex: 1 1 180px; min-height: 44px; margin: 0; accent-color: var(--purple);}
+.steer-post .chk{display: flex; align-items: center; gap: 10px; font: 600 16px var(--sans); min-height: 44px; margin: 6px 0;}
+.steer-post .chk input{width: 24px; height: 24px; accent-color: var(--blue);}
+.steer-post output{font-family: var(--mono);}
+.steer-post .readout{font: 500 16px/1.45 var(--sans); margin: 8px 0;}
+.steer-post .legend{display: flex; flex-wrap: wrap; gap: 4px 16px; font: 600 14px var(--sans); margin: 8px 0 0; color: var(--ink2);}
+.steer-post .chip{display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; background: var(--c);}
+.steer-post .sim{border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 14px; margin: 22px 0;}
+.steer-post .ctrlbar{display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 24px; align-items: center; margin-bottom: 12px;}
+.steer-post .ctrlbar .chk{grid-column: 1 / -1;}
+.steer-post .sim-grid{display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 18px; align-items: start;}
+.steer-post svg.plane{background: var(--bg); border-radius: 10px; border: 1px solid var(--line);}
+.steer-post .mini{display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;}
+.steer-post .mini figure{margin: 0;}
+.steer-post .mini svg{background: var(--bg); border-radius: 8px; border: 1px solid var(--line);}
+.steer-post table.scores{width: 100%; border-collapse: collapse; font: 500 15px var(--sans); table-layout: fixed; margin: 8px 0;}
+.steer-post table.scores th,.steer-post table.scores td{border-bottom: 1px solid var(--line); padding: 5px 4px; text-align: left;}
+.steer-post table.scores th[scope=row]{font-weight: 700;}
+.steer-post table.scores .num{text-align: right; font-family: var(--mono);}
+.steer-post table.scores td.pbar{width: 32%;}
+.steer-post table.scores tr.top{background: var(--amber);}
+.steer-post table.scores tr.tgt th{color: var(--green);}
+.steer-post td.pbar{position: relative;}
+.steer-post td.pbar span{position: absolute; left: 0; top: 4px; bottom: 4px; background: color-mix(in srgb, var(--green) 30%, transparent); border-radius: 3px;}
+.steer-post td.pbar b{position: relative; padding-left: 4px; font-family: var(--mono); font-weight: 600;}
+.steer-post .pull{font: 600 clamp(20px, 3vw, 24px)/1.35 var(--sans); border-left: 4px solid var(--purple); padding: 4px 0 4px 16px; margin: 1.4em 0;}
+.steer-post .foot{font: 14px/1.5 var(--sans); color: var(--ink2); margin-top: 3em; padding-bottom: 48px; border-top: 1px solid var(--line); padding-top: 14px;}
+.steer-post .bdg circle{fill: var(--blue); stroke: var(--bg); stroke-width: 2;}
+.steer-post .bdg text{fill: var(--bg); font: 700 13px var(--sans);}
+.steer-post .narrow{max-width: 36rem; margin-left: auto; margin-right: auto;}
+.steer-post [hidden]{display: none !important;}
+@media (max-width: 860px){.steer-post .sim-grid{grid-template-columns: minmax(0, 1fr);}
+.steer-post{font-size: 18px;}}
+@media (max-width: 640px){.steer-post .ctrlbar{grid-template-columns: minmax(0, 1fr);}}
+@media (max-width: 520px){.steer-post .lbl{font-size: 24px;}
+.steer-post .big{font-size: 27px;}
+.steer-post .cl{font-size: 16px;}}
+@media (max-width: 480px){.steer-post table.scores{font-size: 13px;}
+.steer-post table.scores th,.steer-post table.scores td{padding: 5px 2px;}
+.steer-post .sim{padding: 10px; border-radius: 12px;}
+.steer-post .mini{grid-template-columns: minmax(0, 1fr);}}
+@media (prefers-reduced-motion: reduce){.steer-post *{scroll-behavior: auto !important;}}
+[data-theme="dark"] .steer-post{--bg: #1a1d27; --ink: #d0d0dc; --ink2: #a3a8ba; --line: #343a4d; --panel: #222636; --grid: #2a3042; --blue: #6aa6ff; --green: #4ade80; --gray: #9aa5b5; --purple: #c28bff; --red: #ff7b7b; --amber: #3a3413;}
+.steer-post{background: transparent; font-size: 17px; line-height: 1.6; margin: 0; overflow-x: visible;}
+.steer-post .prose, .steer-post .wide {max-width: none; padding: 0;}
+.steer-post .cover {padding: 0;}
+.steer-post a, .steer-post a:visited {color: var(--blue);}
+.steer-post a:hover {text-decoration: underline;}
+.steer-post h2 {font-weight: 700; padding: 0; line-height: 1.2;}
+.steer-post p {margin: .8em 0; line-height: 1.6;}
+.steer-post .sim-grid {grid-template-columns: minmax(0, 1fr);}
+.steer-post table.scores {margin: 8px 0;}
+.steer-post table.scores th, .steer-post table.scores td {line-height: 1.3;}
+</style>
+
+
+<div class="steer-post">
+<figure class="cover">
+<svg viewBox="0 0 640 640" role="img" aria-label="A steering wheel drawn entirely from arrows: the rim is a ring of arrows laid head to tail, with three spokes and a hub made of arrows" xmlns="http://www.w3.org/2000/svg">
+<circle cx="320.0" cy="320.0" r="97.44" class="faint" stroke-dasharray="2 7" opacity="0.35"/>
+<circle cx="320.0" cy="320.0" r="167.04" class="faint" stroke-dasharray="2 7" opacity="0.3"/>
+<circle cx="320.0" cy="320.0" r="264.48" class="faint" stroke-dasharray="2 7" opacity="0.35"/>
+<circle cx="320.0" cy="320.0" r="292.32" class="faint" stroke-dasharray="2 7" opacity="0.25"/>
+<line x1="14" y1="320.0" x2="626" y2="320.0" class="faint"/>
+<line x1="320.0" y1="14" x2="320.0" y2="626" class="faint"/>
+<line x1="612.32" y1="320" x2="621.32" y2="320" class="faint"/>
+<line x1="607.88" y1="269.24" x2="612.8" y2="268.37" class="faint"/>
+<line x1="594.69" y1="220.02" x2="599.39" y2="218.31" class="faint"/>
+<line x1="573.16" y1="173.84" x2="580.95" y2="169.34" class="faint"/>
+<line x1="543.93" y1="132.1" x2="547.76" y2="128.89" class="faint"/>
+<line x1="507.9" y1="96.07" x2="511.11" y2="92.24" class="faint"/>
+<line x1="466.16" y1="66.84" x2="470.66" y2="59.05" class="faint"/>
+<line x1="419.98" y1="45.31" x2="421.69" y2="40.61" class="faint"/>
+<line x1="370.76" y1="32.12" x2="371.63" y2="27.2" class="faint"/>
+<line x1="320" y1="27.68" x2="320" y2="18.68" class="faint"/>
+<line x1="269.24" y1="32.12" x2="268.37" y2="27.2" class="faint"/>
+<line x1="220.02" y1="45.31" x2="218.31" y2="40.61" class="faint"/>
+<line x1="173.84" y1="66.84" x2="169.34" y2="59.05" class="faint"/>
+<line x1="132.1" y1="96.07" x2="128.89" y2="92.24" class="faint"/>
+<line x1="96.07" y1="132.1" x2="92.24" y2="128.89" class="faint"/>
+<line x1="66.84" y1="173.84" x2="59.05" y2="169.34" class="faint"/>
+<line x1="45.31" y1="220.02" x2="40.61" y2="218.31" class="faint"/>
+<line x1="32.12" y1="269.24" x2="27.2" y2="268.37" class="faint"/>
+<line x1="27.68" y1="320" x2="18.68" y2="320" class="faint"/>
+<line x1="32.12" y1="370.76" x2="27.2" y2="371.63" class="faint"/>
+<line x1="45.31" y1="419.98" x2="40.61" y2="421.69" class="faint"/>
+<line x1="66.84" y1="466.16" x2="59.05" y2="470.66" class="faint"/>
+<line x1="96.07" y1="507.9" x2="92.24" y2="511.11" class="faint"/>
+<line x1="132.1" y1="543.93" x2="128.89" y2="547.76" class="faint"/>
+<line x1="173.84" y1="573.16" x2="169.34" y2="580.95" class="faint"/>
+<line x1="220.02" y1="594.69" x2="218.31" y2="599.39" class="faint"/>
+<line x1="269.24" y1="607.88" x2="268.37" y2="612.8" class="faint"/>
+<line x1="320" y1="612.32" x2="320" y2="621.32" class="faint"/>
+<line x1="370.76" y1="607.88" x2="371.63" y2="612.8" class="faint"/>
+<line x1="419.98" y1="594.69" x2="421.69" y2="599.39" class="faint"/>
+<line x1="466.16" y1="573.16" x2="470.66" y2="580.95" class="faint"/>
+<line x1="507.9" y1="543.93" x2="511.11" y2="547.76" class="faint"/>
+<line x1="543.93" y1="507.9" x2="547.76" y2="511.11" class="faint"/>
+<line x1="573.16" y1="466.16" x2="580.95" y2="470.66" class="faint"/>
+<line x1="594.69" y1="419.98" x2="599.39" y2="421.69" class="faint"/>
+<line x1="607.88" y1="370.76" x2="612.8" y2="371.63" class="faint"/>
+<g transform="rotate(-16 320.0 320.0)">
+<g style="--c:color-mix(in srgb, var(--purple) 0%, var(--blue))" ><line x1="317.61" y1="88.21" x2="299.04" y2="89.83" class="a" stroke-width="5.4"/><polygon class="h" points="282.1,91.32 298.34,81.86 299.74,97.8"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 8.33%, var(--blue))" ><line x1="277.4" y1="92.15" x2="259.39" y2="96.97" class="a" stroke-width="5.4"/><polygon class="h" points="242.97,101.37 257.32,89.24 261.46,104.7"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 16.67%, var(--blue))" ><line x1="238.48" y1="103.01" x2="221.58" y2="110.88" class="a" stroke-width="5.4"/><polygon class="h" points="206.18,118.07 218.2,103.63 224.96,118.13"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 25%, var(--blue))" ><line x1="202.03" y1="120.46" x2="186.76" y2="131.15" class="a" stroke-width="5.4"/><polygon class="h" points="172.84,140.9 182.18,124.6 191.35,137.7"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 33.33%, var(--blue))" ><line x1="169.18" y1="143.97" x2="156" y2="157.16" class="a" stroke-width="5.4"/><polygon class="h" points="143.97,169.18 150.34,151.5 161.65,162.81"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 41.67%, var(--blue))" ><line x1="140.9" y1="172.84" x2="130.21" y2="188.11" class="a" stroke-width="5.4"/><polygon class="h" points="120.46,202.03 123.66,183.52 136.76,192.7"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 50%, var(--blue))" ><line x1="118.07" y1="206.18" x2="110.19" y2="223.07" class="a" stroke-width="5.4"/><polygon class="h" points="103.01,238.48 102.94,219.69 117.44,226.45"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 58.33%, var(--blue))" ><line x1="101.37" y1="242.97" x2="96.55" y2="260.97" class="a" stroke-width="5.4"/><polygon class="h" points="92.15,277.4 88.82,258.9 104.27,263.05"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 66.67%, var(--blue))" ><line x1="91.32" y1="282.1" x2="89.69" y2="300.67" class="a" stroke-width="5.4"/><polygon class="h" points="88.21,317.61 81.72,299.98 97.66,301.37"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 75%, var(--blue))" ><line x1="88.21" y1="322.39" x2="89.83" y2="340.96" class="a" stroke-width="5.4"/><polygon class="h" points="91.32,357.9 81.86,341.66 97.8,340.26"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 83.33%, var(--blue))" ><line x1="92.15" y1="362.6" x2="96.97" y2="380.61" class="a" stroke-width="5.4"/><polygon class="h" points="101.37,397.03 89.24,382.68 104.7,378.54"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 91.67%, var(--blue))" ><line x1="103.01" y1="401.52" x2="110.88" y2="418.42" class="a" stroke-width="5.4"/><polygon class="h" points="118.07,433.82 103.63,421.8 118.13,415.04"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 0%, var(--purple))" ><line x1="120.46" y1="437.97" x2="131.15" y2="453.24" class="a" stroke-width="5.4"/><polygon class="h" points="140.9,467.16 124.6,457.82 137.7,448.65"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 8.33%, var(--purple))" ><line x1="143.97" y1="470.82" x2="157.16" y2="484" class="a" stroke-width="5.4"/><polygon class="h" points="169.18,496.03 151.5,489.66 162.81,478.35"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 16.67%, var(--purple))" ><line x1="172.84" y1="499.1" x2="188.11" y2="509.79" class="a" stroke-width="5.4"/><polygon class="h" points="202.03,519.54 183.52,516.34 192.7,503.24"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 25%, var(--purple))" ><line x1="206.18" y1="521.93" x2="223.07" y2="529.81" class="a" stroke-width="5.4"/><polygon class="h" points="238.48,536.99 219.69,537.06 226.45,522.56"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 33.33%, var(--purple))" ><line x1="242.97" y1="538.63" x2="260.97" y2="543.45" class="a" stroke-width="5.4"/><polygon class="h" points="277.4,547.85 258.9,551.18 263.05,535.73"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 41.67%, var(--purple))" ><line x1="282.1" y1="548.68" x2="300.67" y2="550.31" class="a" stroke-width="5.4"/><polygon class="h" points="317.61,551.79 299.98,558.28 301.37,542.34"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 50%, var(--purple))" ><line x1="322.39" y1="551.79" x2="340.96" y2="550.17" class="a" stroke-width="5.4"/><polygon class="h" points="357.9,548.68 341.66,558.14 340.26,542.2"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 58.33%, var(--purple))" ><line x1="362.6" y1="547.85" x2="380.61" y2="543.03" class="a" stroke-width="5.4"/><polygon class="h" points="397.03,538.63 382.68,550.76 378.54,535.3"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 66.67%, var(--purple))" ><line x1="401.52" y1="536.99" x2="418.42" y2="529.12" class="a" stroke-width="5.4"/><polygon class="h" points="433.82,521.93 421.8,536.37 415.04,521.87"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 75%, var(--purple))" ><line x1="437.97" y1="519.54" x2="453.24" y2="508.85" class="a" stroke-width="5.4"/><polygon class="h" points="467.16,499.1 457.82,515.4 448.65,502.3"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 83.33%, var(--purple))" ><line x1="470.82" y1="496.03" x2="484" y2="482.84" class="a" stroke-width="5.4"/><polygon class="h" points="496.03,470.82 489.66,488.5 478.35,477.19"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 91.67%, var(--purple))" ><line x1="499.1" y1="467.16" x2="509.79" y2="451.89" class="a" stroke-width="5.4"/><polygon class="h" points="519.54,437.97 516.34,456.48 503.24,447.3"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 0%, var(--green))" ><line x1="521.93" y1="433.82" x2="529.81" y2="416.93" class="a" stroke-width="5.4"/><polygon class="h" points="536.99,401.52 537.06,420.31 522.56,413.55"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 8.33%, var(--green))" ><line x1="538.63" y1="397.03" x2="543.45" y2="379.03" class="a" stroke-width="5.4"/><polygon class="h" points="547.85,362.6 551.18,381.1 535.73,376.95"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 16.67%, var(--green))" ><line x1="548.68" y1="357.9" x2="550.31" y2="339.33" class="a" stroke-width="5.4"/><polygon class="h" points="551.79,322.39 558.28,340.02 542.34,338.63"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 25%, var(--green))" ><line x1="551.79" y1="317.61" x2="550.17" y2="299.04" class="a" stroke-width="5.4"/><polygon class="h" points="548.68,282.1 558.14,298.34 542.2,299.74"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 33.33%, var(--green))" ><line x1="547.85" y1="277.4" x2="543.03" y2="259.39" class="a" stroke-width="5.4"/><polygon class="h" points="538.63,242.97 550.76,257.32 535.3,261.46"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 41.67%, var(--green))" ><line x1="536.99" y1="238.48" x2="529.12" y2="221.58" class="a" stroke-width="5.4"/><polygon class="h" points="521.93,206.18 536.37,218.2 521.87,224.96"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 50%, var(--green))" ><line x1="519.54" y1="202.03" x2="508.85" y2="186.76" class="a" stroke-width="5.4"/><polygon class="h" points="499.1,172.84 515.4,182.18 502.3,191.35"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 58.33%, var(--green))" ><line x1="496.03" y1="169.18" x2="482.84" y2="156" class="a" stroke-width="5.4"/><polygon class="h" points="470.82,143.97 488.5,150.34 477.19,161.65"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 66.67%, var(--green))" ><line x1="467.16" y1="140.9" x2="451.89" y2="130.21" class="a" stroke-width="5.4"/><polygon class="h" points="437.97,120.46 456.48,123.66 447.3,136.76"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 75%, var(--green))" ><line x1="433.82" y1="118.07" x2="416.93" y2="110.19" class="a" stroke-width="5.4"/><polygon class="h" points="401.52,103.01 420.31,102.94 413.55,117.44"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 83.33%, var(--green))" ><line x1="397.03" y1="101.37" x2="379.03" y2="96.55" class="a" stroke-width="5.4"/><polygon class="h" points="362.6,92.15 381.1,88.82 376.95,104.27"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 91.67%, var(--green))" ><line x1="357.9" y1="91.32" x2="339.33" y2="89.69" class="a" stroke-width="5.4"/><polygon class="h" points="322.39,88.21 340.02,81.72 338.63,97.66"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 30%, var(--blue))" opacity=".55"><line x1="278.73" y1="114.34" x2="309.66" y2="111.09" class="a" stroke-width="2.4"/><polygon class="h" points="317.61,110.25 310.03,114.67 309.28,107.51"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 55%, var(--purple))" opacity=".55"><line x1="236.87" y1="127.41" x2="266.45" y2="117.8" class="a" stroke-width="2.4"/><polygon class="h" points="274.06,115.33 267.56,121.23 265.34,114.38"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 30%, var(--blue))" opacity=".55"><line x1="198.64" y1="148.91" x2="225.58" y2="133.36" class="a" stroke-width="2.4"/><polygon class="h" points="232.51,129.36 227.38,136.47 223.78,130.24"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 65%, var(--purple))" opacity=".55"><line x1="165.72" y1="177.88" x2="188.84" y2="157.07" class="a" stroke-width="2.4"/><polygon class="h" points="194.78,151.71 191.25,159.74 186.43,154.39"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 30%, var(--blue))" opacity=".55"><line x1="139.55" y1="213.06" x2="157.83" y2="187.9" class="a" stroke-width="2.4"/><polygon class="h" points="162.53,181.42 160.74,190.01 154.91,185.78"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 75%, var(--purple))" opacity=".55"><line x1="121.25" y1="252.91" x2="133.9" y2="224.5" class="a" stroke-width="2.4"/><polygon class="h" points="137.16,217.19 137.19,225.97 130.62,223.04"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 30%, var(--blue))" opacity=".55"><line x1="111.65" y1="295.7" x2="118.12" y2="265.28" class="a" stroke-width="2.4"/><polygon class="h" points="119.78,257.45 121.64,266.03 114.59,264.53"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 85%, var(--purple))" opacity=".55"><line x1="111.15" y1="339.55" x2="111.15" y2="308.45" class="a" stroke-width="2.4"/><polygon class="h" points="111.15,300.45 114.75,308.45 107.55,308.45"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 30%, var(--blue))" opacity=".55"><line x1="119.78" y1="382.55" x2="113.31" y2="352.12" class="a" stroke-width="2.4"/><polygon class="h" points="111.65,344.3 116.83,351.38 109.79,352.87"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 95%, var(--purple))" opacity=".55"><line x1="137.16" y1="422.81" x2="124.51" y2="394.39" class="a" stroke-width="2.4"/><polygon class="h" points="121.25,387.09 127.8,392.93 121.22,395.86"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 30%, var(--blue))" opacity=".55"><line x1="162.53" y1="458.58" x2="144.25" y2="433.41" class="a" stroke-width="2.4"/><polygon class="h" points="139.55,426.94 147.16,431.3 141.34,435.53"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 5%, var(--green))" opacity=".55"><line x1="194.78" y1="488.29" x2="171.67" y2="467.48" class="a" stroke-width="2.4"/><polygon class="h" points="165.72,462.12 174.08,464.8 169.26,470.15"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 30%, var(--blue))" opacity=".55"><line x1="232.51" y1="510.64" x2="205.57" y2="495.09" class="a" stroke-width="2.4"/><polygon class="h" points="198.64,491.09 207.37,491.98 203.77,498.21"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 15%, var(--green))" opacity=".55"><line x1="274.06" y1="524.67" x2="244.48" y2="515.06" class="a" stroke-width="2.4"/><polygon class="h" points="236.87,512.59 245.59,511.63 243.36,518.48"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 30%, var(--blue))" opacity=".55"><line x1="317.61" y1="529.75" x2="286.68" y2="526.5" class="a" stroke-width="2.4"/><polygon class="h" points="278.73,525.66 287.06,522.92 286.31,530.08"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 25%, var(--green))" opacity=".55"><line x1="361.27" y1="525.66" x2="330.34" y2="528.91" class="a" stroke-width="2.4"/><polygon class="h" points="322.39,529.75 329.97,525.33 330.72,532.49"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 30%, var(--blue))" opacity=".55"><line x1="403.13" y1="512.59" x2="373.55" y2="522.2" class="a" stroke-width="2.4"/><polygon class="h" points="365.94,524.67 372.44,518.77 374.66,525.62"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 35%, var(--green))" opacity=".55"><line x1="441.36" y1="491.09" x2="414.42" y2="506.64" class="a" stroke-width="2.4"/><polygon class="h" points="407.49,510.64 412.62,503.53 416.22,509.76"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 30%, var(--blue))" opacity=".55"><line x1="474.28" y1="462.12" x2="451.16" y2="482.93" class="a" stroke-width="2.4"/><polygon class="h" points="445.22,488.29 448.75,480.26 453.57,485.61"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 45%, var(--green))" opacity=".55"><line x1="500.45" y1="426.94" x2="482.17" y2="452.1" class="a" stroke-width="2.4"/><polygon class="h" points="477.47,458.58 479.26,449.99 485.09,454.22"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 30%, var(--blue))" opacity=".55"><line x1="518.75" y1="387.09" x2="506.1" y2="415.5" class="a" stroke-width="2.4"/><polygon class="h" points="502.84,422.81 502.81,414.03 509.38,416.96"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 55%, var(--green))" opacity=".55"><line x1="528.35" y1="344.3" x2="521.88" y2="374.72" class="a" stroke-width="2.4"/><polygon class="h" points="520.22,382.55 518.36,373.97 525.41,375.47"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 30%, var(--blue))" opacity=".55"><line x1="528.85" y1="300.45" x2="528.85" y2="331.55" class="a" stroke-width="2.4"/><polygon class="h" points="528.85,339.55 525.25,331.55 532.45,331.55"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 65%, var(--green))" opacity=".55"><line x1="520.22" y1="257.45" x2="526.69" y2="287.88" class="a" stroke-width="2.4"/><polygon class="h" points="528.35,295.7 523.17,288.62 530.21,287.13"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 30%, var(--blue))" opacity=".55"><line x1="502.84" y1="217.19" x2="515.49" y2="245.61" class="a" stroke-width="2.4"/><polygon class="h" points="518.75,252.91 512.2,247.07 518.78,244.14"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 75%, var(--green))" opacity=".55"><line x1="477.47" y1="181.42" x2="495.75" y2="206.59" class="a" stroke-width="2.4"/><polygon class="h" points="500.45,213.06 492.84,208.7 498.66,204.47"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 30%, var(--blue))" opacity=".55"><line x1="445.22" y1="151.71" x2="468.33" y2="172.52" class="a" stroke-width="2.4"/><polygon class="h" points="474.28,177.88 465.92,175.2 470.74,169.85"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 85%, var(--green))" opacity=".55"><line x1="407.49" y1="129.36" x2="434.43" y2="144.91" class="a" stroke-width="2.4"/><polygon class="h" points="441.36,148.91 432.63,148.02 436.23,141.79"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 30%, var(--blue))" opacity=".55"><line x1="365.94" y1="115.33" x2="395.52" y2="124.94" class="a" stroke-width="2.4"/><polygon class="h" points="403.13,127.41 394.41,128.37 396.64,121.52"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 95%, var(--green))" opacity=".55"><line x1="322.39" y1="110.25" x2="353.32" y2="113.5" class="a" stroke-width="2.4"/><polygon class="h" points="361.27,114.34 352.94,117.08 353.69,109.92"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 86%, var(--purple))" ><line x1="259.6" y1="331" x2="237.4" y2="331" class="a" stroke-width="2.8"/><polygon class="h" points="228.4,331 237.4,326.8 237.4,335.2"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 98%, var(--purple))" ><line x1="223.6" y1="331" x2="201.4" y2="331" class="a" stroke-width="2.8"/><polygon class="h" points="192.4,331 201.4,326.8 201.4,335.2"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 10%, var(--green))" ><line x1="187.6" y1="331" x2="165.4" y2="331" class="a" stroke-width="2.8"/><polygon class="h" points="156.4,331 165.4,326.8 165.4,335.2"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 22%, var(--green))" ><line x1="151.6" y1="331" x2="129.4" y2="331" class="a" stroke-width="2.8"/><polygon class="h" points="120.4,331 129.4,326.8 129.4,335.2"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 14%, var(--purple))" ><line x1="259.6" y1="320" x2="240.4" y2="320" class="a" stroke-width="3.6"/><polygon class="h" points="228.4,320 240.4,314.5 240.4,325.5"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 26%, var(--purple))" ><line x1="223.6" y1="320" x2="204.4" y2="320" class="a" stroke-width="3.6"/><polygon class="h" points="192.4,320 204.4,314.5 204.4,325.5"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 38%, var(--purple))" ><line x1="187.6" y1="320" x2="168.4" y2="320" class="a" stroke-width="3.6"/><polygon class="h" points="156.4,320 168.4,314.5 168.4,325.5"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 50%, var(--purple))" ><line x1="151.6" y1="320" x2="132.4" y2="320" class="a" stroke-width="3.6"/><polygon class="h" points="120.4,320 132.4,314.5 132.4,325.5"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 36%, var(--blue))" ><line x1="259.6" y1="309" x2="237.4" y2="309" class="a" stroke-width="2.8"/><polygon class="h" points="228.4,309 237.4,304.8 237.4,313.2"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 48%, var(--blue))" ><line x1="223.6" y1="309" x2="201.4" y2="309" class="a" stroke-width="2.8"/><polygon class="h" points="192.4,309 201.4,304.8 201.4,313.2"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 60%, var(--blue))" ><line x1="187.6" y1="309" x2="165.4" y2="309" class="a" stroke-width="2.8"/><polygon class="h" points="156.4,309 165.4,304.8 165.4,313.2"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 72%, var(--blue))" ><line x1="151.6" y1="309" x2="129.4" y2="309" class="a" stroke-width="2.8"/><polygon class="h" points="120.4,309 129.4,304.8 129.4,313.2"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 86%, var(--purple))" ><line x1="380.4" y1="309" x2="402.6" y2="309" class="a" stroke-width="2.8"/><polygon class="h" points="411.6,309 402.6,313.2 402.6,304.8"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 98%, var(--purple))" ><line x1="416.4" y1="309" x2="438.6" y2="309" class="a" stroke-width="2.8"/><polygon class="h" points="447.6,309 438.6,313.2 438.6,304.8"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 10%, var(--green))" ><line x1="452.4" y1="309" x2="474.6" y2="309" class="a" stroke-width="2.8"/><polygon class="h" points="483.6,309 474.6,313.2 474.6,304.8"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 22%, var(--green))" ><line x1="488.4" y1="309" x2="510.6" y2="309" class="a" stroke-width="2.8"/><polygon class="h" points="519.6,309 510.6,313.2 510.6,304.8"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 14%, var(--purple))" ><line x1="380.4" y1="320" x2="399.6" y2="320" class="a" stroke-width="3.6"/><polygon class="h" points="411.6,320 399.6,325.5 399.6,314.5"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 26%, var(--purple))" ><line x1="416.4" y1="320" x2="435.6" y2="320" class="a" stroke-width="3.6"/><polygon class="h" points="447.6,320 435.6,325.5 435.6,314.5"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 38%, var(--purple))" ><line x1="452.4" y1="320" x2="471.6" y2="320" class="a" stroke-width="3.6"/><polygon class="h" points="483.6,320 471.6,325.5 471.6,314.5"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 50%, var(--purple))" ><line x1="488.4" y1="320" x2="507.6" y2="320" class="a" stroke-width="3.6"/><polygon class="h" points="519.6,320 507.6,325.5 507.6,314.5"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 36%, var(--blue))" ><line x1="380.4" y1="331" x2="402.6" y2="331" class="a" stroke-width="2.8"/><polygon class="h" points="411.6,331 402.6,335.2 402.6,326.8"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 48%, var(--blue))" ><line x1="416.4" y1="331" x2="438.6" y2="331" class="a" stroke-width="2.8"/><polygon class="h" points="447.6,331 438.6,335.2 438.6,326.8"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 60%, var(--blue))" ><line x1="452.4" y1="331" x2="474.6" y2="331" class="a" stroke-width="2.8"/><polygon class="h" points="483.6,331 474.6,335.2 474.6,326.8"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 72%, var(--blue))" ><line x1="488.4" y1="331" x2="510.6" y2="331" class="a" stroke-width="2.8"/><polygon class="h" points="519.6,331 510.6,335.2 510.6,326.8"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 86%, var(--purple))" ><line x1="331" y1="380.4" x2="331" y2="402.6" class="a" stroke-width="2.8"/><polygon class="h" points="331,411.6 326.8,402.6 335.2,402.6"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 98%, var(--purple))" ><line x1="331" y1="416.4" x2="331" y2="438.6" class="a" stroke-width="2.8"/><polygon class="h" points="331,447.6 326.8,438.6 335.2,438.6"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 10%, var(--green))" ><line x1="331" y1="452.4" x2="331" y2="474.6" class="a" stroke-width="2.8"/><polygon class="h" points="331,483.6 326.8,474.6 335.2,474.6"/></g>
+<g style="--c:color-mix(in srgb, var(--blue) 22%, var(--green))" ><line x1="331" y1="488.4" x2="331" y2="510.6" class="a" stroke-width="2.8"/><polygon class="h" points="331,519.6 326.8,510.6 335.2,510.6"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 14%, var(--purple))" ><line x1="320" y1="380.4" x2="320" y2="399.6" class="a" stroke-width="3.6"/><polygon class="h" points="320,411.6 314.5,399.6 325.5,399.6"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 26%, var(--purple))" ><line x1="320" y1="416.4" x2="320" y2="435.6" class="a" stroke-width="3.6"/><polygon class="h" points="320,447.6 314.5,435.6 325.5,435.6"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 38%, var(--purple))" ><line x1="320" y1="452.4" x2="320" y2="471.6" class="a" stroke-width="3.6"/><polygon class="h" points="320,483.6 314.5,471.6 325.5,471.6"/></g>
+<g style="--c:color-mix(in srgb, var(--green) 50%, var(--purple))" ><line x1="320" y1="488.4" x2="320" y2="507.6" class="a" stroke-width="3.6"/><polygon class="h" points="320,519.6 314.5,507.6 325.5,507.6"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 36%, var(--blue))" ><line x1="309" y1="380.4" x2="309" y2="402.6" class="a" stroke-width="2.8"/><polygon class="h" points="309,411.6 304.8,402.6 313.2,402.6"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 48%, var(--blue))" ><line x1="309" y1="416.4" x2="309" y2="438.6" class="a" stroke-width="2.8"/><polygon class="h" points="309,447.6 304.8,438.6 313.2,438.6"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 60%, var(--blue))" ><line x1="309" y1="452.4" x2="309" y2="474.6" class="a" stroke-width="2.8"/><polygon class="h" points="309,483.6 304.8,474.6 313.2,474.6"/></g>
+<g style="--c:color-mix(in srgb, var(--purple) 72%, var(--blue))" ><line x1="309" y1="488.4" x2="309" y2="510.6" class="a" stroke-width="2.8"/><polygon class="h" points="309,519.6 304.8,510.6 313.2,510.6"/></g>
+<circle cx="320.0" cy="320.0" r="54" class="hubdisc"/>
+<g style="--c:var(--blue)" ><line x1="317.4" y1="279.5" x2="296.62" y2="291.5" class="a" stroke-width="3.8"/><polygon class="h" points="286.23,297.5 293.92,286.82 299.32,296.18"/></g>
+<g style="--c:var(--blue)" ><line x1="283.63" y1="302" x2="283.63" y2="326" class="a" stroke-width="3.8"/><polygon class="h" points="283.63,338 278.23,326 289.03,326"/></g>
+<g style="--c:var(--blue)" ><line x1="286.23" y1="342.5" x2="307.01" y2="354.5" class="a" stroke-width="3.8"/><polygon class="h" points="317.4,360.5 304.31,359.18 309.71,349.82"/></g>
+<g style="--c:var(--blue)" ><line x1="322.6" y1="360.5" x2="343.38" y2="348.5" class="a" stroke-width="3.8"/><polygon class="h" points="353.77,342.5 346.08,353.18 340.68,343.82"/></g>
+<g style="--c:var(--blue)" ><line x1="356.37" y1="338" x2="356.37" y2="314" class="a" stroke-width="3.8"/><polygon class="h" points="356.37,302 361.77,314 350.97,314"/></g>
+<g style="--c:var(--blue)" ><line x1="353.77" y1="297.5" x2="332.99" y2="285.5" class="a" stroke-width="3.8"/><polygon class="h" points="322.6,279.5 335.69,280.82 330.29,290.18"/></g>
+<g style="--c:var(--green)" ><line x1="304.41" y1="308" x2="309.61" y2="305" class="a" stroke-width="3"/><polygon class="h" points="317.4,300.5 311.63,308.51 307.58,301.49"/></g>
+<g style="--c:var(--green)" ><line x1="301.81" y1="327.5" x2="301.81" y2="321.5" class="a" stroke-width="3"/><polygon class="h" points="301.81,312.5 305.86,321.5 297.76,321.5"/></g>
+<g style="--c:var(--green)" ><line x1="317.4" y1="339.5" x2="312.21" y2="336.5" class="a" stroke-width="3"/><polygon class="h" points="304.41,332 314.23,332.99 310.18,340.01"/></g>
+<g style="--c:var(--green)" ><line x1="335.59" y1="332" x2="330.39" y2="335" class="a" stroke-width="3"/><polygon class="h" points="322.6,339.5 328.37,331.49 332.42,338.51"/></g>
+<g style="--c:var(--green)" ><line x1="338.19" y1="312.5" x2="338.19" y2="318.5" class="a" stroke-width="3"/><polygon class="h" points="338.19,327.5 334.14,318.5 342.24,318.5"/></g>
+<g style="--c:var(--green)" ><line x1="322.6" y1="300.5" x2="327.79" y2="303.5" class="a" stroke-width="3"/><polygon class="h" points="335.59,308 325.77,307.01 329.82,299.99"/></g>
+</g>
+</svg>
+</figure>
+
+<main>
+<div class="prose">
+<p>For a long time I pictured a Transformer as a stack of layers that “process” tokens. A better picture: one vector per token, nudged again and again until it points at the word that should come next. This post builds that picture from arrows, then asks why training produces it.</p>
+
+<h2>Arrows that agree</h2>
+<p>A vector is an arrow with a direction and a length. The dot product asks how much two arrows agree, weighted by length: multiply matching cells and add, or multiply one arrow’s length by the shadow of the other. For a = (2, 0) and b = (1, 1) the shadow of b is 1 long, so a · b = 2 × 1 = 2.</p>
+</div>
+
+<div class="wide">
+<figure id="fig-shadow" class="narrow">
+<svg viewBox="0 0 560 260" role="img" aria-label="Arrow a = (2, 0) and arrow b = (1, 1); the shadow of b on a has length 1, so a dot b = 2 times 1 = 2" xmlns="http://www.w3.org/2000/svg">
+<line x1="70" y1="46.0" x2="70" y2="204" class="grid"/>
+<line x1="170" y1="46.0" x2="170" y2="204" class="grid"/>
+<line x1="270" y1="46.0" x2="270" y2="204" class="grid"/>
+<line x1="370" y1="46.0" x2="370" y2="204" class="grid"/>
+<line x1="470" y1="46.0" x2="470" y2="204" class="grid"/>
+<line x1="62" y1="196" x2="520.0" y2="196" class="grid"/>
+<line x1="62" y1="96" x2="520.0" y2="96" class="grid"/>
+<line x1="62" y1="196" x2="520.0" y2="196" class="axis"/>
+<line x1="70" y1="41.0" x2="70" y2="204" class="axis"/>
+<line x1="170" y1="96" x2="170" y2="196" class="dash"/>
+<g style="--c:var(--blue)" ><line x1="70" y1="196" x2="256" y2="196" class="a" stroke-width="4"/><polygon class="h" points="270,196 256,202.5 256,189.5"/></g>
+<g style="--c:var(--purple)" ><line x1="70" y1="196" x2="160.1" y2="105.9" class="a" stroke-width="4"/><polygon class="h" points="170,96 164.7,110.5 155.5,101.3"/></g>
+<line x1="70" y1="210" x2="170" y2="210" stroke="var(--green)" stroke-width="6" stroke-linecap="round"/>
+<text x="266" y="182" class="lbl t-blue" text-anchor="end">a = (2, 0)</text>
+<text x="180" y="92" class="lbl t-purple">b = (1, 1)</text>
+<text x="74" y="244" class="lbl t-green">shadow of b on a: length 1</text>
+<text x="315.0" y="134" class="lbl big">a · b = 2 × 1 = 2</text>
+</svg>
+<figcaption>Figure 1. The dot product by arrows: the shadow of b on a (green) is 1 long, a is 2 long, so a · b = 2. Adapted from my <a href="https://www.joelfernandes.org/resources/attention-from-dot-products-to-sparse-part-1.pdf">Part 1 slides</a>.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p>Arrows pointing the same way give a positive number, right angles give zero, opposite ways a negative one. Compare one arrow with several others and the largest dot product names the one it agrees with most.</p>
+</div>
+
+<div class="wide">
+<figure id="fig-signs" style="max-width:46rem;margin-left:auto;margin-right:auto">
+<div class="fig-row">
+<svg viewBox="0 0 280 230" role="img" aria-label="positive: they agree; a dot b = 3" xmlns="http://www.w3.org/2000/svg">
+<line x1="14" y1="150" x2="266" y2="150" class="axis"/><line x1="140" y1="22" x2="140" y2="206" class="axis"/>
+<g style="--c:var(--blue)" ><line x1="140" y1="150" x2="243" y2="150" class="a" stroke-width="3.6"/><polygon class="h" points="256,150 243,156 243,144"/></g>
+<g style="--c:var(--purple)" ><line x1="140" y1="150" x2="215.53" y2="109.72" class="a" stroke-width="3.6"/><polygon class="h" points="227,103.6 218.35,115.01 212.71,104.42"/></g>
+<text x="250" y="174" class="lbl t-blue" text-anchor="end">a</text>
+<text x="237" y="109.6" class="lbl t-purple" text-anchor="start">b</text>
+<text x="140.0" y="26" class="lbl" text-anchor="middle">positive: they agree</text>
+<text x="140.0" y="224" class="lbl big" text-anchor="middle">a · b = 3</text>
+</svg>
+<svg viewBox="0 0 280 230" role="img" aria-label="zero: right angle; a dot b = 0" xmlns="http://www.w3.org/2000/svg">
+<line x1="14" y1="150" x2="266" y2="150" class="axis"/><line x1="140" y1="22" x2="140" y2="206" class="axis"/>
+<g style="--c:var(--blue)" ><line x1="140" y1="150" x2="243" y2="150" class="a" stroke-width="3.6"/><polygon class="h" points="256,150 243,156 243,144"/></g>
+<g style="--c:var(--purple)" ><line x1="140" y1="150" x2="140" y2="87.6" class="a" stroke-width="3.6"/><polygon class="h" points="140,74.6 146,87.6 134,87.6"/></g>
+<text x="250" y="174" class="lbl t-blue" text-anchor="end">a</text>
+<text x="150" y="80.6" class="lbl t-purple" text-anchor="start">b</text>
+<text x="140.0" y="26" class="lbl" text-anchor="middle">zero: right angle</text>
+<text x="140.0" y="224" class="lbl big" text-anchor="middle">a · b = 0</text>
+</svg>
+<svg viewBox="0 0 280 230" role="img" aria-label="negative: they disagree; a dot b = −2.6" xmlns="http://www.w3.org/2000/svg">
+<line x1="14" y1="150" x2="266" y2="150" class="axis"/><line x1="140" y1="22" x2="140" y2="206" class="axis"/>
+<g style="--c:var(--blue)" ><line x1="140" y1="150" x2="243" y2="150" class="a" stroke-width="3.6"/><polygon class="h" points="256,150 243,156 243,144"/></g>
+<g style="--c:var(--purple)" ><line x1="140" y1="150" x2="75.67" y2="110.41" class="a" stroke-width="3.6"/><polygon class="h" points="64.6,103.6 78.82,105.3 72.53,115.52"/></g>
+<text x="250" y="174" class="lbl t-blue" text-anchor="end">a</text>
+<text x="54.6" y="109.6" class="lbl t-purple" text-anchor="end">b</text>
+<text x="140.0" y="26" class="lbl" text-anchor="middle">negative: they disagree</text>
+<text x="140.0" y="224" class="lbl big" text-anchor="middle">a · b = −2.6</text>
+</svg>
+</div>
+<div class="card" style="margin-top:14px">
+<svg viewBox="0 0 560 280" role="img" aria-label="One query arrow compared with four arrows A to D; A has the largest dot product" xmlns="http://www.w3.org/2000/svg">
+<line x1="20" y1="150" x2="262" y2="150" class="axis"/><line x1="150" y1="20" x2="150" y2="264" class="axis"/>
+<g style="--c:var(--green)" ><line x1="150" y1="150" x2="243.71" y2="93.77" class="a" stroke-width="3.2"/><polygon class="h" points="254,87.6 246.59,98.58 240.83,88.97"/></g>
+<text x="262" y="83.6" class="lbl t-green" text-anchor="start">A</text>
+<g style="--c:var(--gray)" ><line x1="150" y1="150" x2="163.25" y2="83.77" class="a" stroke-width="3.2"/><polygon class="h" points="165.6,72 168.74,84.87 157.76,82.67"/></g>
+<text x="173.6" y="68" class="lbl t-gray" text-anchor="start">B</text>
+<g style="--c:var(--gray)" ><line x1="150" y1="150" x2="83.38" y2="127.79" class="a" stroke-width="3.2"/><polygon class="h" points="72,124 85.16,122.48 81.61,133.11"/></g>
+<text x="64" y="120" class="lbl t-gray" text-anchor="end">C</text>
+<g style="--c:var(--gray)" ><line x1="150" y1="150" x2="203.91" y2="203.91" class="a" stroke-width="3.2"/><polygon class="h" points="212.4,212.4 199.95,207.87 207.87,199.95"/></g>
+<text x="220.4" y="232.4" class="lbl t-gray" text-anchor="start">D</text>
+<g style="--c:var(--blue)" ><line x1="150" y1="150" x2="241.48" y2="104.26" class="a" stroke-width="4"/><polygon class="h" points="254,98 244.38,110.07 238.57,98.45"/></g>
+<text x="262.0" y="122.0" class="lbl t-blue">q</text>
+<text x="304" y="30" class="lbl">q · each arrow</text>
+<line x1="400" y1="44" x2="400" y2="248" class="axis"/>
+<rect x="400" y="52" width="100" height="30" rx="4" fill="var(--green)" opacity=".85"/>
+<text x="304" y="74" class="lbl">A</text>
+<text x="508" y="74" class="lbl num">5.2</text>
+<rect x="400" y="104" width="40.38" height="30" rx="4" fill="var(--gray)" opacity=".85"/>
+<text x="304" y="126" class="lbl">B</text>
+<text x="448.38" y="126" class="lbl num">2.1</text>
+<rect x="351.92" y="156" width="48.08" height="30" rx="4" fill="var(--gray)" opacity=".85"/>
+<text x="304" y="178" class="lbl">C</text>
+<text x="408" y="178" class="lbl num">-2.5</text>
+<rect x="400" y="208" width="23.08" height="30" rx="4" fill="var(--gray)" opacity=".85"/>
+<text x="304" y="230" class="lbl">D</text>
+<text x="431.08" y="230" class="lbl num">1.2</text>
+</svg>
+</div>
+<figcaption>Figure 2. Sign of the dot product, and one arrow q compared with four others: A agrees with q the most (5.2), C points away from it (−2.5).</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<h2>Addition steers</h2>
+<p>Now the other operation. Add one arrow to another and the sum points somewhere new. The added arrow is a correction: a small one tilts the original, a large one drags it around, and applying it again keeps turning it. Drag the purple arrow below and watch the blue one follow. A few modest corrections can turn an arrow right around, which is exactly what we will need.</p>
+</div>
+
+<div class="wide">
+<figure id="fig-add" class="sim">
+<div class="sim-grid">
+<svg id="add-svg" class="plane" viewBox="0 0 560 460" role="img" aria-label="Interactive: a blue arrow v with a purple correction arrow a added to it; the sum is the blue arrow from the origin"></svg>
+<div>
+<label class="sl"><span class="t">size of the added arrow <output id="add-mag-o"></output></span><input id="add-mag" type="range" min="0" max="1.2" step="0.05" value="1"></label>
+<label class="sl"><span class="t">direction of the added arrow <output id="add-ang-o"></output></span><input id="add-ang" type="range" min="0" max="360" step="1" value="110"></label>
+<label class="sl"><span class="t">apply it this many times <output id="add-n-o"></output></span><input id="add-n" type="range" min="1" max="3" step="1" value="2"></label>
+<p class="readout" id="add-read" aria-live="polite"></p>
+</div>
+</div>
+<figcaption>Figure 3. Drag the purple handle or use the sliders. The dashed arc is how far the direction of the blue arrow turned.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<h2>The residual stream</h2>
+<p>A Transformer keeps one vector per token. It is called the residual stream, and it starts as the token’s embedding. Each block reads the stream and adds its own contribution to it:</p>
+<math display="block" aria-label="r sub l plus 1 equals r sub l plus delta r sub l"><mrow><msub><mi class="v">r</mi><mrow><mi>l</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi class="v">r</mi><mi>l</mi></msub><mo>+</mo><mi mathvariant="normal">Δ</mi><msub><mi class="v">r</mi><mi>l</mi></msub></mrow></math>
+<p>Attention gathers information from other tokens and writes it in. The MLP adds learned information of its own; in my slides, an MLP adds a “basketball” vector to the token “Jordan”. Nothing is overwritten. Every addition can change the length and direction of the stream, so by the last layer the vector means something quite different from the embedding it started as.</p>
+</div>
+
+<div class="wide">
+<figure id="fig-block" style="max-width:34rem;margin-left:auto;margin-right:auto">
+<svg viewBox="0 0 560 600" role="img" aria-label="Block diagram: the residual stream is a vertical pathway; attention and MLP blocks read it and add vectors back into it" xmlns="http://www.w3.org/2000/svg">
+<g style="--c:var(--blue)" ><line x1="280" y1="576" x2="280" y2="116" class="a" stroke-width="7"/><polygon class="h" points="280,96 290,116 270,116"/></g>
+<text x="296" y="590" class="lbl t-blue">token embedding  r₀</text>
+<text x="296" y="498" class="lbl t-blue">r<tspan baseline-shift="sub" font-size="75%">l</tspan></text>
+<rect x="372" y="396" width="150" height="62" rx="10" class="box"/><text x="447" y="434" class="lbl" text-anchor="middle">attention</text>
+<g style="--c:var(--gray)" ><line x1="280" y1="444" x2="361" y2="444" class="a" stroke-width="2.6"/><polygon class="h" points="372,444 361,449 361,439"/></g>
+<circle cx="280" cy="444" r="4.5" fill="var(--blue)"/>
+<g style="--c:var(--purple)" ><line x1="372" y1="410" x2="309" y2="410" class="a" stroke-width="3.4"/><polygon class="h" points="297,410 309,404.4 309,415.6"/></g>
+<circle cx="280" cy="410" r="14" class="node"/><path d="M272 410 H288 M280 402 V418" class="plus"/>
+<text x="447" y="380" class="lbl t-purple" text-anchor="middle">adds Δr (attention)</text>
+<rect x="38" y="238" width="150" height="62" rx="10" class="box"/><text x="113" y="276" class="lbl" text-anchor="middle">MLP</text>
+<g style="--c:var(--gray)" ><line x1="280" y1="286" x2="199" y2="286" class="a" stroke-width="2.6"/><polygon class="h" points="188,286 199,281 199,291"/></g>
+<circle cx="280" cy="286" r="4.5" fill="var(--blue)"/>
+<g style="--c:var(--purple)" ><line x1="188" y1="252" x2="251" y2="252" class="a" stroke-width="3.4"/><polygon class="h" points="263,252 251,257.6 251,246.4"/></g>
+<circle cx="280" cy="252" r="14" class="node"/><path d="M272 252 H288 M280 244 V260" class="plus"/>
+<text x="113" y="222" class="lbl t-purple" text-anchor="middle">adds Δr (MLP)</text>
+<text x="296" y="200" class="lbl t-blue">r<tspan baseline-shift="sub" font-size="75%">l+1</tspan> = r<tspan baseline-shift="sub" font-size="75%">l</tspan> + Δr<tspan baseline-shift="sub" font-size="75%">l</tspan></text>
+<text x="296" y="150" class="lbl t-gray">… more layers …</text>
+<rect x="150" y="30" width="260" height="46" rx="10" class="box"/><text x="280" y="60" class="lbl" text-anchor="middle">final norm → unembedding</text>
+</svg>
+<figcaption>Figure 4. The residual stream (blue) is the central pathway. Attention and the MLP each read it and add a vector back; nothing else is drawn.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<h2>Steering toward “mat”</h2>
+<p>Take “The cat sat on the ___”. The stream at the last position, “the”, begins as the embedding of “the”, which says almost nothing about what comes next. Layer by layer, attention pulls in “cat sat on” and the MLPs add what usually follows, steering the vector into a contextual representation. A final normalisation rescales it into h. The unembedding matrix holds one learned output vector w<sub>i</sub> for every word, and the score of word i is the dot product <math><mrow><msub><mi>z</mi><mi>i</mi></msub><mo>=</mo><mi class="v">h</mi><mo>·</mo><msub><mi class="v">w</mi><mi>i</mi></msub></mrow></math>, so the word whose arrow agrees most with h gets the highest logit. Note that h is not the embedding of “mat”. It only has to agree with the output vector of “mat” more than with the others; some models tie those two matrices, many do not.</p>
+</div>
+
+<div class="wide">
+<div class="fig-pair">
+<figure id="fig-diagA" class="card">
+<svg id="diagA" class="plane" viewBox="0 0 560 460" role="img" aria-label="Diagram A: five output vectors from one origin and the final representation h; dashed lines drop from each output vector onto h to show its shadow; mat has the longest shadow"></svg>
+<table class="scores" id="diagA-table" aria-label="Lengths, cosines and logits"></table>
+<figcaption><b>Diagram A.</b> Vocabulary vector space (illustrative 2D). Each dashed line drops from a word’s output vector onto h. The longer the shadow, the higher the logit: z = |h| × shadow = |h| |w| cos θ. The two thick bars beside h are the shadows of “mat” (green) and “floor” (gray).</figcaption>
+</figure>
+<figure id="fig-diagB" class="card">
+<svg id="diagB" class="plane" viewBox="0 0 560 460" role="img" aria-label="Diagram B: the residual vector after each of six layers drawn from one origin, with purple correction arrows joining their endpoints, ending close to the output vector for mat"></svg>
+<table class="scores" id="diagB-table" aria-label="Top word after each layer"></table>
+<figcaption><b>Diagram B.</b> Progressive steering. Blue: the residual after each layer, all from the same origin. Purple: the layer contributions that join them. The last vector ends up pointing at “mat”. Same numbers as the simulator below.</figcaption>
+</figure>
+</div>
+</div>
+
+<div class="prose">
+<h2>Why would it learn this?</h2>
+<p>Nobody programs this steering. Let h be the final representation and w<sub>i</sub> the output vector of word i. Softmax turns the scores into probabilities, and the loss is minus the log of the probability of the word that actually came next:</p>
+<div class="eqrow">
+<math display="block"><mrow><msub><mi>z</mi><mi>i</mi></msub><mo>=</mo><mi class="v">h</mi><mo>·</mo><msub><mi class="v">w</mi><mi>i</mi></msub></mrow></math>
+<math display="block"><mrow><msub><mi>p</mi><mi>i</mi></msub><mo>=</mo><mfrac><msup><mi>e</mi><msub><mi>z</mi><mi>i</mi></msub></msup><mrow><munder><mo>∑</mo><mi>j</mi></munder><msup><mi>e</mi><msub><mi>z</mi><mi>j</mi></msub></msup></mrow></mfrac></mrow></math>
+<math display="block"><mrow><mi>L</mi><mo>=</mo><mrow><mo lspace="0" rspace="0">−</mo><mi>log</mi><mspace width="0.2em"/><msub><mi>p</mi><mi>t</mi></msub></mrow></mrow></math>
+</div>
+<p>Differentiate with respect to h and the result is short:</p>
+<math display="block" aria-label="gradient of L with respect to h equals the sum over i of p sub i w sub i minus w sub t"><mrow><msub><mo>∇</mo><mi class="v">h</mi></msub><mi>L</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>p</mi><mi>i</mi></msub><msub><mi class="v">w</mi><mi>i</mi></msub><mo>−</mo><msub><mi class="v">w</mi><mi>t</mi></msub></mrow></math>
+<math display="block" aria-label="minus the gradient equals w sub t minus the sum over i of p sub i w sub i"><mrow><mo>−</mo><msub><mo>∇</mo><mi class="v">h</mi></msub><mi>L</mi><mo>=</mo><msub><mi class="v">w</mi><mi>t</mi></msub><mo>−</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>p</mi><mi>i</mi></msub><msub><mi class="v">w</mi><mi>i</mi></msub></mrow></math>
+<p>Read the second line as a recipe. Pull h toward the output vector of the correct word. Push it away from the probability-weighted average of all output vectors. A wrong word the model believes in has a large p<sub>i</sub>, so it dominates that average and is pushed against hardest; once the model is right, the correction fades. Attraction to the answer, repulsion from the crowd: no calculus needed. Backpropagation hands this wish backwards, teaching the attention and MLP blocks to write contributions that make it come true. The steering is never specified; it is what minimising the loss rewards.</p>
+</div>
+
+<div class="prose">
+<h2>Steer it yourself</h2>
+<p>Mode A runs “The cat sat on the” through six layers with contributions I made up: illustrative, not activations from a trained model. Mode B applies the training signal straight to a toy h. Real training never edits a token’s vector by hand; it updates the weights through backpropagation. Press play or step.</p>
+</div>
+
+<div class="wide">
+<section class="sim" id="sim" aria-label="Vector steering simulator">
+<div class="tabs" role="tablist" aria-label="Simulator mode">
+<button class="tab" role="tab" id="tab-a" data-panel="panel-a" aria-selected="true" aria-controls="panel-a">Mode A · inference: layer by layer</button>
+<button class="tab" role="tab" id="tab-b" data-panel="panel-b" aria-selected="false" tabindex="-1" aria-controls="panel-b">Mode B · training: follow the gradient</button>
+</div>
+
+<div role="tabpanel" id="panel-a" aria-labelledby="tab-a">
+<p class="cap">Mode A: the layer contributions are illustrative, not activations from a trained Transformer. The scores read the residual through the unembedding at every layer.</p>
+<div class="ctrlbar">
+<div class="ctrls"><button class="btn" id="a-play" aria-pressed="false">Play</button><button class="btn" id="a-step">Step</button><button class="btn" id="a-reset">Reset</button></div>
+<label class="sl"><span class="t">layer <output id="a-layer-o"></output></span><input id="a-layer" type="range" min="0" max="6" step="1" value="0"></label>
+<label class="chk"><input type="checkbox" id="a-norm" checked> apply the final norm before unembedding</label>
+</div>
+<div class="sim-grid">
+<div>
+<svg id="a-svg" class="plane" viewBox="0 0 560 460" role="img" aria-label="Mode A: the residual vector (blue) and its purple layer contributions among the five output vectors"></svg>
+<div class="legend"><span><i class="chip" style="--c:var(--blue)"></i>residual r</span><span><i class="chip" style="--c:var(--purple)"></i>layer contribution</span><span><i class="chip" style="--c:var(--green)"></i>target “mat”</span><span><i class="chip" style="--c:var(--gray)"></i>other words</span><span>dashed + dot: h, r after the final norm</span></div>
+</div>
+<div>
+<p class="readout" id="a-note" aria-live="polite"></p>
+<p class="readout" id="a-top"></p>
+<table class="scores" id="a-table" aria-label="Scores for each word"></table>
+</div>
+</div>
+</div>
+
+<div role="tabpanel" id="panel-b" aria-labelledby="tab-b" hidden>
+<p class="cap">Mode B: a toy h is optimised directly with h ← h − lr · ∇L, using real dot products, softmax, cross-entropy and gradients. Real training updates parameters, not h.</p>
+<div class="ctrlbar">
+<div class="ctrls"><button class="btn" id="b-play" aria-pressed="false">Play</button><button class="btn" id="b-step">Step</button><button class="btn" id="b-reset">Reset</button></div>
+<label class="sl"><span class="t">learning rate <output id="b-lr-o"></output></span><input id="b-lr" type="range" min="0.05" max="1" step="0.05" value="0.3"></label>
+</div>
+<div class="sim-grid">
+<div>
+<svg id="b-svg" class="plane" viewBox="0 0 560 460" role="img" aria-label="Mode B: the representation h moving toward the output vector for mat; red is the probability-weighted average of output vectors, purple the correction that completes the green target"></svg>
+<div class="legend"><span><i class="chip" style="--c:var(--blue)"></i>representation h</span><span><i class="chip" style="--c:var(--green)"></i>target w<sub>mat</sub></span><span><i class="chip" style="--c:var(--red)"></i>Σ p<sub>i</sub>w<sub>i</sub> (competing pressure)</span><span><i class="chip" style="--c:var(--purple)"></i>−∇L (red + purple = green)</span></div>
+</div>
+<div>
+<p class="readout" id="b-top" aria-live="polite"></p>
+<table class="scores" id="b-table" aria-label="Scores for each word"></table>
+<div class="mini">
+<figure><svg id="b-chart-loss" viewBox="0 0 300 150" role="img" aria-label="Loss over steps"></svg><figcaption>loss per step</figcaption></figure>
+<figure><svg id="b-chart-p" viewBox="0 0 300 150" role="img" aria-label="Probabilities over steps; green is mat"></svg><figcaption>probabilities (green = mat)</figcaption></figure>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+
+<div class="prose">
+<p>Two things the 2D picture hides. Layers do not march straight to the answer: at layer 3 the “mat” score drops before it climbs. And the model learns a distribution, not one target direction, so “floor” keeping some probability is the model working. In Mode B, h ends up beside “mat”, not on it: it only needs “mat” to win, and moving away from “floor” helps as much as moving toward “mat”. Length matters as well as direction, hence the final-norm switch. Real vectors have thousands of dimensions; 2D keeps the geometry.</p>
+
+<p class="pull">So, back to the wheel. A Transformer is a giant vector steering machine. Through training, it learns to accumulate context-dependent vector contributions that steer a representation through high-dimensional space, ending in a probability distribution over what comes next.</p>
+
+<p class="foot">Dot-product and vector-addition figures are adapted from my <a href="https://www.joelfernandes.org/resources/attention-from-dot-products-to-sparse-part-1.pdf">Part 1 slides</a> (Charlottesville Data Science Group, December 2026). The “basketball” example is from 3Blue1Brown’s <a href="https://youtu.be/9-Jl0dxWQs8">How might LLMs store facts</a>. All vectors here are 2D illustrations with made-up numbers; nothing was extracted from a trained model.</p>
+</div>
+</main>
+
+<script>
+// SPDX-License-Identifier: GPL-2.0
+// Shared maths and illustrative data for the steering post. Used by the page (ui.js) and by tests/test_math.js.
+(function (root) {
+  'use strict';
+
+  const pol = (deg, n) => [n * Math.cos(deg * Math.PI / 180), n * Math.sin(deg * Math.PI / 180)];
+
+  // Illustrative 2D output vectors (the unembedding rows) for five words, (angle in degrees, length).
+  const VOCAB = [
+    { id: 'mat',   w: pol(35, 2.0) },
+    { id: 'floor', w: pol(70, 1.9) },
+    { id: 'sky',   w: pol(110, 1.6) },
+    { id: 'dog',   w: pol(175, 1.8) },
+    { id: 'car',   w: pol(265, 1.7) },
+  ];
+  const TARGET = 0;      // index of "mat"
+  const GAIN = 2.6;      // length the final normalisation gives h in this toy
+
+  // Mode A: embedding of "the" plus six illustrative contributions (not activations of a trained model).
+  const R0 = [-0.82, -0.57];
+  const LAYERS = [
+    { kind: 'attention', d: [-1.08, 0.64],  note: 'reads "cat" and pulls the vector toward animals' },
+    { kind: 'MLP',       d: [1.59, 1.70],   note: 'reads "sat on" and adds "somewhere to sit"' },
+    { kind: 'attention', d: [-0.59, -0.33], note: 'looks at "cat" again and tugs the vector back a little' },
+    { kind: 'MLP',       d: [1.36, 0.40],   note: 'adds "a surface at home"' },
+    { kind: 'attention', d: [0.53, 0.01],   note: 'links "sat on the" to the objects that follow it' },
+    { kind: 'MLP',       d: [1.06, -0.25],  note: 'adds the usual ending, "mat"' },
+  ];
+
+  // Mode B: a toy representation that wrongly prefers "floor", optimised directly by gradient descent.
+  const B_H0 = pol(80, 1.5);
+  const B_LR = 0.3;
+  const B_MAX_STEPS = 400;
+  const B_STOP_LOSS = 0.03;
+
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+  const norm = (a) => Math.hypot(a[0], a[1]);
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+  const scale = (a, s) => [a[0] * s, a[1] * s];
+  const cos = (a, b) => {
+    const d = norm(a) * norm(b);
+    return d === 0 ? 0 : dot(a, b) / d;
+  };
+  const angleDeg = (a) => ((Math.atan2(a[1], a[0]) * 180 / Math.PI) + 360) % 360;
+
+  function softmax(z) {
+    const m = Math.max.apply(null, z);
+    const e = z.map((x) => Math.exp(x - m));
+    const s = e.reduce((a, b) => a + b, 0);
+    return e.map((x) => x / s);
+  }
+
+  const logits = (h) => VOCAB.map((v) => dot(h, v.w));
+  const finalNorm = (r) => {
+    const n = norm(r);
+    return n === 0 ? [0, 0] : scale(r, GAIN / n);
+  };
+  const crossEntropy = (h, t) => -Math.log(softmax(logits(h))[t]);
+  const expectedW = (p) => VOCAB.reduce((acc, v, i) => add(acc, scale(v.w, p[i])), [0, 0]);
+  // dL/dh = sum_i p_i w_i - w_target
+  const grad = (h, t) => sub(expectedW(softmax(logits(h))), VOCAB[t].w);
+  const stepB = (h, lr) => sub(h, scale(grad(h, TARGET), lr));
+
+  // Residual vectors r_0 .. r_L
+  function residuals() {
+    const out = [R0.slice()];
+    LAYERS.forEach((l) => out.push(add(out[out.length - 1], l.d)));
+    return out;
+  }
+
+  // Read the residual at a given point through the unembedding ("logit lens"), with or without the final norm.
+  function read(r, useNorm) {
+    const h = useNorm ? finalNorm(r) : r;
+    const z = logits(h);
+    return { h, z, p: softmax(z), cos: VOCAB.map((v) => cos(h, v.w)) };
+  }
+
+  const api = {
+    VOCAB, TARGET, GAIN, R0, LAYERS, B_H0, B_LR, B_MAX_STEPS, B_STOP_LOSS,
+    dot, norm, add, sub, scale, cos, angleDeg, softmax, logits, finalNorm, crossEntropy, expectedW, grad, stepB,
+    residuals, read, pol,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Steer = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+// SPDX-License-Identifier: GPL-2.0
+// Interactive figures for the steering post: add-a-vector demo, Diagram A, Diagram B, simulator Mode A and Mode B.
+(function () {
+  'use strict';
+  const S = window.Steer;
+  const $ = (id) => document.getElementById(id);
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const f2 = (x) => (Math.round(x * 100) / 100).toFixed(2);
+  const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
+  const pct = (p) => Math.round(p * 100) + '%';
+  const sub = (s) => '<tspan baseline-shift="sub" font-size="75%">' + s + '</tspan>';
+  const COLORS = { blue: 'var(--blue)', green: 'var(--green)', gray: 'var(--gray)', purple: 'var(--purple)', red: 'var(--red)' };
+
+  // ---- drawing helpers (SVG as strings) ----
+  function Plane(W, H, scale, cx, cy) {
+    this.W = W; this.H = H; this.s = scale; this.cx = cx; this.cy = cy;
+  }
+  Plane.prototype.px = function (v) { return [this.cx + v[0] * this.s, this.cy - v[1] * this.s]; };
+  Plane.prototype.grid = function () {
+    const out = [];
+    for (let x = Math.ceil(-this.cx / this.s); x <= (this.W - this.cx) / this.s; x++) {
+      out.push('<line x1="' + (this.cx + x * this.s) + '" y1="0" x2="' + (this.cx + x * this.s) + '" y2="' + this.H + '" class="grid"/>');
+    }
+    for (let y = Math.ceil(-(this.H - this.cy) / this.s); y <= this.cy / this.s; y++) {
+      out.push('<line x1="0" y1="' + (this.cy - y * this.s) + '" x2="' + this.W + '" y2="' + (this.cy - y * this.s) + '" class="grid"/>');
+    }
+    out.push('<line x1="0" y1="' + this.cy + '" x2="' + this.W + '" y2="' + this.cy + '" class="axis"/>');
+    out.push('<line x1="' + this.cx + '" y1="0" x2="' + this.cx + '" y2="' + this.H + '" class="axis"/>');
+    return out.join('');
+  };
+  // arrow between two points in math coordinates
+  Plane.prototype.arrow = function (a, b, color, w, head, op, dash) {
+    const p = this.px(a), q = this.px(b);
+    const dx = q[0] - p[0], dy = q[1] - p[1], n = Math.hypot(dx, dy);
+    if (n < 1.5) return '';
+    head = Math.min(head || 12, n * 0.8);
+    const ux = dx / n, uy = dy / n, bx = q[0] - ux * head, by = q[1] - uy * head, hw = Math.min(head * 0.46, 6.5);
+    const px = -uy * hw, py = ux * hw;
+    return '<g style="--c:' + color + '"' + (op != null ? ' opacity="' + op + '"' : '') + '><line class="a" x1="' + p[0].toFixed(1) + '" y1="' + p[1].toFixed(1) +
+      '" x2="' + bx.toFixed(1) + '" y2="' + by.toFixed(1) + '" stroke-width="' + (w || 3) + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') +
+      '/><polygon class="h" points="' + q[0].toFixed(1) + ',' + q[1].toFixed(1) + ' ' + (bx + px).toFixed(1) + ',' + (by + py).toFixed(1) + ' ' + (bx - px).toFixed(1) + ',' + (by - py).toFixed(1) + '"/></g>';
+  };
+  Plane.prototype.text = function (v, dx, dy, str, cls, anchor) {
+    const p = this.px(v);
+    return '<text x="' + (p[0] + dx).toFixed(1) + '" y="' + (p[1] + dy).toFixed(1) + '" class="lbl ' + (cls || '') + '"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + '>' + str + '</text>';
+  };
+  Plane.prototype.dot = function (v, r, color) {
+    const p = this.px(v);
+    return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + r + '" fill="' + color + '"/>';
+  };
+  // label just beyond the tip of a vector from the origin
+  Plane.prototype.tipLabel = function (v, str, cls, pad) {
+    const n = S.norm(v) || 1, u = [v[0] / n, v[1] / n], p = pad || 16;
+    const right = u[0] >= -0.2;
+    return this.text(v, u[0] * p + (right ? 2 : -2), -u[1] * p + 7, str, cls, right ? 'start' : 'end');
+  };
+
+  // word label just outside the tip, anchored away from the origin
+  Plane.prototype.wordLabel = function (v, str, cls) {
+    const n = S.norm(v) || 1, u = [v[0] / n, v[1] / n], p = 26, right = u[0] >= -0.1;
+    return this.text(v, u[0] * p + (right ? 2 : -2), -u[1] * p + 7, str, cls, right ? 'start' : 'end');
+  };
+  // small numbered disc on a vector tip
+  Plane.prototype.badge = function (v, label) {
+    const p = this.px(v);
+    return '<g class="bdg"><circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="11"/><text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 4.5).toFixed(1) + '" text-anchor="middle">' + label + '</text></g>';
+  };
+
+  const PL = new Plane(560, 460, 80, 280, 230);
+
+  function vocabLayer(plane, opts) {
+    opts = opts || {};
+    let out = '';
+    S.VOCAB.forEach((v, i) => {
+      const t = i === S.TARGET;
+      out += plane.arrow([0, 0], v.w, t ? COLORS.green : COLORS.gray, t ? 4 : 2.8, 12, t ? 1 : 0.8);
+    });
+    S.VOCAB.forEach((v, i) => {
+      const t = i === S.TARGET;
+      out += plane.wordLabel(v.w, v.id, t ? 't-green' : 't-gray');
+    });
+    return out;
+  }
+
+  // ---- table helpers ----
+  function scoreTable(read, opts) {
+    const top = read.p.indexOf(Math.max.apply(null, read.p));
+    let h = '<thead><tr><th>word</th><th class="num">z = h·w</th><th class="num">cos</th><th>probability</th></tr></thead><tbody>';
+    S.VOCAB.forEach((v, i) => {
+      h += '<tr class="' + (i === top ? 'top' : '') + (i === S.TARGET ? ' tgt' : '') + '"><th scope="row">' + v.id + '</th><td class="num">' + f2(read.z[i]) + '</td><td class="num">' +
+        f2(read.cos[i]) + '</td><td class="pbar"><span style="width:' + (read.p[i] * 100).toFixed(1) + '%"></span><b>' + pct(read.p[i]) + '</b></td></tr>';
+    });
+    return h + '</tbody>';
+  }
+
+  // ---- Section 2: add a vector, steer the direction ----
+  (function addDemo() {
+    const svg = $('add-svg');
+    if (!svg) return;
+    const pl = new Plane(560, 460, 58, 170, 275);
+    const v0 = [2.2, 0.7];
+    const st = { mag: 1.0, ang: 110, n: 2 };
+    const mag = $('add-mag'), ang = $('add-ang'), nn = $('add-n');
+    let drag = false;
+
+    function draw() {
+      const a = [st.mag * Math.cos(st.ang * Math.PI / 180), st.mag * Math.sin(st.ang * Math.PI / 180)];
+      let out = pl.grid();
+      let tip = v0.slice();
+      let g = '';
+      for (let k = 0; k < st.n; k++) {
+        const nx = [tip[0] + a[0], tip[1] + a[1]];
+        g += pl.arrow(tip, nx, COLORS.purple, 3.6, 13, k === 0 ? 1 : 0.8);
+        tip = nx;
+      }
+      const a0 = S.angleDeg(v0), a1 = S.angleDeg(tip);
+      // turn arc
+      const r = 66;
+      let da = a1 - a0;
+      if (da > 180) da -= 360;
+      if (da < -180) da += 360;
+      const p0 = pl.px([r / pl.s * Math.cos(a0 * Math.PI / 180), r / pl.s * Math.sin(a0 * Math.PI / 180)]);
+      const p1 = pl.px([r / pl.s * Math.cos(a1 * Math.PI / 180), r / pl.s * Math.sin(a1 * Math.PI / 180)]);
+      const arc = '<path d="M' + p0[0].toFixed(1) + ' ' + p0[1].toFixed(1) + ' A' + r + ' ' + r + ' 0 0 ' + (da > 0 ? 0 : 1) + ' ' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1) + '" class="arc"/>';
+      out += pl.arrow([0, 0], v0, COLORS.blue, 3.6, 13, 0.55);
+      out += g;
+      out += pl.arrow([0, 0], tip, COLORS.blue, 4.6, 15, 1);
+      out += Math.abs(da) > 1 ? arc : '';
+      out += pl.text(v0, -6, 26, 'v', 't-blue', 'end');
+      out += pl.text(tip, 12, -6, st.n === 1 ? 'v + a' : 'v + ' + st.n + 'a', 't-blue');
+      const hp = pl.px([v0[0] + a[0], v0[1] + a[1]]);
+      out += pl.text([v0[0] + a[0] / 2, v0[1] + a[1] / 2], 14, 4, 'a', 't-purple');
+      out += '<circle id="add-handle" cx="' + hp[0].toFixed(1) + '" cy="' + hp[1].toFixed(1) + '" r="9" class="handle"/>' +
+        '<circle id="add-hit" cx="' + hp[0].toFixed(1) + '" cy="' + hp[1].toFixed(1) + '" r="26" fill="transparent" style="touch-action:none;cursor:grab"/>';
+      svg.innerHTML = out;
+      $('add-mag-o').textContent = f2(st.mag);
+      $('add-ang-o').textContent = Math.round(st.ang) + '°';
+      $('add-n-o').textContent = st.n;
+      $('add-read').innerHTML = 'The blue arrow pointed at <b>' + Math.round(a0) + '°</b>; after the correction it points at <b>' + Math.round(a1) +
+        '°</b> (turned ' + Math.round(Math.abs(da)) + '°), and its length went from ' + f2(S.norm(v0)) + ' to ' + f2(S.norm(tip)) + '.';
+    }
+
+    function fromPointer(e) {
+      const m = svg.getScreenCTM().inverse();
+      const pt = svg.createSVGPoint();
+      pt.x = e.clientX; pt.y = e.clientY;
+      const q = pt.matrixTransform(m);
+      const x = (q.x - pl.cx) / pl.s - v0[0], y = -(q.y - pl.cy) / pl.s - v0[1];
+      st.mag = Math.min(1.2, Math.hypot(x, y));
+      st.ang = S.angleDeg([x, y]);
+      mag.value = st.mag; ang.value = st.ang;
+      draw();
+    }
+    svg.addEventListener('pointerdown', (e) => {
+      if (e.target.id !== 'add-hit') return;
+      drag = true;
+      svg.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    svg.addEventListener('pointermove', (e) => { if (drag) fromPointer(e); });
+    const up = () => { drag = false; };
+    svg.addEventListener('pointerup', up);
+    svg.addEventListener('pointercancel', up);
+    mag.addEventListener('input', () => { st.mag = +mag.value; draw(); });
+    ang.addEventListener('input', () => { st.ang = +ang.value; draw(); });
+    nn.addEventListener('input', () => { st.n = +nn.value; draw(); });
+    draw();
+  })();
+
+  // ---- steering view (Diagram B and Mode A) ----
+  const RES = S.residuals();
+  const sup = (s) => '<tspan baseline-shift="sub" font-size="72%">' + s + '</tspan>';
+
+  function steerView(svg, t, useNorm, labels) {
+    const L = S.LAYERS.length;
+    t = Math.max(0, Math.min(L, t));
+    const done = Math.min(L, Math.floor(t + 1e-9));
+    const fr = done >= L ? 0 : t - done;
+    const cur = done >= L ? RES[L] : S.add(RES[done], S.scale(S.LAYERS[done].d, fr));
+    let out = PL.grid();
+    if (useNorm) {
+      out += '<circle cx="' + PL.cx + '" cy="' + PL.cy + '" r="' + (S.GAIN * PL.s) + '" class="faint" stroke-dasharray="3 8"/>';
+    }
+    out += vocabLayer(PL);
+    // corrections that have fully happened, and the one in progress
+    for (let k = 0; k < done && k < L; k++) out += PL.arrow(RES[k], RES[k + 1], COLORS.purple, 3.4, 12, 0.95);
+    if (done < L && fr > 1e-6) out += PL.arrow(RES[done], cur, COLORS.purple, 3.4, 12, 1);
+    // earlier residuals from the same origin, fading in
+    for (let k = 0; k <= done; k++) {
+      const last = k === done && fr < 1e-6;
+      if (k < done || (k === done && fr >= 1e-6)) out += PL.arrow([0, 0], RES[k], COLORS.blue, 2.4, 10, 0.18 + 0.5 * (k / L));
+    }
+    out += PL.arrow([0, 0], cur, COLORS.blue, 4.6, 15, 1);
+    if (useNorm) {
+      const h = S.finalNorm(cur);
+      if (S.norm(S.sub(h, cur)) * PL.s > 3) out += PL.arrow([0, 0], h, COLORS.blue, 2, 9, 0.9, '5 5');
+      out += PL.dot(h, 5.5, COLORS.blue);
+    }
+    if (labels) {
+      for (let k = 0; k <= done; k++) out += PL.badge(RES[k], k);
+    } else {
+      out += PL.badge(cur, Math.round(t));
+    }
+    if (useNorm) out += PL.text(S.finalNorm(cur), 16, -14, 'h', 't-blue');
+    svg.innerHTML = out;
+    return cur;
+  }
+
+  // ---- Diagram A: the shadow of every output vector on h ----
+  (function diagramA() {
+    const svg = $('diagA');
+    if (!svg) return;
+    const r6 = RES[RES.length - 1];
+    const rd = S.read(r6, true);
+    const h = rd.h, hn = S.norm(h), u = [h[0] / hn, h[1] / hn];
+    let out = PL.grid();
+    out += '<line x1="' + PL.px(S.scale(u, -3.4))[0] + '" y1="' + PL.px(S.scale(u, -3.4))[1] + '" x2="' + PL.px(S.scale(u, 4.2))[0] + '" y2="' + PL.px(S.scale(u, 4.2))[1] + '" class="axis"/>';
+    out += vocabLayer(PL);
+    const dpx = [u[0], -u[1]], nrm = [-dpx[1], dpx[0]];
+    const o = PL.px([0, 0]);
+    S.VOCAB.forEach((v, i) => {
+      const k = S.dot(v.w, u), foot = S.scale(u, k), t = i === S.TARGET;
+      const a = PL.px(v.w), b = PL.px(foot);
+      out += '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" class="dash" style="stroke:' + (t ? 'var(--green)' : 'var(--gray)') + '"/>';
+      out += PL.dot(foot, t ? 6 : 4, t ? COLORS.green : COLORS.gray);
+    });
+    // the two longest shadows as thick bars flanking h, so the difference is visible
+    [[S.TARGET, 1, 'var(--green)'], [1, -1, 'var(--gray)']].forEach((q) => {
+      const k = S.dot(S.VOCAB[q[0]].w, u), b = PL.px(S.scale(u, k));
+      out += '<line x1="' + (o[0] + nrm[0] * 9 * q[1]).toFixed(1) + '" y1="' + (o[1] + nrm[1] * 9 * q[1]).toFixed(1) + '" x2="' + (b[0] + nrm[0] * 9 * q[1]).toFixed(1) + '" y2="' + (b[1] + nrm[1] * 9 * q[1]).toFixed(1) + '" stroke="' + q[2] + '" stroke-width="7" stroke-linecap="round" opacity=".8"/>';
+    });
+    out += PL.arrow([0, 0], h, COLORS.blue, 5, 16, 1);
+    out += PL.text(h, 12, -8, 'h', 't-blue');
+    svg.innerHTML = out;
+    let tb = '<thead><tr><th>word</th><th class="num">|w|</th><th class="num">cos θ</th><th class="num">shadow</th><th class="num">z</th></tr></thead><tbody>';
+    S.VOCAB.forEach((v, i) => {
+      tb += '<tr class="' + (i === S.TARGET ? 'top tgt' : '') + '"><th scope="row">' + v.id + '</th><td class="num">' + f2(S.norm(v.w)) + '</td><td class="num">' + f2(rd.cos[i]) + '</td><td class="num">' + f2(S.dot(v.w, u)) + '</td><td class="num">' + f2(rd.z[i]) + '</td></tr>';
+    });
+    $('diagA-table').innerHTML = tb + '</tbody>';
+  })();
+
+  // ---- Diagram B: the journey, from the same data ----
+  (function diagramB() {
+    const svg = $('diagB');
+    if (!svg) return;
+    steerView(svg, S.LAYERS.length, true, true);
+    let tb = '<thead><tr><th>after</th><th>adds</th><th>top word</th><th>p(mat)</th></tr></thead><tbody>';
+    RES.forEach((r, k) => {
+      const rd = S.read(r, true), top = rd.p.indexOf(Math.max.apply(null, rd.p));
+      tb += '<tr class="' + (top === S.TARGET ? 'top tgt' : '') + '"><th scope="row">' + (k === 0 ? 'embedding' : 'layer ' + k) + '</th><td>' + (k === 0 ? '“the”' : S.LAYERS[k - 1].kind) +
+        '</td><td>' + S.VOCAB[top].id + '</td><td class="pbar"><span style="width:' + (rd.p[S.TARGET] * 100).toFixed(1) + '%"></span><b>' + pct(rd.p[S.TARGET]) + '</b></td></tr>';
+    });
+    $('diagB-table').innerHTML = tb + '</tbody>';
+  })();
+
+  // ---- Mode A: inference-time residual steering ----
+  (function modeA() {
+    const svg = $('a-svg');
+    if (!svg) return;
+    const slider = $('a-layer'), playBtn = $('a-play'), stepBtn = $('a-step'), resetBtn = $('a-reset'), normBox = $('a-norm');
+    const L = S.LAYERS.length;
+    const st = { t: 0, target: 0, playing: false, timer: null, raf: 0 };
+
+    function layerNote(k) {
+      if (k === 0) return 'Start: the embedding of "the", before any layer has added anything.';
+      const ly = S.LAYERS[k - 1];
+      return 'Layer ' + k + ' (' + ly.kind + ') ' + ly.note + '.';
+    }
+    function draw() {
+      const cur = steerView(svg, st.t, normBox.checked, false);
+      const rd = S.read(cur, normBox.checked);
+      const k = Math.round(st.target);
+      $('a-note').textContent = layerNote(k);
+      const top = rd.p.indexOf(Math.max.apply(null, rd.p));
+      $('a-top').innerHTML = 'Top prediction: <b>' + S.VOCAB[top].id + '</b> (' + pct(rd.p[top]) + ') · r has length ' + f2(S.norm(cur)) + ' and points at ' + Math.round(S.angleDeg(cur)) + '°';
+      $('a-table').innerHTML = scoreTable(rd);
+      slider.value = k;
+      $('a-layer-o').textContent = k + ' / ' + L;
+      playBtn.textContent = st.playing ? 'Pause' : 'Play';
+      playBtn.setAttribute('aria-pressed', st.playing ? 'true' : 'false');
+    }
+    function animate() {
+      cancelAnimationFrame(st.raf);
+      const t0 = performance.now(), from = st.t;
+      if (reduceMotion || Math.abs(st.target - from) < 1e-6) { st.t = st.target; draw(); return; }
+      const dur = 650 * Math.abs(st.target - from);
+      const tick = (now) => {
+        const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        st.t = from + (st.target - from) * e;
+        draw();
+        if (k < 1) st.raf = requestAnimationFrame(tick);
+      };
+      st.raf = requestAnimationFrame(tick);
+    }
+    function go(layer) { st.target = Math.max(0, Math.min(L, layer)); animate(); }
+    function jump(layer) { cancelAnimationFrame(st.raf); st.target = st.t = layer; draw(); }
+    function stop() { st.playing = false; clearInterval(st.timer); draw(); }
+    function advance() { go(Math.round(st.target) + 1); }
+    function play() {
+      if (st.target >= L) jump(0);
+      st.playing = true;
+      clearInterval(st.timer);
+      advance();
+      st.timer = setInterval(() => { if (st.target >= L) stop(); else advance(); }, 1300);
+      draw();
+    }
+    playBtn.addEventListener('click', () => { st.playing ? stop() : play(); });
+    stepBtn.addEventListener('click', () => { if (st.playing) stop(); if (st.target >= L) jump(0); else advance(); });
+    resetBtn.addEventListener('click', () => { stop(); jump(0); });
+    slider.addEventListener('input', () => { if (st.playing) stop(); go(+slider.value); });
+    normBox.addEventListener('change', draw);
+    window.__modeA = { state: st, go: go, stop: stop };
+    draw();
+  })();
+
+  // ---- Mode B: training-time gradient steering ----
+  (function modeB() {
+    const svg = $('b-svg');
+    if (!svg) return;
+    const playBtn = $('b-play'), stepBtn = $('b-step'), resetBtn = $('b-reset'), lrIn = $('b-lr');
+    const st = { h: S.B_H0.slice(), n: 0, lr: S.B_LR, playing: false, timer: null, trail: [S.B_H0.slice()], loss: [], p: [] };
+    function record() {
+      const p = S.softmax(S.logits(st.h));
+      st.loss.push(S.crossEntropy(st.h, S.TARGET));
+      st.p.push(p);
+    }
+    record();
+
+    function chart(svgEl, series, ymax, colors, widths) {
+      const W = 300, H = 150, m = { l: 34, r: 8, t: 10, b: 24 };
+      const n = Math.max(40, series[0].length - 1);
+      const X = (i) => m.l + (W - m.l - m.r) * i / n;
+      const Y = (v) => H - m.b - (H - m.t - m.b) * Math.min(v, ymax) / ymax;
+      let out = '<line x1="' + m.l + '" y1="' + (H - m.b) + '" x2="' + (W - m.r) + '" y2="' + (H - m.b) + '" class="axis"/><line x1="' + m.l + '" y1="' + m.t + '" x2="' + m.l + '" y2="' + (H - m.b) + '" class="axis"/>';
+      out += '<text x="' + (m.l - 5) + '" y="' + (m.t + 8) + '" class="cl" text-anchor="end">' + (ymax >= 1 && ymax !== 1 ? f1(ymax) : ymax) + '</text><text x="' + (m.l - 5) + '" y="' + (H - m.b + 4) + '" class="cl" text-anchor="end">0</text>';
+      out += '<text x="' + (W - m.r) + '" y="' + (H - 6) + '" class="cl" text-anchor="end">step ' + n + '</text>';
+      series.forEach((s, k) => {
+        const pts = s.map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ');
+        out += '<polyline points="' + pts + '" fill="none" stroke="' + colors[k] + '" stroke-width="' + widths[k] + '" stroke-linejoin="round" stroke-linecap="round"/>';
+      });
+      svgEl.innerHTML = out;
+    }
+
+    function draw() {
+      // zoom out smoothly as h travels further from the origin
+      const reach = Math.max.apply(null, [2.6].concat(st.trail.map(S.norm)));
+      const pl = new Plane(560, 460, Math.min(80, 235 / reach), 280, 230);
+      const p = S.softmax(S.logits(st.h));
+      const red = S.expectedW(p), green = S.VOCAB[S.TARGET].w, g = S.grad(st.h, S.TARGET), purple = S.scale(g, -1);
+      let out = pl.grid();
+      out += vocabLayer(pl);
+      // trail of the representation
+      if (st.trail.length > 1) {
+        out += '<polyline fill="none" stroke="var(--blue)" stroke-opacity=".35" stroke-width="2" stroke-dasharray="2 5" points="' + st.trail.map((q) => pl.px(q).map((c) => c.toFixed(1)).join(',')).join(' ') + '"/>';
+      }
+      // red + purple = green: the average of all output vectors, then the correction that completes the target
+      out += pl.arrow([0, 0], red, COLORS.red, 3.6, 13, 1);
+      out += pl.arrow(red, green, COLORS.purple, 3.6, 13, 1);
+      out += pl.text(red, 6, 32, 'Σ p' + sub('i') + 'w' + sub('i'), 't-red', 'start');
+      const mid = S.scale(S.add(red, green), 0.5);
+      out += pl.text(mid, 0, -12, '−∇L', 't-purple', 'middle');
+      // representation and its next step
+      out += pl.arrow([0, 0], st.h, COLORS.blue, 4.6, 15, 1);
+      out += pl.text(st.h, -9, -9, 'h', 't-blue', 'end');
+      const step = S.scale(purple, st.lr);
+      out += pl.arrow(st.h, S.add(st.h, step), COLORS.purple, 3, 11, 0.95);
+      svg.innerHTML = out;
+      const rd = S.read(st.h, false);
+      const top = p.indexOf(Math.max.apply(null, p));
+      $('b-top').innerHTML = 'Step <b>' + st.n + '</b> · loss <b>' + f2(S.crossEntropy(st.h, S.TARGET)) + '</b> · top prediction <b>' + S.VOCAB[top].id + '</b> (' + pct(p[top]) + ') · |∇L| = ' + f2(S.norm(g));
+      $('b-table').innerHTML = scoreTable(rd);
+      chart($('b-chart-loss'), [st.loss], Math.max(2, Math.ceil(st.loss[0] * 1.05)), ['var(--purple)'], [2.6]);
+      const series = [], cols = [], ws = [];
+      S.VOCAB.forEach((v, i) => { if (i !== S.TARGET) { series.push(st.p.map((q) => q[i])); cols.push('var(--gray)'); ws.push(1.8); } });
+      series.push(st.p.map((q) => q[S.TARGET])); cols.push('var(--green)'); ws.push(3);
+      chart($('b-chart-p'), series, 1, cols, ws);
+      $('b-lr-o').textContent = f2(st.lr);
+      playBtn.textContent = st.playing ? 'Pause' : 'Play';
+      playBtn.setAttribute('aria-pressed', st.playing ? 'true' : 'false');
+    }
+    function once() {
+      if (st.n >= S.B_MAX_STEPS) { stop(); return; }
+      st.h = S.stepB(st.h, st.lr);
+      st.n++;
+      st.trail.push(st.h.slice());
+      record();
+      if (S.crossEntropy(st.h, S.TARGET) < S.B_STOP_LOSS) stop();
+    }
+    function stop() { st.playing = false; clearInterval(st.timer); draw(); }
+    function play() {
+      if (st.n >= S.B_MAX_STEPS || S.crossEntropy(st.h, S.TARGET) < S.B_STOP_LOSS) reset();
+      st.playing = true;
+      clearInterval(st.timer);
+      st.timer = setInterval(() => { once(); draw(); }, reduceMotion ? 120 : 55);
+      draw();
+    }
+    function reset() {
+      clearInterval(st.timer); st.playing = false;
+      st.h = S.B_H0.slice(); st.n = 0; st.trail = [S.B_H0.slice()]; st.loss = []; st.p = [];
+      record(); draw();
+    }
+    playBtn.addEventListener('click', () => { st.playing ? stop() : play(); });
+    stepBtn.addEventListener('click', () => { if (st.playing) stop(); once(); draw(); });
+    resetBtn.addEventListener('click', reset);
+    lrIn.value = S.B_LR;
+    lrIn.addEventListener('input', () => { st.lr = +lrIn.value; draw(); });
+    window.__modeB = { state: st, once: once, draw: draw, stop: stop };
+    draw();
+  })();
+
+  // ---- tabs ----
+  (function tabs() {
+    const tabs = document.querySelectorAll('[role="tab"][data-panel]');
+    tabs.forEach((tb) => tb.addEventListener('click', () => {
+      tabs.forEach((o) => {
+        const on = o === tb;
+        o.setAttribute('aria-selected', on ? 'true' : 'false');
+        o.tabIndex = on ? 0 : -1;
+        $(o.dataset.panel).hidden = !on;
+      });
+      [window.__modeA, window.__modeB].forEach((m) => { if (m && m.state.playing) m.stop(); });
+    }));
+    tabs.forEach((tb, i) => tb.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const nx = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      nx.focus(); nx.click();
+    }));
+  })();
+})();
+
+</script>
+</div>
+
+
+</div>
+
+<p><a href="/">&laquo; Back to Home</a></p>
+
+<hr>
+<h2>Comments</h2>
+<script src="https://utteranc.es/client.js"
+        repo="joelagnel/joelfernandes.org"
+        issue-term="pathname"
+        theme="github-light"
+        crossorigin="anonymous"
+        async>
+</script>
+
+
+<div class="footer">
+<div class="contact">
+<p>© Joel Fernandes · <a href="https://twitter.com/joel_linux">Twitter</a> · <a href="https://www.linkedin.com/in/joelagnel">LinkedIn</a> · <a href="https://github.com/joelagnel">GitHub</a> · <a href="/about-site.html">About site</a></p>
+</div>
+</div>
+
+</div>
+
+</div>
+
+<button id="dark-mode-btn" onclick="toggleDark()" title="Toggle dark mode">🌙 Dark</button>
+
+<script>
+(function() {
+  var theme = localStorage.getItem('jf-theme') || 'light';
+  if (theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.addEventListener('DOMContentLoaded', function() {
+      var btn = document.getElementById('dark-mode-btn');
+      if (btn) btn.textContent = '☀️ Light';
+    });
+  }
+})();
+
+function toggleDark() {
+  var html = document.documentElement;
+  var btn = document.getElementById('dark-mode-btn');
+  if (html.getAttribute('data-theme') === 'dark') {
+    html.setAttribute('data-theme', '');
+    localStorage.setItem('jf-theme', 'light');
+    btn.textContent = '🌙 Dark';
+  } else {
+    html.setAttribute('data-theme', 'dark');
+    localStorage.setItem('jf-theme', 'dark');
+    btn.textContent = '☀️ Light';
+  }
+}
+</script>
+</body>
+</html>
