@@ -126,13 +126,9 @@ The bonus token has been sampled but not processed, so it becomes the first inpu
 
 ## 7. Why is this faster?
 
-When the GPU generates for a single sequence, each forward pass is limited by memory bandwidth, not by arithmetic. Every forward pass has to read all of the target model's weights from GPU memory. An 8-billion-parameter model stored in 16-bit precision is 8 × 2 = 16 GB of weights. An H100 SXM GPU, which NVIDIA specifies at 3.35 TB/s of memory bandwidth, needs about 16 / 3,350 seconds, or 4.8 ms, to read them, so the pass cannot finish faster than that, however few calculations it does.
+Decoding is **memory bound**: its speed is limited by how fast the GPU can read the model's weights from memory, not by how fast it can calculate. Every forward pass has to transfer all of the target model's weights from GPU memory to the compute units. With one token in the pass, the GPU spends most of that time waiting for the transfer, and little of it calculating.
 
-A useful measure here is **arithmetic intensity**: the number of calculations done per byte read from memory. When a pass processes one token, each 2-byte weight is used for one multiply and one add, which is 2 operations per 2 bytes, or 1 operation per byte. This is a matrix-vector multiplication. The same H100 is specified at about 989 trillion dense 16-bit Tensor Core operations per second, which is 989 / 3.35, or roughly 295 operations for every byte it can read. A single-token pass uses a small fraction of that arithmetic.
-
-The verification pass processes four tokens with the same weights. Each weight is read once and used for four tokens, so the arithmetic intensity is about 4 operations per byte. The work becomes a matrix-matrix multiplication with four rows, which uses the GPU's arithmetic units better.
-
-The verification pass does more computation than a single-token pass, but because both are dominated by reading the same weights, it can take much less time than four separate single-token passes.
+Putting more tokens in the same forward pass gets more work out of each weight transfer. The verification pass reads the weights once and uses them for all four tokens, so it does four tokens' worth of computation for one transfer. That is why one verification pass over four tokens can take much less time than four separate single-token passes, each of which transfers the weights again.
 
 The actual speedup depends on the draft model's cost, the acceptance rate, the number of sequences served together (the batch size, since a larger batch already shares each weight read across sequences), the context length (the KV cache is also read on every pass and grows with the context), and how efficiently the hardware runs the wider pass.
 
