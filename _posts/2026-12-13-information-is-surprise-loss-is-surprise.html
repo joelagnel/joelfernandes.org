@@ -1,0 +1,295 @@
+---
+layout: post
+title: "Information is surprise. Loss is how surprised, so information is loss."
+date: 2026-12-13 18:00:00 -0500
+categories: [artificial-intelligence, machine-learning, neural-networks, backpropagation]
+tags: [artificial-intelligence, machine-learning, neural-networks, backpropagation, information-theory, entropy, cross-entropy, loss-function]
+author: Joel Fernandes
+description: "Information is surprise, entropy is average surprise, cross-entropy is the cost of wrong expectations, and a classifier's loss is how surprised it was by the correct answer, with an interactive simulator."
+published: true
+---
+
+<style>
+.isim{--bg:#f7fafb;--panel:#fff;--ink:#23394a;--ink2:#5b6b78;--line:#d3dde3;--teal:#397674;--green:#2e7d4f;--red:#b5452f;--grey:#8a97a3;--blue:#2f6fb3;--zero:#b8c2ca;
+  background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;margin:1.5em 0;color:var(--ink);font-family:sans-serif}
+[data-theme="dark"] .isim{--bg:#1a1d27;--panel:#222636;--ink:#d0d0dc;--ink2:#a3a8ba;--line:#343a4d;--teal:#6fc2bd;--green:#4ade80;--red:#ff7b7b;--grey:#7c8696;--blue:#6aa6ff;--zero:#5a6275}
+.isim h3{margin:0 0 .6em;font-size:1.05em}
+.isim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.isim-card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px}
+.isim-card h4{margin:0 0 .5em;font-size:.9em;color:var(--teal)}
+.isim label{display:block;font-size:.9em}
+.isim .row{display:flex;align-items:center;gap:8px;margin:.35em 0}
+.isim .row span.n{width:3.4em}
+.isim .row span.v{width:3.6em;text-align:right;font-variant-numeric:tabular-nums}
+.isim input[type=range]{flex:1;min-width:0;accent-color:var(--teal)}
+.isim .truth{display:flex;flex-wrap:wrap;gap:10px;margin:.4em 0 .2em}
+.isim .truth label{display:inline-flex;gap:4px;align-items:center}
+.isim .presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:.6em}
+.isim button{font:inherit;font-size:.85em;padding:.3em .7em;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.isim button:hover{border-color:var(--teal)}
+.isim svg{width:100%;height:auto;display:block}
+.isim .eq{font-family:monospace;font-size:.88em;line-height:1.7;overflow-wrap:anywhere}
+.isim .eq .zero{color:var(--zero);text-decoration:line-through}
+.isim .eq .hit{color:var(--green);font-weight:bold}
+.isim .big{font-size:1.25em;font-weight:bold}
+.isim .mood{text-align:center;font-weight:bold;margin-top:.2em}
+.isim .curvehint{font-size:.8em;color:var(--ink2);margin:.3em 0 0}
+.is-eq{font-family:monospace;background:var(--isbg,#f1f5f7);padding:.5em .8em;border-radius:6px;display:inline-block}
+[data-theme="dark"] .is-eq{--isbg:#222636}
+</style>
+
+<h2 id="information-is-surprise">1. Information is surprise</h2>
+
+<p>Suppose someone tells you that the sun rose this morning. You gain almost no information, because you already expected it. Now suppose someone tells you it snowed in Miami. You gain much more, because it was unexpected.</p>
+
+<p>Information theory turns this into a formula. If a symbol i occurs with probability P<sub>i</sub>, the information its occurrence carries is:</p>
+
+<p class="is-eq">I(i) = −log₂(P<sub>i</sub>)</p>
+
+<p>Using log₂ measures information in <b>bits</b>. The less probable a symbol is, the more bits its occurrence carries. This connects directly to compression. A code assigns a bit string to each symbol, and an ideal code gives symbol i a bit string about −log₂(P<sub>i</sub>) bits long, so frequent symbols get short codes and rare symbols longer ones. <b>Entropy</b> is the average information per symbol:</p>
+
+<p class="is-eq">H(P) = −Σ<sub>i</sub> P<sub>i</sub> log₂(P<sub>i</sub>)</p>
+
+<p>When symbols are drawn independently from P, no lossless, uniquely decodable code can average fewer bits per symbol than H(P), and coding long blocks of symbols gets arbitrarily close to it. In the example below the bound is met exactly, because every probability is a power of ½.</p>
+
+<img src="/images/info-surprise/1-entropy.svg" style="width:100%;height:auto" alt="Symbols A, B and C have probabilities 50%, 25% and 25%. Their information is 1, 2 and 2 bits, matching their codes 0, 10 and 11. The average is 0.5 × 1 + 0.25 × 2 + 0.25 × 2 = 1.5 bits per symbol.">
+
+<h2 id="cross-entropy">2. Cross-entropy: the cost of wrong expectations</h2>
+
+<p>What if we build the code from wrong expectations? Let Q be the actual distribution of symbols and P our predicted one. <b>Cross-entropy</b> is:</p>
+
+<p class="is-eq">H(Q, P) = −Σ<sub>i</sub> Q<sub>i</sub> log₂(P<sub>i</sub>)</p>
+
+<p>Each symbol's information is computed from our predicted probabilities, but the average is weighted by how often symbols actually occur. When the predictions are wrong, the code spends more bits on average than it needs to. Cross-entropy is smallest, equal to the entropy H(Q), exactly when P matches Q. Because it is smallest exactly when P matches Q, lowering it pushes a neural network's predictions toward reality, which is why it works as a loss function.</p>
+
+<h2 id="loss-is-surprise">3. Loss is how surprised the network was</h2>
+
+<p>Suppose a neural network classifies an image as Cat, Dog or Bird, and the correct answer is Cat. The actual distribution is then one-hot: Q = [1, 0, 0]. Substituting:</p>
+
+<p class="is-eq">Loss = −[1 × log₂(P<sub>cat</sub>) + 0 × log₂(P<sub>dog</sub>) + 0 × log₂(P<sub>bird</sub>)] = −log₂(P<sub>cat</sub>)</p>
+
+<p>The zeros remove every wrong class. The loss is the information carried by the correct answer, measured with the model's own probabilities: how surprised the model was.</p>
+
+<img src="/images/info-surprise/2-two-models.svg" style="width:100%;height:auto" alt="A cartoon cat is classified by two networks. Model A predicts Cat 90%, Dog 7%, Bird 3% and looks calm, with loss −log₂(0.9) = 0.15 bits. Model B predicts Cat 5%, Dog 90%, Bird 5% and looks shocked, with loss −log₂(0.05) = 4.32 bits.">
+
+<p>The image is the same in both cases. Only the amount of surprise differs.</p>
+
+<h2 id="simulator">4. Simulator: how surprised is your network?</h2>
+
+<p>Move the sliders (they always add up to 100%), pick the correct class, or drag along the curve.</p>
+
+<div class="isim" id="isim">
+  <h3>How surprised is your neural network?</h3>
+  <div class="isim-grid">
+    <div class="isim-card">
+      <h4>Predicted probabilities P</h4>
+      <div id="isim-sliders"></div>
+      <fieldset style="border:0;padding:0;margin:0">
+        <legend><h4 style="margin:.8em 0 0">Correct class</h4></legend>
+        <div class="truth" id="isim-truth"></div>
+      </fieldset>
+      <div class="presets">
+        <button type="button" data-preset="right">Confidently correct</button>
+        <button type="button" data-preset="unsure">Uncertain</button>
+        <button type="button" data-preset="wrong">Confidently wrong</button>
+      </div>
+    </div>
+    <div class="isim-card">
+      <h4>Predicted P and target Q</h4>
+      <svg id="isim-bars" viewBox="0 0 300 170" role="img" aria-label="Bar charts of the predicted and target distributions"></svg>
+    </div>
+    <div class="isim-card">
+      <h4>Network</h4>
+      <svg id="isim-face" viewBox="0 0 200 150" style="max-width:220px;margin:0 auto" role="img" aria-label="Cartoon network face"></svg>
+      <div class="mood" id="isim-mood" aria-live="polite"></div>
+    </div>
+    <div class="isim-card">
+      <h4>Cross-entropy, substituted</h4>
+      <div class="eq" id="isim-eq"></div>
+    </div>
+    <div class="isim-card" style="grid-column:1/-1">
+      <h4>Loss = −log₂(probability of the correct class)</h4>
+      <svg id="isim-curve" viewBox="0 0 320 210" role="img" aria-label="Negative log curve with the current loss marked" style="touch-action:none;cursor:crosshair;max-width:560px;margin:0 auto"></svg>
+      <p class="curvehint">Drag on the curve to set the correct class's probability.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var NAMES = ['Cat', 'Dog', 'Bird'], MIN = 0.01, NS = 'http://www.w3.org/2000/svg';
+  var P = [0.7, 0.2, 0.1], T = 0;
+  var root = document.getElementById('isim');
+  function $(id) { return document.getElementById(id); }
+  function css(v) { return getComputedStyle(root).getPropertyValue(v).trim(); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  function setProb(i, v) {
+    v = clamp(v, MIN, 1 - 2 * MIN);
+    var o = [0, 1, 2].filter(function (j) { return j !== i; });
+    var rest = 1 - v, s = P[o[0]] + P[o[1]];
+    var a = s > 0 ? P[o[0]] / s * rest : rest / 2, b = rest - a;
+    if (a < MIN) { a = MIN; b = rest - MIN; }
+    if (b < MIN) { b = MIN; a = rest - MIN; }
+    P[i] = v; P[o[0]] = a; P[o[1]] = b;
+    render();
+  }
+
+  var sliders = $('isim-sliders'), truth = $('isim-truth');
+  NAMES.forEach(function (n, i) {
+    var row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = '<span class="n">' + n + '</span><input type="range" min="1" max="98" step="0.5" aria-label="' + n +
+      ' probability"><span class="v"></span>';
+    row.querySelector('input').addEventListener('input', function (e) { setProb(i, e.target.value / 100); });
+    sliders.appendChild(row);
+    var lab = document.createElement('label');
+    lab.innerHTML = '<input type="radio" name="isim-truth" value="' + i + '"' + (i === T ? ' checked' : '') + '> ' + n;
+    lab.querySelector('input').addEventListener('change', function () { T = i; render(); });
+    truth.appendChild(lab);
+  });
+
+  root.querySelectorAll('[data-preset]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var k = btn.getAttribute('data-preset'), w = (T + 1) % 3;
+      if (k === 'right') { P = [0.05, 0.05, 0.05]; P[T] = 0.9; }
+      else if (k === 'unsure') { P = [1 / 3, 1 / 3, 1 / 3]; }
+      else { P = [0.03, 0.03, 0.03]; P[w] = 0.94; }
+      render();
+    });
+  });
+
+  function el(tag, attrs, txt) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  }
+
+  function drawBars() {
+    var svg = $('isim-bars'), ink = css('--ink'), grey = css('--grey'), green = css('--green'), blue = css('--blue');
+    svg.innerHTML = '';
+    var Q = [0, 0, 0]; Q[T] = 1;
+    [['P (predicted)', P, 10], ['Q (target)', Q, 160]].forEach(function (g) {
+      var x0 = g[2], base = 130, H = 95;
+      svg.appendChild(el('text', { x: x0 + 65, y: 14, 'text-anchor': 'middle', 'font-size': 12, fill: ink, 'font-weight': 'bold' }, g[0]));
+      g[1].forEach(function (p, j) {
+        var x = x0 + j * 44, h = p * H, c = j === T ? green : (g[1] === P ? blue : grey);
+        svg.appendChild(el('rect', { x: x, y: base - h, width: 36, height: Math.max(h, 0.5), rx: 3, fill: c }));
+        svg.appendChild(el('text', { x: x + 18, y: base - h - 4, 'text-anchor': 'middle', 'font-size': 10, fill: ink },
+          g[1] === P ? (p * 100).toFixed(0) + '%' : String(p)));
+        svg.appendChild(el('text', { x: x + 18, y: base + 14, 'text-anchor': 'middle', 'font-size': 10, fill: ink,
+          'font-weight': j === T ? 'bold' : 'normal' }, NAMES[j]));
+      });
+      svg.appendChild(el('line', { x1: x0 - 4, y1: base, x2: x0 + 132, y2: base, stroke: ink }));
+    });
+    svg.appendChild(el('text', { x: 150, y: 164, 'text-anchor': 'middle', 'font-size': 10, fill: grey },
+      'green = correct class'));
+  }
+
+  function drawFace(s) {
+    var svg = $('isim-face'), ink = css('--ink'), teal = css('--teal'), panel = css('--panel');
+    var cx = 100, cy = 85, r = 44;
+    svg.innerHTML = '';
+    [-0.55, 0, 0.55].forEach(function (dx) {
+      svg.appendChild(el('line', { x1: cx + dx * r * 0.5, y1: cy - r * 0.85, x2: cx + dx * r, y2: cy - r * 1.35, stroke: teal, 'stroke-width': 2 }));
+      svg.appendChild(el('circle', { cx: cx + dx * r, cy: cy - r * 1.35, r: r * 0.13, fill: panel, stroke: teal, 'stroke-width': 2 }));
+    });
+    svg.appendChild(el('circle', { cx: cx, cy: cy, r: r, fill: panel, stroke: teal, 'stroke-width': 2.5 }));
+    [-1, 1].forEach(function (side) {
+      var ex = cx + side * r * 0.36, ey = cy - r * 0.15, by = ey - r * (0.25 + 0.2 * s), tilt = -side * r * 0.1 * s;
+      svg.appendChild(el('circle', { cx: ex, cy: ey, r: r * (0.09 + 0.09 * s), fill: ink }));
+      svg.appendChild(el('line', { x1: ex - r * 0.17, y1: by + tilt, x2: ex + r * 0.17, y2: by - tilt, stroke: ink,
+        'stroke-width': 2.5, 'stroke-linecap': 'round' }));
+    });
+    var my = cy + r * 0.42;
+    if (s < 0.5) {
+      var bend = r * 0.25 * (1 - 2 * s);
+      svg.appendChild(el('path', { d: 'M' + (cx - r * 0.3) + ',' + my + ' Q' + cx + ',' + (my + bend) + ' ' + (cx + r * 0.3) + ',' + my,
+        fill: 'none', stroke: ink, 'stroke-width': 2.5, 'stroke-linecap': 'round' }));
+    } else {
+      svg.appendChild(el('ellipse', { cx: cx, cy: my, rx: r * 0.12 * (0.6 + s), ry: r * 0.18 * s, fill: ink }));
+    }
+  }
+
+  var CX0 = 44, CX1 = 306, CY0 = 180, CY1 = 14, YMAX = 7;
+  function cx(p) { return CX0 + p * (CX1 - CX0); }
+  function cy(bits) { return CY0 - bits / YMAX * (CY0 - CY1); }
+
+  function drawCurve(p, bits) {
+    var svg = $('isim-curve'), ink = css('--ink'), grey = css('--grey'), teal = css('--teal'), red = css('--red');
+    svg.innerHTML = '';
+    svg.appendChild(el('line', { x1: CX0, y1: CY0, x2: CX1, y2: CY0, stroke: ink }));
+    svg.appendChild(el('line', { x1: CX0, y1: CY0, x2: CX0, y2: CY1, stroke: ink }));
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (t) {
+      svg.appendChild(el('text', { x: cx(t), y: CY0 + 14, 'text-anchor': 'middle', 'font-size': 10, fill: ink }, String(t)));
+    });
+    for (var b = 0; b <= YMAX; b += 1) {
+      svg.appendChild(el('text', { x: CX0 - 6, y: cy(b) + 3, 'text-anchor': 'end', 'font-size': 10, fill: ink }, String(b)));
+      if (b) svg.appendChild(el('line', { x1: CX0, y1: cy(b), x2: CX1, y2: cy(b), stroke: grey, 'stroke-opacity': 0.25 }));
+    }
+    svg.appendChild(el('text', { x: (CX0 + CX1) / 2, y: 206, 'text-anchor': 'middle', 'font-size': 11, fill: ink },
+      'probability of the correct class'));
+    svg.appendChild(el('text', { x: 12, y: (CY0 + CY1) / 2, 'text-anchor': 'middle', 'font-size': 11, fill: ink,
+      transform: 'rotate(-90 12 ' + (CY0 + CY1) / 2 + ')' }, 'loss (bits)'));
+    var d = '';
+    for (var q = MIN; q <= 1.0001; q += 0.005) d += (d ? ' L' : 'M') + cx(q).toFixed(1) + ',' + cy(-Math.log2(q)).toFixed(1);
+    svg.appendChild(el('path', { d: d, fill: 'none', stroke: teal, 'stroke-width': 2.5 }));
+    svg.appendChild(el('line', { x1: cx(p), y1: CY0, x2: cx(p), y2: cy(bits), stroke: red, 'stroke-dasharray': '3 3' }));
+    svg.appendChild(el('circle', { cx: cx(p), cy: cy(bits), r: 6, fill: red }));
+    svg.appendChild(el('text', { x: clamp(cx(p) + 10, CX0 + 4, CX1 - 70), y: clamp(cy(bits) - 8, CY1 + 10, CY0 - 6),
+      'font-size': 11, fill: red, 'font-weight': 'bold' }, bits.toFixed(2) + ' bits'));
+  }
+
+  (function () {
+    var svg = $('isim-curve'), dragging = false;
+    function pick(e) {
+      var r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 320;
+      setProb(T, clamp((x - CX0) / (CX1 - CX0), MIN, 1 - 2 * MIN));
+    }
+    svg.addEventListener('pointerdown', function (e) { dragging = true; svg.setPointerCapture(e.pointerId); pick(e); });
+    svg.addEventListener('pointermove', function (e) { if (dragging) pick(e); });
+    svg.addEventListener('pointerup', function () { dragging = false; });
+    svg.addEventListener('pointercancel', function () { dragging = false; });
+  })();
+
+  function render() {
+    var p = P[T], bits = -Math.log2(p), nats = -Math.log(p);
+    sliders.querySelectorAll('.row').forEach(function (row, i) {
+      row.querySelector('input').value = (P[i] * 100).toFixed(1);
+      row.querySelector('.v').textContent = (P[i] * 100).toFixed(1) + '%';
+    });
+    truth.querySelectorAll('input').forEach(function (inp, i) { inp.checked = i === T; });
+    var terms = P.map(function (pi, j) {
+      var q = j === T ? 1 : 0;
+      return '<span class="' + (q ? 'hit' : 'zero') + '">' + q + ' × log₂(' + pi.toFixed(3) + ')</span>';
+    });
+    $('isim-eq').innerHTML =
+      'Loss = −[' + terms.join(' + ') + ']<br>' +
+      '= −log₂(' + p.toFixed(3) + ')<br>' +
+      '= −(' + Math.log2(p).toFixed(3) + ')<br>' +
+      '<span class="big">= ' + bits.toFixed(3) + ' bits</span><br>' +
+      'In nats: −ln(' + p.toFixed(3) + ') = <span class="big">' + nats.toFixed(3) + ' nats</span>';
+    drawBars();
+    var s = clamp(bits / 5, 0, 1);
+    drawFace(s);
+    $('isim-mood').textContent = bits < 0.5 ? 'Barely surprised' : bits < 2 ? 'A little surprised' :
+      bits < 4 ? 'Quite surprised' : 'Shocked';
+    $('isim-mood').style.color = bits < 2 ? css('--green') : css('--red');
+    drawCurve(p, bits);
+  }
+
+  render();
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+})();
+</script>
+
+<h2 id="training">5. Training means becoming less surprised</h2>
+
+<p>Backpropagation computes how each weight affects the loss, and gradient descent adjusts the weights to lower it, so the correct answer becomes less surprising the next time. Libraries such as PyTorch's <a href="https://pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html"><code>CrossEntropyLoss</code></a> use the natural logarithm, which measures loss in <b>nats</b> instead of bits. One nat is 1 / ln 2 ≈ 1.44 bits, so the two differ only by a constant factor.</p>
+
+<p>For one labeled image, Q is one-hot, so H(Q) = 0 and the floor is zero. When the same kind of input can carry different correct labels, such as blurry photos or labelers who disagree, Q spreads out, H(Q) is above zero, and no model can push the average loss below it. Training removes the rest: the gap between the cross-entropy and H(Q), which comes from wrong expectations.</p>
+
+<p>Information is surprise. Loss measures that surprise. Minimizing loss means learning to anticipate reality better.</p>
+
+<p><i>Reference: 3Blue1Brown, “Cross-entropy: Compression ratios as loss functions” (Compression is Intelligence, Part 2).</i></p>
