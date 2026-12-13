@@ -9,9 +9,19 @@ title: Posts by Category
 <div class="post">
 
 {% assign categories = site.categories | sort %}
+<h2 id="contents">Contents</h2>
+<ul style="columns:12em">
 {% for category in categories %}
 {% unless category[0] == "personal" %}
-<h2 id="{{ category[0] | slugify }}">{% if category[0] == "llm" %}LLM{% else %}{{ category[0] | replace: "-", " " | capitalize }}{% endif %}</h2>
+{% assign cname = category[0] %}
+<li><a href="#{{ category[0] | slugify }}">{% include category-name.html name=cname %}</a> <span style="color:#666">({{ category[1].size }})</span></li>
+{% endunless %}
+{% endfor %}
+</ul>
+{% for category in categories %}
+{% unless category[0] == "personal" %}
+{% assign cname = category[0] %}
+<h2 id="{{ category[0] | slugify }}">{% include category-name.html name=cname %}</h2>
 <ul>
 {% for post in category[1] %}
 <li><a href="{{ post.url }}">{{ post.title }}</a> <span style="color:#666">({{ post.date | date: "%Y-%m-%d" }})</span></li>
