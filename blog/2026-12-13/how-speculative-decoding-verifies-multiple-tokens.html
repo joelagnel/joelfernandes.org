@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html data-theme="">
+<head>
+<title>How Speculative Decoding Verifies Multiple Tokens in One Forward Pass - Joel Fernandes</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="author" content="Joel Fernandes">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="/page.css">
+<link rel="stylesheet" href="/css/syntax.css">
+<link rel="stylesheet" href="/css/main.css">
+
+</head>
+<body>
+
+<div class="page">
+
+<div class="navmobile">
+<b>Joel's site:</b>
+<a href="/">Home</a> <span class="navsep">&middot;</span>
+<a href="/joel/">Resume</a> <span class="navsep">&middot;</span>
+<a href="/technical.html">Technical Posts</a> <span class="navsep">&middot;</span>
+<a href="/personal.html">Personal Posts</a> <span class="navsep">&middot;</span>
+<a href="/how.html">How!</a> <span class="navsep">&middot;</span>
+<a href="/simulators.html">Simulators</a>
+</div>
+
+<div class="nav">
+<p class="navhdr">Joel's site:</p>
+<a href="/">Home</a><br>
+<a href="/joel/">Resume</a><br>
+<a href="/technical.html">Technical Posts</a><br>
+<a href="/personal.html">Personal Posts</a><br>
+<a href="/how.html">How!</a><br>
+<a href="/simulators.html">Simulators</a><br>
+</div>
+
+<div class="recent">
+<p class="navhdr">Recent technical posts:</p>
+<ul>
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/how-speculative-decoding-verifies-multiple-tokens.html">How Speculative Decoding Verifies Multiple Tokens in One Forward Pass</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">A Transformer is a giant vector steering machine</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-03 &raquo;<br><a href="/blog/2026-12-03/two-speed-columns.html">Why logistical regression is broken with dependent features</a></li>
+
+
+
+
+
+
+<li class="recent">2026-11-21 &raquo;<br><a href="/blog/2026-11-21/why-attention-has-an-output-projection.html">Why attention has an output projection: heads add into the residual stream</a></li>
+
+
+
+
+
+
+<li class="recent">2026-11-09 &raquo;<br><a href="/blog/2026-11-09/vanilla-attention-basics-and-llama-kv-cache-design.html">Vanilla attention basics and llama KV cache design</a></li>
+
+
+
+
+
+
+<li class="recent">2026-10-23 &raquo;<br><a href="/blog/2026-10-23/linear-attention-gated-delta-rule.html">How linear attention works: a small memory matrix and the gated delta rule</a></li>
+
+
+
+
+
+
+<li class="recent">2026-10-05 &raquo;<br><a href="/blog/2026-10-05/llama-cpp-kv-cache-memory.html">What does llama.cpp's KV cache actually look like in memory?</a></li>
+
+
+
+
+
+
+<li class="recent">2026-09-15 &raquo;<br><a href="/blog/2026-09-15/build-nanogpt-activation-loss-decay.html">My training run of build-nanoGPT: replacing activation functions to see loss decay</a></li>
+
+
+
+
+
+
+<li class="recent">2026-09-09 &raquo;<br><a href="/blog/2026-09-09/cross-entropy-gradient-accumulation-ddp.html">Multi-GPU calculation of gradients for accelerated training</a></li>
+
+
+
+
+
+
+<li class="recent">2026-09-08 &raquo;<br><a href="/blog/2026-09-08/weight-decay-gravity.html">Weight decay: gravity for a model with too many answers</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</ul>
+
+<hr>
+
+<p class="navhdr">Recent personal posts:</p>
+<ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<li class="recent">2026-03-20 &raquo;<br><a href="/blog/2026-03-20/waymo-san-francisco.html">My First Waymo Ride in San Francisco</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+<li class="recent">2026-02-24 &raquo;<br><a href="/blog/2026-02-24/happy-accidents.html">Happy Accidents</a></li>
+
+
+
+
+
+
+<li class="recent">2026-02-10 &raquo;<br><a href="/blog/2026-02-10/new-york-trip.html">New York Trip - Celebrating 40</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</ul>
+
+<hr>
+
+<p><a href="/technical.html">All technical posts</a><br>
+<a href="/personal.html">All personal posts</a></p>
+</div>
+
+<div class="site">
+
+<p><a href="/">&laquo; Back to Home</a></p>
+
+<h1 class="title">How Speculative Decoding Verifies Multiple Tokens in One Forward Pass</h1>
+<p class="meta">13 Dec 2026</p>
+
+<div class="post">
+<p>Speculative decoding is a technique for accelerating large language model (LLM) inference. Instead of asking a large model to generate one token at a time, we use a smaller, faster <strong>draft model</strong> to propose several tokens. The large model, called the <strong>target model</strong>, then verifies all of them in a single forward pass.</p>
+
+<p>How does that verification work? To understand it, we need to look at residual streams, unembedding, and a one-token offset between the position being processed and the token being checked.</p>
+
+<p>Consider the sentence:</p>
+
+<blockquote>
+  <p>The capital of France is Paris.</p>
+</blockquote>
+
+<p>For simplicity, assume each word is a single token.</p>
+
+<h2 id="contents">Contents</h2>
+
+<ul>
+  <li><a href="#1-normal-autoregressive-decoding">1. Normal autoregressive decoding</a></li>
+  <li><a href="#2-drafting-multiple-tokens">2. Drafting multiple tokens</a></li>
+  <li><a href="#3-why-include-the-previous-token">3. Why include the previous token?</a></li>
+  <li><a href="#4-the-parallel-verification-forward-pass">4. The parallel verification forward pass</a></li>
+  <li><a href="#5-the-one-token-offset">5. The one-token offset</a></li>
+  <li><a href="#6-the-bonus-token">6. The bonus token</a></li>
+  <li><a href="#7-why-is-this-faster">7. Why is this faster?</a></li>
+</ul>
+
+<h2 id="1-normal-autoregressive-decoding">1. Normal autoregressive decoding</h2>
+
+<p>A transformer keeps one vector per token position, called that position’s <strong>residual stream</strong>. Each layer reads the vector and adds its own update to it. After the last layer, the residual stream of a position holds what the model needs to predict the token that comes <em>after</em> it.</p>
+
+<p>To turn that vector into a prediction, we apply a final normalization and then multiply it by the <strong>unembedding matrix</strong>, which has one column per vocabulary entry. The result is one score (a <strong>logit</strong>) per possible token. Softmax turns the logits into a probability distribution, and we sample the next token from it.</p>
+
+<p>For example, the residual stream of “of” might assign a high probability to “France”.</p>
+
+<p>Once “France” is sampled, it has to go through another full forward pass before the model can predict “is”. This repeats for every generated token, and each pass has to wait for the token sampled by the one before it.</p>
+
+<p><img src="/images/specdec-verify/1-autoregressive.svg" style="width:100%;height:auto" alt="Three target forward passes side by side. 'of' goes through the transformer, its final residual stream is unembedded and France is sampled. France is the input of the second pass, which produces is, and is is the input of the third pass, which produces Paris. Each pass waits for the previous sample." /></p>
+
+<h2 id="2-drafting-multiple-tokens">2. Drafting multiple tokens</h2>
+
+<p>Now suppose the existing context is:</p>
+
+<blockquote>
+  <p>The capital of</p>
+</blockquote>
+
+<p>Instead of asking the target model to generate the next three tokens one pass at a time, we ask the draft model to propose them. The draft model still runs autoregressively, but it is small, so each of its passes is cheap.</p>
+
+<p>The draft model proposes:</p>
+
+<blockquote>
+  <p>France → is → Paris</p>
+</blockquote>
+
+<p>The target model now has to verify these three tokens. The verification forward pass contains four input tokens:</p>
+
+<blockquote>
+  <p>of | France | is | Paris</p>
+</blockquote>
+
+<p>Why is “of” there when it is not a draft token?</p>
+
+<h2 id="3-why-include-the-previous-token">3. Why include the previous token?</h2>
+
+<p>Sampling a token and processing that token through the transformer are two different operations.</p>
+
+<p>Suppose the target model’s previous forward pass processed “capital”. Its residual stream was unembedded, and “of” was sampled. “of” now exists as text, but it has never been an input to the target transformer.</p>
+
+<p>That matters because of the <strong>KV cache</strong>. In attention, each position compares its query against a key for every position up to and including itself, and mixes their values. Keys and values (hence KV) are computed once per token when that token is processed, and stored so later passes can reuse them. “The” got its entries in an earlier pass, and the pass that processed “capital” wrote entries for “capital”. “of” does not yet have a residual stream or KV cache entries, because no target pass has processed it.</p>
+
+<p>So “of” goes into the verification pass alongside the three draft tokens. In speculative decoding this is the normal case: the last token produced by the previous iteration is generated but not yet processed. Section 6 shows where that token comes from.</p>
+
+<p>If “of” had already been processed and its output logits kept, as happens for the last prompt token after the prompt is processed (the <strong>prefill</strong>), we could reuse those logits instead.</p>
+
+<p><img src="/images/specdec-verify/2-not-yet-processed.svg" style="width:100%;height:auto" alt="The previous target pass takes capital as input. Attention reads the cached keys and values of The, and the pass writes the entries for capital into the KV cache. The output at capital is unembedded and of is sampled. of sits outside the transformer, labelled generated but not yet processed." /></p>
+
+<h2 id="4-the-parallel-verification-forward-pass">4. The parallel verification forward pass</h2>
+
+<p>We now process all four tokens through the target transformer at once.</p>
+
+<p>Because the draft tokens are already known, nothing inside this pass has to wait for a sampling step. Every input is available before the pass starts.</p>
+
+<p><strong>Causal masking</strong> keeps this equivalent to processing the tokens one at a time. Each position can attend only to itself and to earlier positions. “France” cannot influence the residual stream of “of”, and “Paris” cannot influence the residual stream of “is”. So the residual stream of each position comes out the same as it would have if the tokens had been fed in one per pass.</p>
+
+<p>At the final layer we have four residual stream vectors. Each one is multiplied by the same unembedding matrix. With a hidden dimension of 4,096 and a vocabulary of 128,000 tokens (Llama 3 8B, for example, uses 4,096 and 128,256), the shapes are:</p>
+
+<blockquote>
+  <p>[4 × 4,096] × [4,096 × 128,000] = [4 × 128,000]</p>
+</blockquote>
+
+<p>That gives four complete next-token probability distributions, one per input position.</p>
+
+<p><img src="/images/specdec-verify/3-parallel-pass.svg" style="width:100%;height:auto" alt="Four token columns, of, France, is, Paris, pass through one shared transformer. Causal attention arrows go only from earlier positions to later ones. At the top, the four final residual streams, h1 to h4, form a 4 by 4,096 matrix that is multiplied by one shared 4,096 by 128,000 unembedding matrix, producing four vocabulary distributions drawn as bar charts." /></p>
+
+<h2 id="5-the-one-token-offset">5. The one-token offset</h2>
+
+<p>A position’s residual stream predicts the <em>next</em> token, not itself. So each draft token is checked against the distribution produced one position earlier:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Residual stream unembedded</th>
+      <th>Draft token it verifies</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>of</td>
+      <td>France</td>
+    </tr>
+    <tr>
+      <td>France</td>
+      <td>is</td>
+    </tr>
+    <tr>
+      <td>is</td>
+      <td>Paris</td>
+    </tr>
+    <tr>
+      <td>Paris</td>
+      <td>(no draft token, see section 6)</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>For each draft token, we look up its probability in two distributions: the draft model’s distribution at that position, which the draft model computed and sampled from while proposing it, and the target model’s distribution from this verification pass. The token is accepted with probability:</p>
+
+<blockquote>
+  <p>min(1, target probability / draft probability)</p>
+</blockquote>
+
+<p>For example, if the draft model gave “France” an 80% probability and the target model gives it 60%, then 0.60 / 0.80 = 0.75, so “France” is accepted with 75% probability. If the target probability is equal to or higher than the draft probability, the token is always accepted.</p>
+
+<p>Verification proceeds left to right. If a token is rejected, we sample a replacement from a corrected distribution: for every token in the vocabulary, take the target probability minus the draft probability, set negative values to zero, and renormalize so it sums to one. The rejected token and every draft token after it are discarded, along with the KV cache entries this pass wrote for them. The replacement token is then in the same situation “of” was in section 3: generated but not yet processed.</p>
+
+<p>This accept-or-correct rule is what makes the output distribution match the target model’s own sampling distribution exactly, as shown by <a href="https://arxiv.org/abs/2211.17192">Leviathan et al.</a> and <a href="https://arxiv.org/abs/2302.01318">Chen et al.</a>.</p>
+
+<p><img src="/images/specdec-verify/4-offset.svg" style="width:100%;height:auto" alt="Diagonal arrows go from the output distribution of of to the draft token France, from France to is, and from is to Paris. Beside each arrow the draft and target probabilities are compared: France has draft 80% and target 60%, accepted with 75% probability. is has draft 90% and target 95%, and Paris has draft 70% and target 85%, both accepted with probability 1. The distribution at Paris has no draft token left to check." /></p>
+
+<h2 id="6-the-bonus-token">6. The bonus token</h2>
+
+<p>The output distribution at “Paris” was not needed to verify “Paris”. That check used the distribution at “is”.</p>
+
+<p>But “Paris” has already passed through the target transformer, and its distribution was already computed in this pass, because every input position is unembedded. If all three draft tokens are accepted, we sample one more token directly from it, perhaps a period.</p>
+
+<p>That is four new tokens (France, is, Paris, and the period) from one target-model forward pass. If a draft token is rejected, the pass still yields the accepted tokens before it plus the replacement, so every target pass produces between one and four tokens.</p>
+
+<p>The bonus token has been sampled but not processed, so it becomes the first input token of the next verification pass, exactly as “of” was in this one.</p>
+
+<p><img src="/images/specdec-verify/5-bonus.svg" style="width:100%;height:auto" alt="France, is and Paris are highlighted green as accepted. The distribution at Paris is sampled to give a period, highlighted blue as the bonus token. The period then becomes the first input of the next verification pass, followed by the next three draft tokens." /></p>
+
+<h2 id="7-why-is-this-faster">7. Why is this faster?</h2>
+
+<p>When the GPU generates for a single sequence, each forward pass is limited by memory bandwidth, not by arithmetic. Every forward pass has to read all of the target model’s weights from GPU memory. An 8-billion-parameter model stored in 16-bit precision is 8 × 2 = 16 GB of weights. An H100 SXM GPU, which NVIDIA specifies at 3.35 TB/s of memory bandwidth, needs about 16 / 3,350 seconds, or 4.8 ms, to read them, so the pass cannot finish faster than that, however few calculations it does.</p>
+
+<p>A useful measure here is <strong>arithmetic intensity</strong>: the number of calculations done per byte read from memory. When a pass processes one token, each 2-byte weight is used for one multiply and one add, which is 2 operations per 2 bytes, or 1 operation per byte. This is a matrix-vector multiplication. The same H100 is specified at about 989 trillion dense 16-bit Tensor Core operations per second, which is 989 / 3.35, or roughly 295 operations for every byte it can read. A single-token pass uses a small fraction of that arithmetic.</p>
+
+<p>The verification pass processes four tokens with the same weights. Each weight is read once and used for four tokens, so the arithmetic intensity is about 4 operations per byte. The work becomes a matrix-matrix multiplication with four rows, which uses the GPU’s arithmetic units better.</p>
+
+<p>The verification pass does more computation than a single-token pass, but because both are dominated by reading the same weights, it can take much less time than four separate single-token passes.</p>
+
+<p>The actual speedup depends on the draft model’s cost, the acceptance rate, the number of sequences served together (the batch size, since a larger batch already shares each weight read across sequences), the context length (the KV cache is also read on every pass and grows with the context), and how efficiently the hardware runs the wider pass.</p>
+
+<p><img src="/images/specdec-verify/6-timeline.svg" style="width:100%;height:auto" alt="Two timelines. Top: four sequential target passes, each reading the full model weights, producing four tokens. Bottom: three short draft model passes followed by one wider target verification pass that reads the weights once and uses them for four tokens, producing up to four tokens. The bottom timeline ends earlier. Widths are illustrative, not measured." /></p>
+
+<p>Speculative decoding turns sequential generation into partly parallel computation. The draft model guesses ahead, the target model checks every guess in one pass using the one-token offset, and the accept-or-correct rule keeps the output distributed exactly as if the target model had generated every token itself.</p>
+
+</div>
+
+<p><a href="/">&laquo; Back to Home</a></p>
+
+<hr>
+<h2>Comments</h2>
+<script src="https://utteranc.es/client.js"
+        repo="joelagnel/joelfernandes.org"
+        issue-term="pathname"
+        theme="github-light"
+        crossorigin="anonymous"
+        async>
+</script>
+
+
+<div class="footer">
+<div class="contact">
+<p>© Joel Fernandes · <a href="https://twitter.com/joel_linux">Twitter</a> · <a href="https://www.linkedin.com/in/joelagnel">LinkedIn</a> · <a href="https://github.com/joelagnel">GitHub</a> · <a href="/about-site.html">About site</a></p>
+</div>
+</div>
+
+</div>
+
+</div>
+
+<button id="dark-mode-btn" onclick="toggleDark()" title="Toggle dark mode">🌙 Dark</button>
+
+<script>
+(function() {
+  var theme = localStorage.getItem('jf-theme') || 'light';
+  if (theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.addEventListener('DOMContentLoaded', function() {
+      var btn = document.getElementById('dark-mode-btn');
+      if (btn) btn.textContent = '☀️ Light';
+    });
+  }
+})();
+
+function toggleDark() {
+  var html = document.documentElement;
+  var btn = document.getElementById('dark-mode-btn');
+  if (html.getAttribute('data-theme') === 'dark') {
+    html.setAttribute('data-theme', '');
+    localStorage.setItem('jf-theme', 'light');
+    btn.textContent = '🌙 Dark';
+  } else {
+    html.setAttribute('data-theme', 'dark');
+    localStorage.setItem('jf-theme', 'dark');
+    btn.textContent = '☀️ Light';
+  }
+}
+</script>
+</body>
+</html>
