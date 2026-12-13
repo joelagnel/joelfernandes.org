@@ -758,8 +758,6 @@
 
 <p>Backpropagation computes how each weight affects the loss, and gradient descent adjusts the weights to lower it, so the correct answer becomes less surprising the next time. Loss functions such as PyTorch's <a href="https://pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html"><code>CrossEntropyLoss</code></a> use the natural logarithm, which measures loss in <b>nats</b> instead of bits. One nat is 1 / ln 2 ≈ 1.44 bits, so the two differ only by a constant factor.</p>
 
-<p>For one labeled image, Q is one-hot, so the lowest possible loss, H(Q), is zero. When the same kind of input can carry different correct labels, such as blurry photos or labelers who disagree, Q spreads out, H(Q) is above zero, and no model can push the average loss below it. Training can only shrink the rest: the gap between the cross-entropy and H(Q), which comes from wrong expectations.</p>
-
 <p>Information is surprise. Loss measures that surprise. Minimizing loss means learning to anticipate reality better.</p>
 
 <p><i>Reference: 3Blue1Brown, “Cross-entropy: Compression ratios as loss functions” (Compression is Intelligence, Part 2).</i></p>
