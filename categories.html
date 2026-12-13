@@ -12,7 +12,7 @@ title: Posts by Category
 <h2 id="contents">Contents</h2>
 <ul style="columns:12em">
 {% for category in categories %}
-{% unless category[0] == "personal" %}
+{% unless category[0] == "personal" or category[1].size < 2 %}
 {% assign cname = category[0] %}
 <li><a href="#{{ category[0] | slugify }}">{% include category-name.html name=cname %}</a> <span style="color:#666">({{ category[1].size }})</span></li>
 {% endunless %}
