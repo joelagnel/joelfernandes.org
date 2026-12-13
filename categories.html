@@ -41,6 +41,13 @@
 
 
 
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/speculative-decode-probabilities-and-rejection-sampling.html">Speculative Decode: How Probabilities Are Adjusted and Rejection Sampling</a></li>
+
+
+
+
+
+
 <li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/how-speculative-decoding-verifies-multiple-tokens.html">How Speculative Decoding Verifies Multiple Tokens in One Forward Pass</a></li>
 
 
@@ -102,9 +109,6 @@
 
 
 
-
-
-<li class="recent">2026-09-08 &raquo;<br><a href="/blog/2026-09-08/weight-decay-gravity.html">Weight decay: gravity for a model with too many answers</a></li>
 
 
 
@@ -365,6 +369,8 @@
 
 
 
+
+
 <li class="recent">2026-03-20 &raquo;<br><a href="/blog/2026-03-20/waymo-san-francisco.html">My First Waymo Ride in San Francisco</a></li>
 
 
@@ -465,6 +471,223 @@
 <div class="post">
 
 
+<h2 id="contents">Contents</h2>
+<ul style="columns:12em">
+
+
+
+<li><a href="#armv8">Armv8</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#artificial-intelligence">Artificial intelligence</a> <span style="color:#666">(29)</span></li>
+
+
+
+
+<li><a href="#backpropagation">Backpropagation</a> <span style="color:#666">(6)</span></li>
+
+
+
+
+<li><a href="#c">C++</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#conferences">Conferences</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#debugging">Debugging</a> <span style="color:#666">(2)</span></li>
+
+
+
+
+<li><a href="#electronics">Electronics</a> <span style="color:#666">(2)</span></li>
+
+
+
+
+<li><a href="#embedded">Embedded</a> <span style="color:#666">(2)</span></li>
+
+
+
+
+<li><a href="#formal-methods">Formal methods,</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#formalmethods">Formalmethods</a> <span style="color:#666">(2)</span></li>
+
+
+
+
+<li><a href="#gpu">Gpu</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#herd7">Herd7</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#inference">Inference</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#kernel">Kernel</a> <span style="color:#666">(12)</span></li>
+
+
+
+
+<li><a href="#language-models">Language models</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#linux">Linux</a> <span style="color:#666">(13)</span></li>
+
+
+
+
+<li><a href="#linux-kernel">Linux kernel</a> <span style="color:#666">(2)</span></li>
+
+
+
+
+<li><a href="#linuxinternals">Linuxinternals</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#lkmm">Lkmm</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#llm">LLM</a> <span style="color:#666">(21)</span></li>
+
+
+
+
+<li><a href="#locking">Locking</a> <span style="color:#666">(2)</span></li>
+
+
+
+
+<li><a href="#machine-learning">Machine learning</a> <span style="color:#666">(29)</span></li>
+
+
+
+
+<li><a href="#neural-networks">Neural networks</a> <span style="color:#666">(10)</span></li>
+
+
+
+
+
+
+<li><a href="#pluscal">Pluscal</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#productivity">Productivity</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#rcu">Rcu</a> <span style="color:#666">(5)</span></li>
+
+
+
+
+<li><a href="#rcu">Rcu,</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#rust">Rust</a> <span style="color:#666">(2)</span></li>
+
+
+
+
+<li><a href="#scheduler">Scheduler</a> <span style="color:#666">(3)</span></li>
+
+
+
+
+<li><a href="#science">Science</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#selinux">Selinux</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#srcu">Srcu</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#stack">Stack</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#svm">Svm</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#synchronization">Synchronization</a> <span style="color:#666">(5)</span></li>
+
+
+
+
+<li><a href="#technology">Technology</a> <span style="color:#666">(2)</span></li>
+
+
+
+
+<li><a href="#timers">Timers</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#tla">Tla+</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#tracing">Tracing</a> <span style="color:#666">(4)</span></li>
+
+
+
+
+<li><a href="#transformers">Transformers</a> <span style="color:#666">(4)</span></li>
+
+
+
+
+<li><a href="#vectors">Vectors</a> <span style="color:#666">(1)</span></li>
+
+
+
+
+<li><a href="#vim">Vim</a> <span style="color:#666">(1)</span></li>
+
+
+</ul>
+
 
 
 <h2 id="armv8">Armv8</h2>
@@ -476,8 +699,11 @@
 
 
 
+
 <h2 id="artificial-intelligence">Artificial intelligence</h2>
 <ul>
+
+<li><a href="/blog/2026-12-13/speculative-decode-probabilities-and-rejection-sampling.html">Speculative Decode: How Probabilities Are Adjusted and Rejection Sampling</a> <span style="color:#666">(2026-12-13)</span></li>
 
 <li><a href="/blog/2026-12-13/how-speculative-decoding-verifies-multiple-tokens.html">How Speculative Decoding Verifies Multiple Tokens in One Forward Pass</a> <span style="color:#666">(2026-12-13)</span></li>
 
@@ -539,6 +765,7 @@
 
 
 
+
 <h2 id="backpropagation">Backpropagation</h2>
 <ul>
 
@@ -558,6 +785,7 @@
 
 
 
+
 <h2 id="c">C++</h2>
 <ul>
 
@@ -567,12 +795,14 @@
 
 
 
+
 <h2 id="conferences">Conferences</h2>
 <ul>
 
 <li><a href="/blog/2026-04-19/amlc-2026-notes.html">Notes from the Applied Machine Learning Conference 2026</a> <span style="color:#666">(2026-04-19)</span></li>
 
 </ul>
+
 
 
 
@@ -587,6 +817,7 @@
 
 
 
+
 <h2 id="electronics">Electronics</h2>
 <ul>
 
@@ -595,6 +826,7 @@
 <li><a href="/blog/2014-06-04/a-microsd-card-remote-switcher.html">MicroSD card remote switch</a> <span style="color:#666">(2014-06-04)</span></li>
 
 </ul>
+
 
 
 
@@ -609,12 +841,14 @@
 
 
 
+
 <h2 id="formal-methods">Formal methods,</h2>
 <ul>
 
 <li><a href="/blog/2022-12-15/modeling-condition-variables.html">Modeling Condition Variables using Formal Methods</a> <span style="color:#666">(2022-12-15)</span></li>
 
 </ul>
+
 
 
 
@@ -629,12 +863,14 @@
 
 
 
+
 <h2 id="gpu">Gpu</h2>
 <ul>
 
 <li><a href="/blog/2026-09-08/flash-attention-tiled.html">Flash Attention, tiled: exact attention without the T x T HBM matrix</a> <span style="color:#666">(2026-09-08)</span></li>
 
 </ul>
+
 
 
 
@@ -647,12 +883,14 @@
 
 
 
+
 <h2 id="inference">Inference</h2>
 <ul>
 
 <li><a href="/blog/2026-08-14/ubatch-continuous-batching.html">llama.cpp and the ubatch</a> <span style="color:#666">(2026-08-14)</span></li>
 
 </ul>
+
 
 
 
@@ -687,12 +925,14 @@
 
 
 
+
 <h2 id="language-models">Language models</h2>
 <ul>
 
 <li><a href="/blog/2026-06-29/makemore-positional-bigram.html">Teaching a Bigram Model Where It Is: Positional Encoding in makemore</a> <span style="color:#666">(2026-06-29)</span></li>
 
 </ul>
+
 
 
 
@@ -729,12 +969,26 @@
 
 
 
+
+<h2 id="linux-kernel">Linux kernel</h2>
+<ul>
+
+<li><a href="/blog/2026-03-19/kernel-dependency-mess.html">Kernel Dependency Mess: BPF and SRCU</a> <span style="color:#666">(2026-03-19)</span></li>
+
+<li><a href="/blog/2026-02-08/rust-clist-kernel.html">CList: Iterating C Linked Lists from Rust in the Kernel</a> <span style="color:#666">(2026-02-08)</span></li>
+
+</ul>
+
+
+
+
 <h2 id="linuxinternals">Linuxinternals</h2>
 <ul>
 
 <li><a href="/blog/2018-12-22/stack-dumps.html">Dumping User and Kernel stacks on Kernel events</a> <span style="color:#666">(2018-12-22)</span></li>
 
 </ul>
+
 
 
 
@@ -747,8 +1001,11 @@
 
 
 
+
 <h2 id="llm">LLM</h2>
 <ul>
+
+<li><a href="/blog/2026-12-13/speculative-decode-probabilities-and-rejection-sampling.html">Speculative Decode: How Probabilities Are Adjusted and Rejection Sampling</a> <span style="color:#666">(2026-12-13)</span></li>
 
 <li><a href="/blog/2026-12-13/how-speculative-decoding-verifies-multiple-tokens.html">How Speculative Decoding Verifies Multiple Tokens in One Forward Pass</a> <span style="color:#666">(2026-12-13)</span></li>
 
@@ -794,6 +1051,7 @@
 
 
 
+
 <h2 id="locking">Locking</h2>
 <ul>
 
@@ -805,8 +1063,11 @@
 
 
 
+
 <h2 id="machine-learning">Machine learning</h2>
 <ul>
+
+<li><a href="/blog/2026-12-13/speculative-decode-probabilities-and-rejection-sampling.html">Speculative Decode: How Probabilities Are Adjusted and Rejection Sampling</a> <span style="color:#666">(2026-12-13)</span></li>
 
 <li><a href="/blog/2026-12-13/how-speculative-decoding-verifies-multiple-tokens.html">How Speculative Decoding Verifies Multiple Tokens in One Forward Pass</a> <span style="color:#666">(2026-12-13)</span></li>
 
@@ -868,6 +1129,7 @@
 
 
 
+
 <h2 id="neural-networks">Neural networks</h2>
 <ul>
 
@@ -897,6 +1159,7 @@
 
 
 
+
 <h2 id="pluscal">Pluscal</h2>
 <ul>
 
@@ -906,12 +1169,14 @@
 
 
 
+
 <h2 id="productivity">Productivity</h2>
 <ul>
 
 <li><a href="/blog/2023-02-24/ycm-working.html">Getting YouCompleteMe working for kernel development</a> <span style="color:#666">(2023-02-24)</span></li>
 
 </ul>
+
 
 
 
@@ -932,12 +1197,26 @@
 
 
 
+
 <h2 id="rcu">Rcu,</h2>
 <ul>
 
 <li><a href="/blog/2020-04-24/gus.html">GUS (Global Unbounded Sequences)</a> <span style="color:#666">(2020-04-24)</span></li>
 
 </ul>
+
+
+
+
+<h2 id="rust">Rust</h2>
+<ul>
+
+<li><a href="/blog/2026-03-19/rust-unsafe-macros-clippy-lint.html">Rust Macros That Are Unsafe Are Not Lint Friendly</a> <span style="color:#666">(2026-03-19)</span></li>
+
+<li><a href="/blog/2026-02-08/rust-clist-kernel.html">CList: Iterating C Linked Lists from Rust in the Kernel</a> <span style="color:#666">(2026-02-08)</span></li>
+
+</ul>
+
 
 
 
@@ -954,12 +1233,14 @@
 
 
 
+
 <h2 id="science">Science</h2>
 <ul>
 
 <li><a href="/blog/2026-02-24/happy-accidents.html">Happy Accidents</a> <span style="color:#666">(2026-02-24)</span></li>
 
 </ul>
+
 
 
 
@@ -972,12 +1253,14 @@
 
 
 
+
 <h2 id="srcu">Srcu</h2>
 <ul>
 
 <li><a href="/blog/2020-03-06/srcu-scan.html">SRCU state double scan</a> <span style="color:#666">(2020-03-06)</span></li>
 
 </ul>
+
 
 
 
@@ -990,12 +1273,14 @@
 
 
 
+
 <h2 id="svm">Svm</h2>
 <ul>
 
 <li><a href="/blog/2023-06-25/svm-vectors.html">SVM and vectors for the curious</a> <span style="color:#666">(2023-06-25)</span></li>
 
 </ul>
+
 
 
 
@@ -1016,6 +1301,7 @@
 
 
 
+
 <h2 id="technology">Technology</h2>
 <ul>
 
@@ -1024,6 +1310,7 @@
 <li><a href="/blog/2026-03-02/open-source-models-march-2026.html">Open Source AI Models in March 2026: The Cheapest and Most Capable</a> <span style="color:#666">(2026-03-02)</span></li>
 
 </ul>
+
 
 
 
@@ -1036,12 +1323,14 @@
 
 
 
+
 <h2 id="tla">Tla+</h2>
 <ul>
 
 <li><a href="/blog/2019-10-18/pluscal-store-ordering.html">Modeling (lack of) store ordering using PlusCal - and a wishlist</a> <span style="color:#666">(2019-10-18)</span></li>
 
 </ul>
+
 
 
 
@@ -1060,6 +1349,7 @@
 
 
 
+
 <h2 id="transformers">Transformers</h2>
 <ul>
 
@@ -1075,12 +1365,14 @@
 
 
 
+
 <h2 id="vectors">Vectors</h2>
 <ul>
 
 <li><a href="/blog/2023-06-25/svm-vectors.html">SVM and vectors for the curious</a> <span style="color:#666">(2023-06-25)</span></li>
 
 </ul>
+
 
 
 

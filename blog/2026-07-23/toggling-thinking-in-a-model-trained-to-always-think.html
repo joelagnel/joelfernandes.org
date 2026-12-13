@@ -41,6 +41,13 @@
 
 
 
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/speculative-decode-probabilities-and-rejection-sampling.html">Speculative Decode: How Probabilities Are Adjusted and Rejection Sampling</a></li>
+
+
+
+
+
+
 <li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/how-speculative-decoding-verifies-multiple-tokens.html">How Speculative Decoding Verifies Multiple Tokens in One Forward Pass</a></li>
 
 
@@ -102,9 +109,6 @@
 
 
 
-
-
-<li class="recent">2026-09-08 &raquo;<br><a href="/blog/2026-09-08/weight-decay-gravity.html">Weight decay: gravity for a model with too many answers</a></li>
 
 
 
@@ -365,6 +369,8 @@
 
 
 
+
+
 <li class="recent">2026-03-20 &raquo;<br><a href="/blog/2026-03-20/waymo-san-francisco.html">My First Waymo Ride in San Francisco</a></li>
 
 
@@ -460,6 +466,10 @@
 
 <h1 class="title">How Do You Turn Off Thinking In a Model That Was Trained to Always Think?</h1>
 <p class="meta">23 Jul 2026</p>
+
+
+<p class="post-tags"><a class="tag" href="/categories.html#artificial-intelligence">Artificial intelligence</a><a class="tag" href="/categories.html#llm">LLM</a><a class="tag" href="/categories.html#machine-learning">Machine learning</a></p>
+
 
 <div class="post">
 <p>Here is a puzzle that sounds like a contradiction. You take a reasoning model, one that was trained on example after example where the assistant dutifully opens a <code class="language-plaintext highlighter-rouge">&lt;think&gt;</code> block, reasons for a while, closes the block, and only then answers. Every single training example told it: think first. Then someone flips <code class="language-plaintext highlighter-rouge">enable_thinking: false</code> in llama.cpp, and the reasoning just… stops. The model answers immediately, no visible chain of thought.</p>

@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html data-theme="">
+<head>
+<title>Speculative Decode: How Probabilities Are Adjusted and Rejection Sampling - Joel Fernandes</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="author" content="Joel Fernandes">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="/page.css">
+<link rel="stylesheet" href="/css/syntax.css">
+<link rel="stylesheet" href="/css/main.css">
+
+</head>
+<body>
+
+<div class="page">
+
+<div class="navmobile">
+<b>Joel's site:</b>
+<a href="/">Home</a> <span class="navsep">&middot;</span>
+<a href="/joel/">Resume</a> <span class="navsep">&middot;</span>
+<a href="/technical.html">Technical Posts</a> <span class="navsep">&middot;</span>
+<a href="/personal.html">Personal Posts</a> <span class="navsep">&middot;</span>
+<a href="/how.html">How!</a> <span class="navsep">&middot;</span>
+<a href="/simulators.html">Simulators</a>
+</div>
+
+<div class="nav">
+<p class="navhdr">Joel's site:</p>
+<a href="/">Home</a><br>
+<a href="/joel/">Resume</a><br>
+<a href="/technical.html">Technical Posts</a><br>
+<a href="/personal.html">Personal Posts</a><br>
+<a href="/how.html">How!</a><br>
+<a href="/simulators.html">Simulators</a><br>
+</div>
+
+<div class="recent">
+<p class="navhdr">Recent technical posts:</p>
+<ul>
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/speculative-decode-probabilities-and-rejection-sampling.html">Speculative Decode: How Probabilities Are Adjusted and Rejection Sampling</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/how-speculative-decoding-verifies-multiple-tokens.html">How Speculative Decoding Verifies Multiple Tokens in One Forward Pass</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">A Transformer is a giant vector steering machine</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-03 &raquo;<br><a href="/blog/2026-12-03/two-speed-columns.html">Why logistical regression is broken with dependent features</a></li>
+
+
+
+
+
+
+<li class="recent">2026-11-21 &raquo;<br><a href="/blog/2026-11-21/why-attention-has-an-output-projection.html">Why attention has an output projection: heads add into the residual stream</a></li>
+
+
+
+
+
+
+<li class="recent">2026-11-09 &raquo;<br><a href="/blog/2026-11-09/vanilla-attention-basics-and-llama-kv-cache-design.html">Vanilla attention basics and llama KV cache design</a></li>
+
+
+
+
+
+
+<li class="recent">2026-10-23 &raquo;<br><a href="/blog/2026-10-23/linear-attention-gated-delta-rule.html">How linear attention works: a small memory matrix and the gated delta rule</a></li>
+
+
+
+
+
+
+<li class="recent">2026-10-05 &raquo;<br><a href="/blog/2026-10-05/llama-cpp-kv-cache-memory.html">What does llama.cpp's KV cache actually look like in memory?</a></li>
+
+
+
+
+
+
+<li class="recent">2026-09-15 &raquo;<br><a href="/blog/2026-09-15/build-nanogpt-activation-loss-decay.html">My training run of build-nanoGPT: replacing activation functions to see loss decay</a></li>
+
+
+
+
+
+
+<li class="recent">2026-09-09 &raquo;<br><a href="/blog/2026-09-09/cross-entropy-gradient-accumulation-ddp.html">Multi-GPU calculation of gradients for accelerated training</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</ul>
+
+<hr>
+
+<p class="navhdr">Recent personal posts:</p>
+<ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<li class="recent">2026-03-20 &raquo;<br><a href="/blog/2026-03-20/waymo-san-francisco.html">My First Waymo Ride in San Francisco</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+<li class="recent">2026-02-24 &raquo;<br><a href="/blog/2026-02-24/happy-accidents.html">Happy Accidents</a></li>
+
+
+
+
+
+
+<li class="recent">2026-02-10 &raquo;<br><a href="/blog/2026-02-10/new-york-trip.html">New York Trip - Celebrating 40</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</ul>
+
+<hr>
+
+<p><a href="/technical.html">All technical posts</a><br>
+<a href="/personal.html">All personal posts</a></p>
+</div>
+
+<div class="site">
+
+<p><a href="/">&laquo; Back to Home</a></p>
+
+<h1 class="title">Speculative Decode: How Probabilities Are Adjusted and Rejection Sampling</h1>
+<p class="meta">13 Dec 2026</p>
+
+
+<p class="post-tags"><a class="tag" href="/categories.html#machine-learning">Machine learning</a><a class="tag" href="/categories.html#artificial-intelligence">Artificial intelligence</a><a class="tag" href="/categories.html#llm">LLM</a></p>
+
+
+<div class="post">
+<p>In <a href="/blog/2026-12-13/how-speculative-decoding-verifies-multiple-tokens.html">How Speculative Decoding Verifies Multiple Tokens in One Forward Pass</a>, a small <strong>draft model</strong> proposes tokens and a large <strong>target model</strong> checks them all in one forward pass. That post stated the acceptance rule, min(1, target probability / draft probability), in one line. This post explains that rule: what the ratio means, when a draft token is rejected, what happens after a rejection, and why the result follows exactly the distribution the target model would have produced on its own.</p>
+
+<h2 id="contents">Contents</h2>
+
+<ul>
+  <li><a href="#notation">Notation</a></li>
+  <li><a href="#the-acceptance-rule-and-the-rejection-condition">The acceptance rule and the rejection condition</a></li>
+  <li><a href="#why-divide-p-by-q">Why divide p by q</a></li>
+  <li><a href="#what-happens-after-a-rejection">What happens after a rejection</a></li>
+  <li><a href="#a-worked-example-with-three-tokens">A worked example with three tokens</a></li>
+  <li><a href="#why-the-output-exactly-matches-the-target">Why the output exactly matches the target</a></li>
+  <li><a href="#why-repeated-proposals-do-not-skew-the-result">Why repeated proposals do not skew the result</a></li>
+  <li><a href="#greedy-decoding-as-a-special-case">Greedy decoding as a special case</a></li>
+  <li><a href="#top-k-a-middle-ground">Top-k: a middle ground</a></li>
+</ul>
+
+<h2 id="notation">Notation</h2>
+
+<p>At one position in the text, both models produce a probability distribution over the vocabulary, the set of all tokens the model can output.</p>
+
+<ul>
+  <li><strong>q(x)</strong> is the draft model’s probability for token x. The draft model samples its proposed token from q.</li>
+  <li><strong>p(x)</strong> is the target model’s probability for token x at the same position, computed in the verification pass.</li>
+</ul>
+
+<p>Running example: the context is “The capital of” and the draft model proposes “France” with q(France) = 0.8. The target model gives p(France) = 0.6.</p>
+
+<h2 id="the-acceptance-rule-and-the-rejection-condition">The acceptance rule and the rejection condition</h2>
+
+<p>The draft token x is kept with probability:</p>
+
+<blockquote>
+  <p>min(1, p(x) / q(x))</p>
+</blockquote>
+
+<p>The <code class="language-plaintext highlighter-rouge">min(1, ...)</code> only caps the value. When p(x) is larger than q(x), the ratio is above 1, and a probability cannot exceed 1.</p>
+
+<p>The decision is random. For each draft token we draw a number <strong>u</strong> uniformly between 0 and 1, then:</p>
+
+<ul>
+  <li>if u &lt; p(x) / q(x), <strong>accept</strong> x;</li>
+  <li>otherwise, <strong>reject</strong> x.</li>
+</ul>
+
+<p>So the rejection condition is <strong>u ≥ p(x) / q(x)</strong>. Two cases follow from it:</p>
+
+<ul>
+  <li><strong>p(x) ≥ q(x):</strong> the target likes the token at least as much as the draft did. The ratio is at least 1, every u is below it, and the token is never rejected.</li>
+  <li><strong>p(x) &lt; q(x):</strong> the draft was more confident than the target. The token is rejected with probability 1 − p(x) / q(x).</li>
+</ul>
+
+<p>For “France”, p / q = 0.6 / 0.8 = 0.75. France is kept 75% of the time and rejected 25% of the time.</p>
+
+<p>Drawing proposals from one distribution and using a random accept test to shape the output toward another distribution is a form of <strong>rejection sampling</strong>. Here proposals come from the draft model’s q, and the output should follow the target model’s p. The replacement step described below completes the method.</p>
+
+<h2 id="why-divide-p-by-q">Why divide p by q</h2>
+
+<p>The goal is for each token to come out exactly as often as the target model would produce it.</p>
+
+<p>The draft model proposes France 80% of the time. The target model would produce France only 60% of the time, so France is over-proposed. Keeping three quarters of the draft’s France proposals gives 0.8 × 0.75 = 0.6, which is exactly the target’s 60%. The ratio p / q is the fraction of proposals that must be kept to bring a token’s frequency down from q to p.</p>
+
+<p>For a token the draft model under-proposes, the ratio is above 1 and every proposal is kept. That still leaves the token short of its target frequency, which the next step makes up.</p>
+
+<h2 id="what-happens-after-a-rejection">What happens after a rejection</h2>
+
+<p>When a draft token is rejected, the target model does not just give up on that position. It samples a replacement from a <strong>residual distribution</strong>:</p>
+
+<ol>
+  <li>For every token x in the vocabulary, compute max(0, p(x) − q(x)). This is how much more probability the target gives the token than the draft does, with negative values set to zero.</li>
+  <li>Divide each value by their sum, so the values add up to 1.</li>
+  <li>Sample the replacement from the result.</li>
+</ol>
+
+<p>Any over-proposed token, where q(x) &gt; p(x), gets 0 in the residual. The replacement can only be a token the draft model under-proposed. The replacement ends this verification pass: draft tokens after the rejected one are discarded, because they were proposed for a context that no longer holds.</p>
+
+<p>If every draft token is accepted, the target also samples one extra token from its distribution at the position after the last draft token. This is the <strong>bonus token</strong> described in the earlier post.</p>
+
+<p><img src="/images/specdec-rejection/1-flow.svg" style="width:100%;height:auto" alt="Flow for one draft token x. The draft model samples x from q. Compute r = min(1, p(x)/q(x)) and draw u uniformly from 0 to 1. If u &lt; r, accept x and move to the next draft token. Otherwise reject x, sample a replacement from max(0, p − q) normalized, and discard every later draft token. A note under accept says that if all drafts are accepted, a bonus token is sampled." /></p>
+
+<h2 id="a-worked-example-with-three-tokens">A worked example with three tokens</h2>
+
+<p>Take a vocabulary of three tokens:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Token</th>
+      <th>Draft q</th>
+      <th>Target p</th>
+      <th>Kept directly: q × min(1, p/q)</th>
+      <th>Residual: max(0, p − q)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>France</td>
+      <td>0.8</td>
+      <td>0.6</td>
+      <td>0.8 × 0.75 = 0.6</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>Germany</td>
+      <td>0.1</td>
+      <td>0.3</td>
+      <td>0.1 × 1 = 0.1</td>
+      <td>0.2</td>
+    </tr>
+    <tr>
+      <td>Spain</td>
+      <td>0.1</td>
+      <td>0.1</td>
+      <td>0.1 × 1 = 0.1</td>
+      <td>0</td>
+    </tr>
+  </tbody>
+</table>
+
+<ul>
+  <li><strong>Rejections:</strong> only France is ever rejected. That happens 0.8 × 0.25 = 0.2 of the time.</li>
+  <li><strong>Replacement:</strong> the residual values are (0, 0.2, 0). They already sum to 0.2, and normalizing gives (0, 1, 0), so every replacement is Germany.</li>
+  <li><strong>Final output:</strong> France 0.6, Germany 0.1 + 0.2 = 0.3, Spain 0.1.</li>
+</ul>
+
+<p>That is exactly the target’s (0.6, 0.3, 0.1). The 0.2 of probability removed from France by rejections is exactly the 0.2 that Germany was missing.</p>
+
+<p><img src="/images/specdec-rejection/2-mass.svg" style="width:100%;height:auto" alt="For France, Germany and Spain, bars compare the draft probability q, the target probability p and the final output. France's draft bar of 0.8 splits into 0.6 kept and 0.2 rejected. The rejected 0.2 moves to Germany as replacements, so Germany's output is 0.1 kept plus 0.2 replaced, 0.3. Spain keeps 0.1. The final bars equal the target bars: 0.6, 0.3, 0.1." /></p>
+
+<h2 id="why-the-output-exactly-matches-the-target">Why the output exactly matches the target</h2>
+
+<p>The worked example generalizes. A token x can be produced at a position in two ways: proposed and accepted, or produced as a replacement after some rejection.</p>
+
+<p>First, how often does a rejection happen? Each token x is proposed with probability q(x) and rejected with probability 1 − min(1, p(x)/q(x)), so:</p>
+
+<blockquote>
+  <p>P(reject) = Σ q(x) × (1 − min(1, p(x)/q(x))) = Σ max(0, q(x) − p(x))</p>
+</blockquote>
+
+<p>Both p and q sum to 1, so the total amount by which q exceeds p equals the total amount by which p exceeds q. That gives P(reject) = Σ max(0, p(x) − q(x)), which is the same sum used to normalize the residual. Call it Z.</p>
+
+<p>Now the two cases.</p>
+
+<p><strong>Over-proposed token, q(x) &gt; p(x):</strong></p>
+
+<ul>
+  <li>proposed and accepted: q(x) × p(x)/q(x) = p(x);</li>
+  <li>replacement: its residual value is 0, so this path contributes 0.</li>
+</ul>
+
+<p>Total: <strong>p(x)</strong>.</p>
+
+<p><strong>Under-proposed token, q(x) ≤ p(x):</strong></p>
+
+<ul>
+  <li>proposed and accepted: q(x) × 1 = q(x);</li>
+  <li>replacement: P(reject) × (p(x) − q(x)) / Z = Z × (p(x) − q(x)) / Z = p(x) − q(x).</li>
+</ul>
+
+<p>Total: q(x) + p(x) − q(x) = <strong>p(x)</strong>.</p>
+
+<p>Every token comes out with exactly the target’s probability, whatever the draft model’s q is. A poor draft model makes rejections more frequent, which lowers the speedup, but it never changes the distribution of what is generated. <a href="https://arxiv.org/abs/2211.17192">Leviathan et al.</a> and <a href="https://arxiv.org/abs/2302.01318">Chen et al.</a> (whose notation swaps p and q) give this proof in full.</p>
+
+<h2 id="why-repeated-proposals-do-not-skew-the-result">Why repeated proposals do not skew the result</h2>
+
+<p>Suppose the draft model keeps proposing a token it is overconfident about. Repeated proposals might seem to push that token’s frequency above p.</p>
+
+<p>The proposal frequency is already accounted for. France is proposed 0.8 of the time and each proposal is kept with probability 0.75, so France is produced through acceptance 0.8 × 0.75 = 0.6 of the time, exactly its target probability. That is the cancellation from <a href="#why-divide-p-by-q">Why divide p by q</a>: the more often the draft proposes a token beyond its target probability, the smaller the fraction of those proposals that is kept.</p>
+
+<p>What would cause a skew is retrying. Suppose that after a rejection the draft model proposed again at the same position, and the loop repeated the min(1, p/q) test until something was accepted, with no residual step. Each token would then come out in proportion to q(x) × min(1, p(x)/q(x)) = min(p(x), q(x)). In the three-token example that is (0.6, 0.1, 0.1) divided by their sum of 0.8, or (0.75, 0.125, 0.125). France would come out 75% of the time instead of 60%, Germany 12.5% instead of 30%, and Spain 12.5% instead of 10%.</p>
+
+<p>Speculative sampling avoids this with one proposal per position and a single draw from the residual on rejection. The residual is 0 for over-proposed tokens, so France cannot come back as its own replacement, and it supplies exactly the probability that under-proposed tokens are missing.</p>
+
+<p>Across many positions there is no accumulation either. Each position is checked against the target’s distribution given the tokens kept before it, and the argument holds at each position, so the whole sequence follows the target.</p>
+
+<p>Textbook rejection sampling handles the retry problem differently. It accepts with probability p / (M × q), where the constant M is large enough that the ratio never exceeds 1, and repeats until a proposal is accepted. Speculative sampling uses M = 1, caps the ratio with min(1, …), and makes up the missing probability with one draw from the residual, which keeps the cost of each position fixed.</p>
+
+<h2 id="greedy-decoding-as-a-special-case">Greedy decoding as a special case</h2>
+
+<p><strong>Greedy decoding</strong> always picks the most likely token instead of sampling. For the target model, that means p is 1 for its top token and 0 for every other token. The same rule then becomes:</p>
+
+<ul>
+  <li><strong>The draft token is the target’s top token:</strong> p = 1, so p / q = 1/q, which is at least 1. It is always accepted.</li>
+  <li><strong>The draft token is any other token:</strong> p = 0, so p / q = 0. It is always rejected, and the residual is nonzero only at the target’s top token, so the replacement is the target’s top token.</li>
+</ul>
+
+<p>The accept test no longer needs u, and the output no longer depends on q, though the acceptance rate still does. The output is identical, token for token, to running the target model alone with greedy decoding.</p>
+
+<p>Greedy decoding makes acceptance all-or-nothing at each position, which can help or hurt:</p>
+
+<ul>
+  <li><strong>Top picks match.</strong> With p(France) = 0.6 and q(France) = 0.8, sampling accepts France 75% of the time. If France is both models’ top token, greedy decoding accepts it every time.</li>
+  <li><strong>Top picks differ.</strong> If the target gives France 0.45 and Germany 0.50, sampling accepts France with probability 0.45 / 0.8 ≈ 56%. Greedy decoding rejects France every time, because Germany is the target’s top token.</li>
+</ul>
+
+<p>Which effect dominates depends on how often the draft model’s top token matches the target’s. That is a property of the two models and the text, not of greedy decoding itself.</p>
+
+<p>With a greedy target, a greedy draft model is accepted exactly when its top token matches the target’s. A draft model that samples is accepted with probability q(target’s top token). Neither is always higher: if the draft model gives 0.6 to its own top token and 0.4 to the target’s top token, greedy drafting is accepted 0% of the time and sampled drafting 40%.</p>
+
+<h2 id="top-k-a-middle-ground">Top-k: a middle ground</h2>
+
+<p><strong>Top-k sampling</strong> keeps only the k most likely tokens, sets every other token to 0, and divides the k survivors by their sum so they add up to 1. Call the result p_k. The acceptance rule works on p_k exactly as it does on p:</p>
+
+<blockquote>
+  <p>accept with probability min(1, p_k(x) / q(x)), and on rejection sample from max(0, p_k − q), normalized</p>
+</blockquote>
+
+<p>The exactness proof above holds with p_k in place of p, so the output matches top-k sampling from the target exactly. q must be the distribution the draft model actually sampled from, whether or not it used top-k itself.</p>
+
+<p>k = 1 is greedy decoding and k = vocabulary size is full sampling. For values in between, a draft token outside the top k is always rejected, and a token inside is accepted with probability min(1, p_k(x) / q(x)). Provided the dropped tokens had nonzero probability, dividing by the sum of the survivors raises each survivor’s probability and so its acceptance ratio.</p>
+
+<p>Take the near tie from the greedy section: the target gives France 0.45, Germany 0.50 and Spain 0.05, and the draft proposes France with q = 0.8.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Target decoding</th>
+      <th>Target probability of France</th>
+      <th>France accepted</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Greedy (k = 1)</td>
+      <td>0</td>
+      <td>0%</td>
+    </tr>
+    <tr>
+      <td>Top-2</td>
+      <td>0.45 / (0.45 + 0.50) ≈ 0.47</td>
+      <td>0.47 / 0.8 ≈ 59%</td>
+    </tr>
+    <tr>
+      <td>Full sampling</td>
+      <td>0.45</td>
+      <td>0.45 / 0.8 ≈ 56%</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><img src="/images/specdec-rejection/3-topk.svg" style="width:100%;height:auto" alt="Three target distributions over France, Germany and Spain for the same near tie. Greedy puts all probability on Germany, so France is accepted 0% of the time. Top-2 keeps France and Germany and renormalizes them to 0.47 and 0.53, so France is accepted about 59% of the time. Full sampling keeps 0.45, 0.50 and 0.05, so France is accepted about 56% of the time. The draft probability of France is 0.8 in all three." /></p>
+
+<p>Some methods accept a draft token whenever the target’s probability for it is above a threshold, such as the typical acceptance scheme in <a href="https://arxiv.org/abs/2401.10774">Medusa</a>. Those methods change the output distribution in exchange for higher acceptance. The p / q rule, including its greedy and top-k forms, keeps the output exactly equal to what the target model would generate with the same decoding settings.</p>
+
+</div>
+
+<p><a href="/">&laquo; Back to Home</a></p>
+
+<hr>
+<h2>Comments</h2>
+<script src="https://utteranc.es/client.js"
+        repo="joelagnel/joelfernandes.org"
+        issue-term="pathname"
+        theme="github-light"
+        crossorigin="anonymous"
+        async>
+</script>
+
+
+<div class="footer">
+<div class="contact">
+<p>© Joel Fernandes · <a href="https://twitter.com/joel_linux">Twitter</a> · <a href="https://www.linkedin.com/in/joelagnel">LinkedIn</a> · <a href="https://github.com/joelagnel">GitHub</a> · <a href="/about-site.html">About site</a></p>
+</div>
+</div>
+
+</div>
+
+</div>
+
+<button id="dark-mode-btn" onclick="toggleDark()" title="Toggle dark mode">🌙 Dark</button>
+
+<script>
+(function() {
+  var theme = localStorage.getItem('jf-theme') || 'light';
+  if (theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.addEventListener('DOMContentLoaded', function() {
+      var btn = document.getElementById('dark-mode-btn');
+      if (btn) btn.textContent = '☀️ Light';
+    });
+  }
+})();
+
+function toggleDark() {
+  var html = document.documentElement;
+  var btn = document.getElementById('dark-mode-btn');
+  if (html.getAttribute('data-theme') === 'dark') {
+    html.setAttribute('data-theme', '');
+    localStorage.setItem('jf-theme', 'light');
+    btn.textContent = '🌙 Dark';
+  } else {
+    html.setAttribute('data-theme', 'dark');
+    localStorage.setItem('jf-theme', 'dark');
+    btn.textContent = '☀️ Light';
+  }
+}
+</script>
+</body>
+</html>

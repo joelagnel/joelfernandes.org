@@ -41,6 +41,13 @@
 
 
 
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/speculative-decode-probabilities-and-rejection-sampling.html">Speculative Decode: How Probabilities Are Adjusted and Rejection Sampling</a></li>
+
+
+
+
+
+
 <li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/how-speculative-decoding-verifies-multiple-tokens.html">How Speculative Decoding Verifies Multiple Tokens in One Forward Pass</a></li>
 
 
@@ -102,9 +109,6 @@
 
 
 
-
-
-<li class="recent">2026-09-08 &raquo;<br><a href="/blog/2026-09-08/weight-decay-gravity.html">Weight decay: gravity for a model with too many answers</a></li>
 
 
 
@@ -365,6 +369,8 @@
 
 
 
+
+
 <li class="recent">2026-03-20 &raquo;<br><a href="/blog/2026-03-20/waymo-san-francisco.html">My First Waymo Ride in San Francisco</a></li>
 
 
@@ -460,6 +466,10 @@
 
 <h1 class="title">Rust Macros That Are Unsafe Are Not Lint Friendly</h1>
 <p class="meta">19 Mar 2026</p>
+
+
+<p class="post-tags"><a class="tag" href="/categories.html#rust">Rust</a></p>
+
 
 <div class="post">
 <p>When a Rust macro needs to perform unsafe operations internally, you have a design choice: does the macro itself contain the <code class="language-plaintext highlighter-rouge">unsafe</code> block, or does the caller write it? It sounds like a small API decision, but it has surprising consequences for Clippy’s lint system. I ran into this while upstreaming <a href="https://lore.kernel.org/all/20260317201710.712702-2-joelagnelf@nvidia.com/"><code class="language-plaintext highlighter-rouge">CList</code></a>, a Rust abstraction for iterating C linked lists in the Linux kernel, and the resulting LKML discussion surfaced several interesting perspectives.</p>

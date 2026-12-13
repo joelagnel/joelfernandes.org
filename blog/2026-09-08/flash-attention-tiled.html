@@ -41,6 +41,13 @@
 
 
 
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/speculative-decode-probabilities-and-rejection-sampling.html">Speculative Decode: How Probabilities Are Adjusted and Rejection Sampling</a></li>
+
+
+
+
+
+
 <li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/how-speculative-decoding-verifies-multiple-tokens.html">How Speculative Decoding Verifies Multiple Tokens in One Forward Pass</a></li>
 
 
@@ -102,9 +109,6 @@
 
 
 
-
-
-<li class="recent">2026-09-08 &raquo;<br><a href="/blog/2026-09-08/weight-decay-gravity.html">Weight decay: gravity for a model with too many answers</a></li>
 
 
 
@@ -365,6 +369,8 @@
 
 
 
+
+
 <li class="recent">2026-03-20 &raquo;<br><a href="/blog/2026-03-20/waymo-san-francisco.html">My First Waymo Ride in San Francisco</a></li>
 
 
@@ -460,6 +466,10 @@
 
 <h1 class="title">Flash Attention, tiled: exact attention without the T x T HBM matrix</h1>
 <p class="meta">08 Sep 2026</p>
+
+
+<p class="post-tags"><a class="tag" href="/categories.html#machine-learning">Machine learning</a><a class="tag" href="/categories.html#transformers">Transformers</a><a class="tag" href="/categories.html#gpu">Gpu</a><a class="tag" href="/categories.html#artificial-intelligence">Artificial intelligence</a><a class="tag" href="/categories.html#llm">LLM</a></p>
+
 
 <div class="post">
 <p>Ordinary causal attention has a storage problem before it has a math problem. For a sequence of length <code class="language-plaintext highlighter-rouge">T</code>, it forms a <code class="language-plaintext highlighter-rouge">T x T</code> score matrix, transforms it into another <code class="language-plaintext highlighter-rouge">T x T</code> probability matrix, and then multiplies that by <code class="language-plaintext highlighter-rouge">V</code>. Those large intermediates live in GPU high-bandwidth memory, or HBM, which is large but costly to read and write repeatedly.</p>
