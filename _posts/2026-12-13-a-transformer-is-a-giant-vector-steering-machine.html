@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "[DRAFT] A Transformer is a giant vector steering machine"
+title: "A Transformer is a giant vector steering machine"
 date: 2026-12-13 05:00:00 -0500
 categories: [machine-learning]
 tags: [transformers, residual-stream, attention, geometry]
@@ -478,7 +478,7 @@ published: true
 <p>Differentiate with respect to h and the result is short:</p>
 <math display="block" aria-label="gradient of L with respect to h equals the sum over i of p sub i w sub i minus w sub t"><mrow><msub><mo>∇</mo><mi class="v">h</mi></msub><mi>L</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>p</mi><mi>i</mi></msub><msub><mi class="v">w</mi><mi>i</mi></msub><mo>−</mo><msub><mi class="v">w</mi><mi>t</mi></msub></mrow></math>
 <math display="block" aria-label="minus the gradient equals w sub t minus the sum over i of p sub i w sub i"><mrow><mo>−</mo><msub><mo>∇</mo><mi class="v">h</mi></msub><mi>L</mi><mo>=</mo><msub><mi class="v">w</mi><mi>t</mi></msub><mo>−</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>p</mi><mi>i</mi></msub><msub><mi class="v">w</mi><mi>i</mi></msub></mrow></math>
-<p>Read the second line as a recipe. Pull h toward the output vector of the correct word. Push it away from the probability-weighted average of all output vectors. A wrong word the model believes in has a large p<sub>i</sub>, so it dominates that average and is pushed against hardest; once the model is right, the correction fades. Attraction to the answer, repulsion from the crowd: no calculus needed. Backpropagation hands this wish backwards, teaching the attention and MLP blocks to write contributions that make it come true. The steering is never specified; it is what minimising the loss rewards.</p>
+<p>Here is one way to read the second line, as a recipe with two parts. First, move h toward the output vector of the correct word. Second, move it away from the probability-weighted average of all the output vectors. If the model is confident in a wrong word, that word has a large p<sub>i</sub>, so it weighs heavily in the average and gets pushed against the hardest. Once the model is right, the correction fades. You don’t need any calculus to follow this: the update pulls h toward the answer and away from what the model currently expects. Backpropagation then passes that wish back through the network, which teaches the attention and MLP blocks to write contributions that make it come true. Nobody specifies the steering anywhere; it is simply what minimising the loss rewards.</p>
 </div>
 
 <div class="prose">
