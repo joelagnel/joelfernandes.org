@@ -52,4 +52,21 @@ animates a piece of hardware or an algorithm step by step.
     single web page, no install &middot; adding-vectors tab &middot; scales from &minus;3 to 3 &middot; ordinary or residual MLP &middot; attention-heads tab
   </p>
 </div>
+
+<div style="margin: 1.5em 0; padding: 1.2em 1.4em; border-left: 4px solid #4a7fb5; background: #f6f9fc; border-radius: 0 6px 6px 0;">
+  <h3 style="margin-top: 0;"><a href="/blog/2026-12-13/information-is-surprise-loss-is-surprise.html#simulator">How surprised is your neural network? Cross-entropy loss</a></h3>
+  <p style="margin: 0.5em 0;">
+    <a href="/blog/2026-12-13/information-is-surprise-loss-is-surprise.html#simulator"><img src="/images/simulators/information-surprise.png" alt="The cross-entropy simulator: probability sliders for Cat, Dog and Bird, predicted and target bar charts, a shocked cartoon network, the substituted loss equation, and the negative log curve with the current loss marked" style="max-width: 100%; width: 560px; border: 1px solid #d1d5db; border-radius: 6px;"></a>
+  </p>
+  <p style="margin: 0.5em 0 0 0; color: #444;">
+    A three-class classifier (Cat, Dog, Bird) whose loss is the cross-entropy against a one-hot target. Set the predicted probabilities with
+    sliders that always add up to 100%, pick the correct class, and watch the substituted equation drop the wrong classes and reduce to
+    &minus;log<sub>2</sub> of the correct class's probability. The loss is shown in bits and nats, as a moving dot on the &minus;log curve, and on a
+    cartoon network that looks more surprised as the loss grows. Embedded in the post
+    <a href="/blog/2026-12-13/information-is-surprise-loss-is-surprise.html">Information is surprise. Loss is how surprised, so information is loss.</a>
+  </p>
+  <p style="margin: 0.6em 0 0 0; color: #666; font-size: 0.93em;">
+    runs inside the blog post &middot; sliders that sum to 100% &middot; selectable correct class &middot; loss in bits and nats &middot; draggable &minus;log curve &middot; presets for confidently correct, uncertain and confidently wrong
+  </p>
+</div>
 </div>
