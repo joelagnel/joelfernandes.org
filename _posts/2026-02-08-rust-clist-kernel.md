@@ -2,6 +2,7 @@
 layout: post
 title: "CList: Iterating C Linked Lists from Rust in the Kernel"
 date: 2026-02-08
+categories: [linux-kernel, rust]
 ---
 
 The Linux kernel's doubly-circular linked list (`struct list_head`) is quite common. When writing Rust code that interfaces with C subsystems, we need a way to iterate over these lists safely. This post explains CList, a Rust abstraction for C linked lists I am [proposing](https://lore.kernel.org/all/20260120204303.3229303-1-joelagnelf@nvidia.com/) that uses const generics to create a new dynamic type (a feature similar to C++ [non-type template parameters](https://en.cppreference.com/w/cpp/language/template_parameters#Non-type_template_parameter)).

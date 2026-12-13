@@ -278,6 +278,25 @@ a:visited { color: #a0a; }
   color: #aaa;
 }
 
+.post-tags {
+  margin: -0.5em 0 1.5em;
+}
+
+.post-tags a.tag {
+  display: inline-block;
+  margin: 0 0.4em 0.4em 0;
+  padding: 0.1em 0.6em;
+  font-size: 80%;
+  border: 1px solid #c9d6df;
+  border-radius: 1em;
+  color: #397674;
+  text-decoration: none;
+}
+
+.post-tags a.tag:hover {
+  background: #e6f0ef;
+}
+
 .footer {
   font-size: 80%;
   color: #666;
@@ -538,6 +557,8 @@ div.highlight, pre.highlight {
 [data-theme="dark"] .footer .contact a { color: #7ec8e3; }
 
 [data-theme="dark"] .meta { color: #666; }
+[data-theme="dark"] .post-tags a.tag { color: #7ec8e3; border-color: #2a3a4a; }
+[data-theme="dark"] .post-tags a.tag:hover { background: #1e2235; }
 
 /* Dark mode: override mobile media query backgrounds for code/pre */
 @media only screen and (max-device-width: 960px) {

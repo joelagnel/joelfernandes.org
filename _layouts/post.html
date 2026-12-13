@@ -3,6 +3,10 @@ layout: default
 ---
 <h1 class="title">{{ page.title }}</h1>
 <p class="meta">{{ page.date | date: "%d %b %Y" }}</p>
+{% assign shown = page.categories | where_exp: "c", "c != 'personal'" %}
+{% if shown.size > 0 %}
+<p class="post-tags">{% for c in shown %}{% assign cname = c %}<a class="tag" href="/categories.html#{{ c | slugify }}">{% include category-name.html name=cname %}</a>{% endfor %}</p>
+{% endif %}
 
 <div class="post">
 {{ content }}

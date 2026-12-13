@@ -2,6 +2,7 @@
 layout: post
 title: "Kernel Dependency Mess: BPF and SRCU"
 date: 2026-03-19
+categories: [linux-kernel]
 ---
 
 # Kernel Dependency Mess: BPF and SRCU

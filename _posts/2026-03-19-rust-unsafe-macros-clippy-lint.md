@@ -2,6 +2,7 @@
 layout: post
 title: "Rust Macros That Are Unsafe Are Not Lint Friendly"
 date: 2026-03-19
+categories: [rust]
 ---
 
 When a Rust macro needs to perform unsafe operations internally, you have a design choice: does the macro itself contain the `unsafe` block, or does the caller write it? It sounds like a small API decision, but it has surprising consequences for Clippy's lint system. I ran into this while upstreaming [`CList`](https://lore.kernel.org/all/20260317201710.712702-2-joelagnelf@nvidia.com/), a Rust abstraction for iterating C linked lists in the Linux kernel, and the resulting LKML discussion surfaced several interesting perspectives.
