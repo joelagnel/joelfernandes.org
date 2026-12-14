@@ -1,0 +1,367 @@
+---
+layout: post
+title: "Weight Tying in LLMs: Why Embedding and Unembedding Can Share the Same Matrix"
+date: 2026-12-14 12:00:00 -0500
+categories: [machine-learning, neural-networks, transformers, artificial-intelligence, llm, embeddings]
+tags: [artificial-intelligence, machine-learning, neural-networks, large-language-models, transformers, embeddings, weight-tying]
+author: Joel Fernandes
+description: "How can the matrix that turns a token into a vector at the start of a transformer also predict the next token at the end? A short geometric look at weight tying: one vocabulary of vectors, read at the input and scored at the output."
+published: true
+---
+
+<style>
+.steer-post{--bg: #fbfbfd; --ink: #1f2937; --ink2: #4b5563; --line: #d7dce3; --panel: #f3f5f9; --grid: #e3e7ee;
+  --blue: #2563eb; --green: #15803d; --gray: #6b7280; --purple: #9333ea; --red: #dc2626; --amber: #fff3c4;
+  --sans: "Helvetica Neue", Helvetica, Arial, "Segoe UI", system-ui, sans-serif;
+  --serif: Charter, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;}
+.steer-post *{box-sizing: border-box;}
+.steer-post{-webkit-text-size-adjust: 100%;}
+.steer-post{margin: 0; background: var(--bg); color: var(--ink); font-family: var(--serif); font-size: 19px; line-height: 1.62; overflow-x: hidden;}
+.steer-post a{color: var(--blue);}
+.steer-post .prose,.steer-post .wide{margin: 0 auto; padding: 0 16px;}
+.steer-post .prose{max-width: 42rem;}
+.steer-post .wide{max-width: 62rem;}
+.steer-post header.prose{padding-top: 34px;}
+.steer-post h1{font-family: var(--sans); font-size: clamp(28px, 5.2vw, 44px); line-height: 1.12; margin: 0 0 8px; letter-spacing: -0.01em;}
+.steer-post .by{font-family: var(--sans); color: var(--ink2); font-size: 16px; margin: 0 0 4px;}
+.steer-post h2{font-family: var(--sans); font-size: clamp(22px, 3.4vw, 28px); line-height: 1.2; margin: 2.1em 0 .5em; letter-spacing: -0.005em;}
+.steer-post p{margin: .8em 0;}
+.steer-post .cover{margin: 10px auto 6px; max-width: 520px; padding: 0 16px;}
+.steer-post .cover svg{display: block; width: 100%; height: auto;}
+.steer-post figure{margin: 26px 0;}
+.steer-post figure svg{display: block; width: 100%; height: auto;}
+.steer-post figcaption,.steer-post .cap{font-family: var(--sans); font-size: 15px; line-height: 1.45; color: var(--ink2); margin: 8px 0 0;}
+.steer-post .cap{margin: 6px 0;}
+.steer-post .fig-row{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; align-items: end;}
+.steer-post .fig-pair{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 22px; align-items: start;}
+.steer-post .card{border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 12px;}
+.steer-post svg text{font-family: var(--sans);}
+.steer-post .lbl{font: 600 19px var(--sans); fill: var(--ink);}
+.steer-post .big{font-size: 22px;}
+.steer-post .num{font-family: var(--mono); font-weight: 600;}
+.steer-post .cl{font: 500 13px var(--sans); fill: var(--ink2);}
+.steer-post .t-blue{fill: var(--blue);}
+.steer-post .t-green{fill: var(--green);}
+.steer-post .t-gray{fill: var(--gray);}
+.steer-post .t-purple{fill: var(--purple);}
+.steer-post .t-red{fill: var(--red);}
+.steer-post .a{stroke: var(--c); stroke-linecap: round; fill: none;}
+.steer-post .h{fill: var(--c);}
+.steer-post .grid{stroke: var(--grid); stroke-width: 1;}
+.steer-post .axis{stroke: var(--ink2); stroke-width: 1.4; opacity: .55;}
+.steer-post .faint{stroke: var(--grid); fill: none; stroke-width: 1.3;}
+.steer-post .dash{stroke: var(--ink2); stroke-dasharray: 6 6; stroke-width: 1.7; fill: none;}
+.steer-post .arc{stroke: var(--ink2); stroke-width: 2; fill: none; stroke-dasharray: 4 4;}
+.steer-post .box{fill: var(--panel); stroke: var(--line); stroke-width: 2;}
+.steer-post .node{fill: var(--bg); stroke: var(--blue); stroke-width: 2.4;}
+.steer-post .plus{stroke: var(--blue); stroke-width: 2.4; fill: none;}
+.steer-post .hubdisc{fill: color-mix(in srgb, var(--blue) 9%, transparent);}
+.steer-post .handle{fill: var(--purple); stroke: var(--bg); stroke-width: 3;}
+.steer-post math{font-size: 1.12em;}
+.steer-post math[display="block"]{margin: 1.1em 0;}
+.steer-post math .v,.steer-post mi.v{font-weight: 700;}
+.steer-post .eqrow{display: flex; flex-wrap: wrap; gap: 6px 26px; justify-content: center; margin: 1.1em 0 .4em;}
+.steer-post .eqrow math{margin: 0; math-style: normal; font-size: 1.2em;}
+.steer-post .ctrls{display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0;}
+.steer-post .btn,.steer-post .tab{font: 600 17px var(--sans); min-height: 44px; min-width: 88px; padding: 8px 18px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; cursor: pointer; touch-action: manipulation;}
+.steer-post .btn:hover,.steer-post .tab:hover{border-color: var(--blue);}
+.steer-post .btn:focus-visible,.steer-post .tab:focus-visible,.steer-post input:focus-visible{outline: 3px solid var(--blue); outline-offset: 2px;}
+.steer-post .tab{min-width: 0; flex: 1 1 14em; text-align: center;}
+.steer-post .tab[aria-selected="true"]{border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, var(--bg));}
+.steer-post .tabs{display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;}
+.steer-post .sl{display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 10px 0; font: 600 16px var(--sans);}
+.steer-post .sl .t{flex: 1 1 100%; display: flex; justify-content: space-between; gap: 10px;}
+.steer-post .sl input[type=range]{flex: 1 1 180px; min-height: 44px; margin: 0; accent-color: var(--purple);}
+.steer-post .chk{display: flex; align-items: center; gap: 10px; font: 600 16px var(--sans); min-height: 44px; margin: 6px 0;}
+.steer-post .chk input{width: 24px; height: 24px; accent-color: var(--blue);}
+.steer-post output{font-family: var(--mono);}
+.steer-post .readout{font: 500 16px/1.45 var(--sans); margin: 8px 0;}
+.steer-post .legend{display: flex; flex-wrap: wrap; gap: 4px 16px; font: 600 14px var(--sans); margin: 8px 0 0; color: var(--ink2);}
+.steer-post .chip{display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; background: var(--c);}
+.steer-post .sim{border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 14px; margin: 22px 0;}
+.steer-post .ctrlbar{display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 24px; align-items: center; margin-bottom: 12px;}
+.steer-post .ctrlbar .chk{grid-column: 1 / -1;}
+.steer-post .sim-grid{display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 18px; align-items: start;}
+.steer-post svg.plane{background: var(--bg); border-radius: 10px; border: 1px solid var(--line);}
+.steer-post .mini{display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;}
+.steer-post .mini figure{margin: 0;}
+.steer-post .mini svg{background: var(--bg); border-radius: 8px; border: 1px solid var(--line);}
+.steer-post table.scores{width: 100%; border-collapse: collapse; font: 500 15px var(--sans); table-layout: fixed; margin: 8px 0;}
+.steer-post table.scores th,.steer-post table.scores td{border-bottom: 1px solid var(--line); padding: 5px 4px; text-align: left;}
+.steer-post table.scores th[scope=row]{font-weight: 700;}
+.steer-post table.scores .num{text-align: right; font-family: var(--mono);}
+.steer-post table.scores td.pbar{width: 32%;}
+.steer-post table.scores tr.top{background: var(--amber);}
+.steer-post table.scores tr.tgt th{color: var(--green);}
+.steer-post td.pbar{position: relative;}
+.steer-post td.pbar span{position: absolute; left: 0; top: 4px; bottom: 4px; background: color-mix(in srgb, var(--green) 30%, transparent); border-radius: 3px;}
+.steer-post td.pbar b{position: relative; padding-left: 4px; font-family: var(--mono); font-weight: 600;}
+.steer-post .pull{font: 600 clamp(20px, 3vw, 24px)/1.35 var(--sans); border-left: 4px solid var(--purple); padding: 4px 0 4px 16px; margin: 1.4em 0;}
+.steer-post .foot{font: 14px/1.5 var(--sans); color: var(--ink2); margin-top: 3em; padding-bottom: 48px; border-top: 1px solid var(--line); padding-top: 14px;}
+.steer-post .bdg circle{fill: var(--blue); stroke: var(--bg); stroke-width: 2;}
+.steer-post .bdg text{fill: var(--bg); font: 700 13px var(--sans);}
+.steer-post .narrow{max-width: 36rem; margin-left: auto; margin-right: auto;}
+.steer-post [hidden]{display: none !important;}
+@media (max-width: 860px){.steer-post .sim-grid{grid-template-columns: minmax(0, 1fr);}
+.steer-post{font-size: 18px;}}
+@media (max-width: 640px){.steer-post .ctrlbar{grid-template-columns: minmax(0, 1fr);}}
+@media (max-width: 520px){.steer-post .lbl{font-size: 24px;}
+.steer-post .big{font-size: 27px;}
+.steer-post .cl{font-size: 16px;}}
+@media (max-width: 480px){.steer-post table.scores{font-size: 13px;}
+.steer-post table.scores th,.steer-post table.scores td{padding: 5px 2px;}
+.steer-post .sim{padding: 10px; border-radius: 12px;}
+.steer-post .mini{grid-template-columns: minmax(0, 1fr);}}
+@media (prefers-reduced-motion: reduce){.steer-post *{scroll-behavior: auto !important;}}
+.steer-post table.scores thead th:not(:first-child){text-align: right;}
+.steer-post .wtfig .cl{font: 600 22px var(--sans);}
+@media (max-width: 520px){.steer-post .wtfig .cl{font-size: 26px;}}
+.steer-post .ebox{fill: color-mix(in srgb, var(--green) 11%, var(--bg)); stroke: var(--green); stroke-width: 4.5;}
+.steer-post .tie{fill: none; stroke: var(--green); stroke-width: 5; stroke-dasharray: 12 8; stroke-linecap: round; stroke-linejoin: round;}
+.steer-post .tiebadge{fill: var(--bg); stroke: var(--green); stroke-width: 3;}
+[data-theme="dark"] .steer-post{--bg: #1a1d27; --ink: #d0d0dc; --ink2: #a3a8ba; --line: #343a4d; --panel: #222636; --grid: #2a3042; --blue: #6aa6ff; --green: #4ade80; --gray: #9aa5b5; --purple: #c28bff; --red: #ff7b7b; --amber: #3a3413;}
+.steer-post{background: transparent; font-size: 17px; line-height: 1.6; margin: 0; overflow-x: visible;}
+.steer-post .prose, .steer-post .wide {max-width: none; padding: 0;}
+.steer-post .cover {padding: 0;}
+.steer-post a, .steer-post a:visited {color: var(--blue);}
+.steer-post a:hover {text-decoration: underline;}
+.steer-post h2 {font-weight: 700; padding: 0; line-height: 1.2;}
+.steer-post p {margin: .8em 0; line-height: 1.6;}
+.steer-post .sim-grid {grid-template-columns: minmax(0, 1fr);}
+.steer-post table.scores {margin: 8px 0;}
+.steer-post table.scores th, .steer-post table.scores td {line-height: 1.3;}
+</style>
+
+{% raw %}
+<div class="steer-post">
+<main>
+<div class="prose">
+<p>One thing puzzled me for a long time. At the start of a transformer, the embedding matrix turns a token into a vector. At the end, that same matrix can predict the next token. How can one matrix do both jobs?</p>
+
+<h2>A shared vocabulary of vectors</h2>
+<p>The embedding matrix E is a dictionary: one learned row of d numbers for each of the V tokens. At the input, embedding is a lookup. At the output, unembedding takes the dot product of the final hidden vector with every row. With weight tying, both steps use the same E.</p>
+<div class="eqrow">
+<math aria-label="x equals E of token id"><mrow><mi class="v">x</mi><mo>=</mo><mi mathvariant="normal">E</mi><mo>[</mo><mtext>token_id</mtext><mo>]</mo></mrow></math>
+<math aria-label="logits equals E times h final"><mrow><mtext>logits</mtext><mo>=</mo><mi mathvariant="normal">E</mi><mo>×</mo><msub><mi class="v">h</mi><mtext>final</mtext></msub></mrow></math>
+</div>
+</div>
+
+<div class="wide">
+<figure id="fig-arch" class="narrow">
+<svg class="wtfig" viewBox="0 0 640 838" role="img" aria-label="Weight tying: the same embedding matrix E is used to look up the input vector at the start of the transformer and to score every token at the end" xmlns="http://www.w3.org/2000/svg">
+<rect x="125" y="14" width="250" height="48" rx="24" class="box"/><text x="250" y="45" text-anchor="middle" class="lbl">Token ID</text>
+<g style="--c:var(--ink2)" ><line x1="250" y1="62" x2="250" y2="89" class="a" stroke-width="3.4"/><polygon class="h" points="250,102 244,89 256,89"/></g><text x="268" y="89" class="lbl num">pick a row</text>
+<rect x="100" y="102" width="300" height="134" rx="16" class="ebox"/><text x="250" y="136" text-anchor="middle" class="lbl big t-green">Embedding matrix E</text><rect x="131" y="151" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.57"/>
+<rect x="151" y="151" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.89"/>
+<rect x="171" y="151" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.74"/>
+<rect x="191" y="151" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.35"/>
+<rect x="211" y="151" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.29"/>
+<rect x="231" y="151" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.64"/>
+<rect x="251" y="151" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.9"/>
+<rect x="271" y="151" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.68"/>
+<rect x="291" y="151" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.31"/>
+<rect x="311" y="151" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.33"/>
+<rect x="331" y="151" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.71"/>
+<rect x="351" y="151" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.9"/>
+<rect x="131" y="165" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.86"/>
+<rect x="151" y="165" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.49"/>
+<rect x="171" y="165" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.25"/>
+<rect x="191" y="165" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.48"/>
+<rect x="211" y="165" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.85"/>
+<rect x="231" y="165" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.81"/>
+<rect x="251" y="165" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.43"/>
+<rect x="271" y="165" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.26"/>
+<rect x="291" y="165" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.55"/>
+<rect x="311" y="165" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.88"/>
+<rect x="331" y="165" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.76"/>
+<rect x="351" y="165" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.37"/>
+<rect x="131" y="179" width="18" height="12" rx="2" fill="var(--green)" opacity="0.29"/>
+<rect x="151" y="179" width="18" height="12" rx="2" fill="var(--green)" opacity="0.35"/>
+<rect x="171" y="179" width="18" height="12" rx="2" fill="var(--green)" opacity="0.74"/>
+<rect x="191" y="179" width="18" height="12" rx="2" fill="var(--green)" opacity="0.89"/>
+<rect x="211" y="179" width="18" height="12" rx="2" fill="var(--green)" opacity="0.58"/>
+<rect x="231" y="179" width="18" height="12" rx="2" fill="var(--green)" opacity="0.26"/>
+<rect x="251" y="179" width="18" height="12" rx="2" fill="var(--green)" opacity="0.4"/>
+<rect x="271" y="179" width="18" height="12" rx="2" fill="var(--green)" opacity="0.79"/>
+<rect x="291" y="179" width="18" height="12" rx="2" fill="var(--green)" opacity="0.87"/>
+<rect x="311" y="179" width="18" height="12" rx="2" fill="var(--green)" opacity="0.51"/>
+<rect x="331" y="179" width="18" height="12" rx="2" fill="var(--green)" opacity="0.25"/>
+<rect x="351" y="179" width="18" height="12" rx="2" fill="var(--green)" opacity="0.46"/>
+<rect x="131" y="193" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.58"/>
+<rect x="151" y="193" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.89"/>
+<rect x="171" y="193" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.74"/>
+<rect x="191" y="193" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.35"/>
+<rect x="211" y="193" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.29"/>
+<rect x="231" y="193" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.65"/>
+<rect x="251" y="193" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.9"/>
+<rect x="271" y="193" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.67"/>
+<rect x="291" y="193" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.3"/>
+<rect x="311" y="193" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.33"/>
+<rect x="331" y="193" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.72"/>
+<rect x="351" y="193" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.89"/>
+<rect x="131" y="207" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.85"/>
+<rect x="151" y="207" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.49"/>
+<rect x="171" y="207" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.25"/>
+<rect x="191" y="207" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.49"/>
+<rect x="211" y="207" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.85"/>
+<rect x="231" y="207" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.81"/>
+<rect x="251" y="207" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.42"/>
+<rect x="271" y="207" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.26"/>
+<rect x="291" y="207" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.56"/>
+<rect x="311" y="207" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.88"/>
+<rect x="331" y="207" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.76"/>
+<rect x="351" y="207" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.36"/>
+<g style="--c:var(--ink2)" ><line x1="250" y1="236" x2="250" y2="267" class="a" stroke-width="3.4"/><polygon class="h" points="250,280 244,267 256,267"/></g><text x="268" y="265" class="lbl num">x = E[id]</text>
+<rect x="100" y="280" width="300" height="96" rx="14" class="box"/>
+<text x="250" y="320" text-anchor="middle" class="lbl">Transformer layers</text>
+<text x="250" y="352" text-anchor="middle" class="lbl t-purple">attention + MLPs</text>
+<g style="--c:var(--ink2)" ><line x1="250" y1="376" x2="250" y2="403" class="a" stroke-width="3.4"/><polygon class="h" points="250,416 244,403 256,403"/></g>
+<rect x="80" y="416" width="340" height="48" rx="24" class="box"/><text x="250" y="447" text-anchor="middle" class="lbl">Final hidden vector h</text>
+<g style="--c:var(--ink2)" ><line x1="250" y1="464" x2="250" y2="495" class="a" stroke-width="3.4"/><polygon class="h" points="250,508 244,495 256,495"/></g><text x="268" y="493" class="lbl num">dot with every row</text>
+<rect x="100" y="508" width="300" height="134" rx="16" class="ebox"/><text x="250" y="542" text-anchor="middle" class="lbl big t-green">Unembedding with E</text><rect x="131" y="557" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.57"/>
+<rect x="151" y="557" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.89"/>
+<rect x="171" y="557" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.74"/>
+<rect x="191" y="557" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.35"/>
+<rect x="211" y="557" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.29"/>
+<rect x="231" y="557" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.64"/>
+<rect x="251" y="557" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.9"/>
+<rect x="271" y="557" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.68"/>
+<rect x="291" y="557" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.31"/>
+<rect x="311" y="557" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.33"/>
+<rect x="331" y="557" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.71"/>
+<rect x="351" y="557" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.9"/>
+<rect x="131" y="571" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.86"/>
+<rect x="151" y="571" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.49"/>
+<rect x="171" y="571" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.25"/>
+<rect x="191" y="571" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.48"/>
+<rect x="211" y="571" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.85"/>
+<rect x="231" y="571" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.81"/>
+<rect x="251" y="571" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.43"/>
+<rect x="271" y="571" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.26"/>
+<rect x="291" y="571" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.55"/>
+<rect x="311" y="571" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.88"/>
+<rect x="331" y="571" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.76"/>
+<rect x="351" y="571" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.37"/>
+<rect x="131" y="585" width="18" height="12" rx="2" fill="var(--green)" opacity="0.29"/>
+<rect x="151" y="585" width="18" height="12" rx="2" fill="var(--green)" opacity="0.35"/>
+<rect x="171" y="585" width="18" height="12" rx="2" fill="var(--green)" opacity="0.74"/>
+<rect x="191" y="585" width="18" height="12" rx="2" fill="var(--green)" opacity="0.89"/>
+<rect x="211" y="585" width="18" height="12" rx="2" fill="var(--green)" opacity="0.58"/>
+<rect x="231" y="585" width="18" height="12" rx="2" fill="var(--green)" opacity="0.26"/>
+<rect x="251" y="585" width="18" height="12" rx="2" fill="var(--green)" opacity="0.4"/>
+<rect x="271" y="585" width="18" height="12" rx="2" fill="var(--green)" opacity="0.79"/>
+<rect x="291" y="585" width="18" height="12" rx="2" fill="var(--green)" opacity="0.87"/>
+<rect x="311" y="585" width="18" height="12" rx="2" fill="var(--green)" opacity="0.51"/>
+<rect x="331" y="585" width="18" height="12" rx="2" fill="var(--green)" opacity="0.25"/>
+<rect x="351" y="585" width="18" height="12" rx="2" fill="var(--green)" opacity="0.46"/>
+<rect x="131" y="599" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.58"/>
+<rect x="151" y="599" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.89"/>
+<rect x="171" y="599" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.74"/>
+<rect x="191" y="599" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.35"/>
+<rect x="211" y="599" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.29"/>
+<rect x="231" y="599" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.65"/>
+<rect x="251" y="599" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.9"/>
+<rect x="271" y="599" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.67"/>
+<rect x="291" y="599" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.3"/>
+<rect x="311" y="599" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.33"/>
+<rect x="331" y="599" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.72"/>
+<rect x="351" y="599" width="18" height="12" rx="2" fill="var(--blue)" opacity="0.89"/>
+<rect x="131" y="613" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.85"/>
+<rect x="151" y="613" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.49"/>
+<rect x="171" y="613" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.25"/>
+<rect x="191" y="613" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.49"/>
+<rect x="211" y="613" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.85"/>
+<rect x="231" y="613" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.81"/>
+<rect x="251" y="613" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.42"/>
+<rect x="271" y="613" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.26"/>
+<rect x="291" y="613" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.56"/>
+<rect x="311" y="613" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.88"/>
+<rect x="331" y="613" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.76"/>
+<rect x="351" y="613" width="18" height="12" rx="2" fill="var(--purple)" opacity="0.36"/>
+<g style="--c:var(--ink2)" ><line x1="250" y1="642" x2="250" y2="673" class="a" stroke-width="3.4"/><polygon class="h" points="250,686 244,673 256,673"/></g><text x="268" y="671" class="lbl num">logits = E h</text>
+<rect x="125" y="686" width="250" height="48" rx="24" class="box"/><text x="250" y="717" text-anchor="middle" class="lbl">Vocabulary logits</text>
+<g style="--c:var(--ink2)" ><line x1="250" y1="734" x2="250" y2="761" class="a" stroke-width="3.4"/><polygon class="h" points="250,774 244,761 256,761"/></g>
+<rect x="125" y="774" width="250" height="48" rx="24" class="box"/><text x="250" y="805" text-anchor="middle" class="lbl">Softmax, next token</text>
+<path d="M 400 169 H 548 V 575 H 400" class="tie"/>
+<rect x="464" y="332" width="168" height="80" rx="14" class="tiebadge"/>
+<text x="548" y="366" text-anchor="middle" class="lbl t-green">same matrix,</text>
+<text x="548" y="396" text-anchor="middle" class="lbl t-green">same weights</text>
+</svg>
+<figcaption>Figure 1. Weight tying: one matrix E, drawn twice. At the start its rows are looked up; at the end h is scored against every row. Without tying, the bottom box would be a separate matrix.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<h2>The geometric intuition</h2>
+<p>Take “The capital of France is”. The last token, “is”, starts with its own context-free vector. Attention brings in context, MLPs transform features, and residual additions steer the vector, as in my post <a href="https://www.joelfernandes.org/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">A Transformer is a giant vector steering machine</a>. Its separate output vectors become the rows of E when tied. The final vector may share components with the row for “Paris”, so their dot product is high.</p>
+<p>This is not a sum of earlier token embeddings. The transformer learns to extract, combine and transform features into something predictive of what comes next. Length matters as well as direction, the final normalisation can change it, and similarity alone does not explain a prediction.</p>
+</div>
+
+<div class="wide">
+<figure id="fig-steer" class="narrow">
+<svg class="wtfig" viewBox="0 0 640 520" role="img" aria-label="Illustrative 2D projection: the vector of the word is, steered by four layers, ends close in direction to the vector of Paris and far from London and Berlin" xmlns="http://www.w3.org/2000/svg">
+<line x1="100" y1="40" x2="100" y2="488" class="grid"/>
+<line x1="200" y1="40" x2="200" y2="488" class="grid"/>
+<line x1="300" y1="40" x2="300" y2="488" class="grid"/>
+<line x1="400" y1="40" x2="400" y2="488" class="grid"/>
+<line x1="500" y1="40" x2="500" y2="488" class="grid"/>
+<line x1="600" y1="40" x2="600" y2="488" class="grid"/>
+<line x1="60" y1="470" x2="630" y2="470" class="grid"/>
+<line x1="60" y1="370" x2="630" y2="370" class="grid"/>
+<line x1="60" y1="270" x2="630" y2="270" class="grid"/>
+<line x1="60" y1="170" x2="630" y2="170" class="grid"/>
+<line x1="60" y1="70" x2="630" y2="70" class="grid"/>
+<text x="14" y="26" class="cl">illustrative projection,</text>
+<text x="14" y="54" class="cl">not measured model data</text>
+<g style="--c:var(--green)" data-v="Paris" data-x="2.28" data-y="2.53"><line x1="200" y1="470" x2="416.62" y2="229.63" class="a" stroke-width="5"/><polygon class="h" points="428,217 422.56,234.98 410.68,224.27"/></g>
+<g style="--c:var(--gray)" data-v="London" data-x="3.13" data-y="0.67"><line x1="200" y1="470" x2="496.38" y2="406.56" class="a" stroke-width="3.6"/><polygon class="h" points="513,403 498.05,414.38 494.7,398.74"/></g>
+<g style="--c:var(--gray)" data-v="Berlin" data-x="-1.17" data-y="3.61"><line x1="200" y1="470" x2="88.24" y2="125.17" class="a" stroke-width="3.6"/><polygon class="h" points="83,109 95.85,122.71 80.63,127.64"/></g>
+<g style="--c:var(--blue)" opacity="0.38" data-v="r0" data-x="1.64" data-y="0.44"><line x1="200" y1="470" x2="349.51" y2="429.89" class="a" stroke-width="3"/><polygon class="h" points="364,426 351.33,436.65 347.7,423.13"/></g>
+<g style="--c:var(--blue)" opacity="0.54" data-v="r1" data-x="1.94" data-y="1.34"><line x1="200" y1="470" x2="381.66" y2="344.52" class="a" stroke-width="3.45"/><polygon class="h" points="394,336 385.64,350.28 377.68,338.77"/></g>
+<g style="--c:var(--blue)" opacity="0.69" data-v="r2" data-x="1.59" data-y="2.24"><line x1="200" y1="470" x2="350.32" y2="258.23" class="a" stroke-width="3.9"/><polygon class="h" points="359,246 356.03,262.28 344.61,254.18"/></g>
+<g style="--c:var(--blue)" opacity="0.84" data-v="r3" data-x="2.09" data-y="3.04"><line x1="200" y1="470" x2="400.5" y2="178.36" class="a" stroke-width="4.35"/><polygon class="h" points="409,166 406.27,182.33 394.73,174.39"/></g>
+<g style="--c:var(--blue)" opacity="1" data-v="r4" data-x="1.84" data-y="3.59"><line x1="200" y1="470" x2="377.16" y2="124.35" class="a" stroke-width="4.8"/><polygon class="h" points="384,111 383.39,127.54 370.93,121.16"/></g>
+<g style="--c:var(--purple)" data-v="d1"><line x1="364" y1="426" x2="389.89" y2="348.33" class="a" stroke-width="3.2"/><polygon class="h" points="394,336 395.58,350.23 384.2,346.44"/></g>
+<g class="bdg" transform="translate(401 381)"><circle r="13"/><text text-anchor="middle" dy="5">1</text></g>
+<g style="--c:var(--purple)" data-v="d2"><line x1="394" y1="336" x2="363.71" y2="258.12" class="a" stroke-width="3.2"/><polygon class="h" points="359,246 369.3,255.94 358.12,260.29"/></g>
+<g class="bdg" transform="translate(398.5 291)"><circle r="13"/><text text-anchor="middle" dy="5">2</text></g>
+<g style="--c:var(--purple)" data-v="d3"><line x1="359" y1="246" x2="402.11" y2="177.02" class="a" stroke-width="3.2"/><polygon class="h" points="409,166 407.2,180.2 397.02,173.84"/></g>
+<g class="bdg" transform="translate(406 206)"><circle r="13"/><text text-anchor="middle" dy="5">3</text></g>
+<g style="--c:var(--purple)" data-v="d4"><line x1="409" y1="166" x2="389.38" y2="122.83" class="a" stroke-width="3.2"/><polygon class="h" points="384,111 394.84,120.35 383.92,125.32"/></g>
+<g class="bdg" transform="translate(418.5 138.5)"><circle r="13"/><text text-anchor="middle" dy="5">4</text></g>
+<path d="M 327.2 328.86 A 190 190 0 0 0 286.66 300.92" class="arc"/>
+<text x="261.78" y="302.04" class="lbl t-green">15°</text>
+<circle cx="200" cy="470" r="5" fill="var(--ink2)"/>
+<text x="396" y="105" class="lbl t-blue">final h</text>
+<line x1="364" y1="434" x2="364" y2="484" class="dash"/>
+<text x="358" y="508" class="lbl t-blue" text-anchor="middle">“is”, no context yet</text>
+<text x="442" y="221" class="lbl t-green" text-anchor="start">Paris</text>
+<text x="442" y="243" class="num cl t-green" text-anchor="start">h·w = 13.3</text>
+<text x="632" y="443" class="lbl t-gray" text-anchor="end">London</text>
+<text x="632" y="471" class="num cl t-gray" text-anchor="end">h·w = 8.2</text>
+<text x="101" y="105" class="lbl t-gray" text-anchor="start">Berlin</text>
+<text x="101" y="127" class="num cl t-gray" text-anchor="start">h·w = 10.8</text>
+</svg>
+<div class="legend"><span><i class="chip" style="--c:var(--blue)"></i>vector after each layer (fainter = earlier)</span><span><i class="chip" style="--c:var(--purple)"></i>what each layer adds</span><span><i class="chip" style="--c:var(--green)"></i>row of E for Paris</span><span><i class="chip" style="--c:var(--gray)"></i>other rows</span></div>
+<table class="scores" aria-label="Illustrative scores of the final vector against three token vectors">
+<thead><tr><th scope="col">word</th><th scope="col">length</th><th scope="col">angle to h</th><th scope="col">cosine</th><th scope="col">h · w</th></tr></thead>
+<tbody>
+<tr class="top tgt"><th scope="row">Paris</th><td class="num">3.4</td><td class="num">15°</td><td class="num">0.97</td><td class="num">13.3</td></tr>
+<tr><th scope="row">London</th><td class="num">3.2</td><td class="num">51°</td><td class="num">0.63</td><td class="num">8.2</td></tr>
+<tr><th scope="row">Berlin</th><td class="num">3.8</td><td class="num">45°</td><td class="num">0.71</td><td class="num">10.8</td></tr>
+</tbody>
+</table>
+<figcaption>Figure 2. An illustrative projection of the steering picture, not measured model data. Four layers steer the vector of “is” until it points almost the same way as the row for Paris. Berlin’s row is longer than Paris’s yet scores lower: a dot product depends on direction and length.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<h2>Reading and predicting in the same space</h2>
+<p>They are complements: embedding retrieves a token’s vector, and unembedding measures its compatibility with every token’s vector. The shared matrix receives gradients from both roles, so E and the transformer co-evolve to make this geometry work. Many models do not tie their weights; my <a href="https://www.joelfernandes.org/blog/2026-08-23/weight-tying-2-one-matrix-two-meanings.html">weight tying series</a> measures the idea on real GPT-2 tensors and counts the cost. Where used, it is more than a parameter saving: it gives reading a token and predicting one a shared learned geometry.</p>
+<p class="pull">The embedding matrix defines the vocabulary of directions, and the transformer learns how to navigate between them.</p>
+<p class="foot">The coordinates in Figure 2 are made up for the picture; the lengths, angles, cosines and scores are computed from them. Not every language model ties its embedding and unembedding matrices.</p>
+</div>
+</main>
+</div>
+{% endraw %}
