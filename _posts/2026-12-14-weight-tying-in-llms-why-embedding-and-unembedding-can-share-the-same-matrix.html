@@ -2,7 +2,7 @@
 layout: post
 title: "Weight Tying in LLMs: Why Embedding and Unembedding Can Share the Same Matrix"
 date: 2026-12-14 12:00:00 -0500
-categories: [machine-learning, neural-networks, transformers, artificial-intelligence, llm, embeddings]
+categories: [machine-learning, neural-networks, transformers, artificial-intelligence, llm, embeddings, weight-tying]
 tags: [artificial-intelligence, machine-learning, neural-networks, large-language-models, transformers, embeddings, weight-tying]
 author: Joel Fernandes
 description: "How can the matrix that turns a token into a vector at the start of a transformer also predict the next token at the end? A short geometric look at weight tying: one vocabulary of vectors, read at the input and scored at the output."
@@ -137,14 +137,18 @@ published: true
 <div class="steer-post">
 <main>
 <div class="prose">
-<p>One thing puzzled me for a long time. At the start of a transformer, the embedding matrix turns a token into a vector. At the end, that same matrix can predict the next token. How can one matrix do both jobs?</p>
+<p>One puzzling thing, as discussed previously in my <a href="https://www.joelfernandes.org/blog/2026-08-23/weight-tying-1-two-ends.html">weight tying series</a>, is that the embedding matrix turns a token into a vector at the start of a transformer, and that same matrix can predict the next token at the end. How can one matrix do both jobs? It finally clicked when I stopped treating E as two tools and started treating it as one map of directions.</p>
 
-<h2>A shared vocabulary of vectors</h2>
-<p>The embedding matrix E is a dictionary: one learned row of d numbers for each of the V tokens. At the input, embedding is a lookup. At the output, unembedding takes the dot product of the final hidden vector with every row. With weight tying, both steps use the same E.</p>
+<h2>A Shared Vocabulary of Vectors</h2>
+<p>The embedding matrix E is essentially a dictionary of vectors in a high-dimensional feature space: one learned row of d numbers for each of the V tokens. At the input, embedding is a simple lookup.</p>
 <div class="eqrow">
 <math aria-label="x equals E of token id"><mrow><mi class="v">x</mi><mo>=</mo><mi mathvariant="normal">E</mi><mo>[</mo><mtext>token_id</mtext><mo>]</mo></mrow></math>
+</div>
+<p>At the output, unembedding takes the dot product between the final hidden representation and every token’s vector.</p>
+<div class="eqrow">
 <math aria-label="logits equals E times h final"><mrow><mtext>logits</mtext><mo>=</mo><mi mathvariant="normal">E</mi><mo>×</mo><msub><mi class="v">h</mi><mtext>final</mtext></msub></mrow></math>
 </div>
+<p>With weight tying, E is the same learned matrix in both operations. Without it, the output side carries a second matrix of the same shape. Tied, each row does two jobs: at the input it is where a word starts, and at the output it is a direction the final vector can point toward.</p>
 </div>
 
 <div class="wide">
@@ -293,70 +297,63 @@ published: true
 </div>
 
 <div class="prose">
-<h2>The geometric intuition</h2>
-<p>Take “The capital of France is”. The last token, “is”, starts with its own context-free vector. Attention brings in context, MLPs transform features, and residual additions steer the vector, as in my post <a href="https://www.joelfernandes.org/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">A Transformer is a giant vector steering machine</a>. Its separate output vectors become the rows of E when tied. The final vector may share components with the row for “Paris”, so their dot product is high.</p>
+<h2>The Geometric Intuition</h2>
+<p>Take “The capital of France is”. The last token, “is”, starts with its own context-free embedding. That is the start of its Residual Stream, the running vector that collects contributions as it travels through the transformer, as in my post <a href="https://www.joelfernandes.org/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">A Transformer is a giant vector steering machine</a>. Attention brings in contextual information from previous tokens, MLPs transform features, and residual additions progressively steer the vector. No single layer has to move straight toward the answer; the steering is the sum of many contributions.</p>
+<p>By the final layer, the residual stream at the position of “is” is a highly enriched, contextualized representation. The next token, “Paris”, is closely associated with the information it encodes, so the final residual stream and the row of E for “Paris” may share components in the learned feature space, resulting in a high dot product.</p>
 </div>
 
 <div class="wide">
 <figure id="fig-steer" class="narrow">
-<svg class="wtfig" viewBox="0 0 640 520" role="img" aria-label="Illustrative 2D projection: the vector of the word is, steered by four layers, ends close in direction to the vector of Paris and far from London and Berlin" xmlns="http://www.w3.org/2000/svg">
-<line x1="100" y1="40" x2="100" y2="488" class="grid"/>
-<line x1="200" y1="40" x2="200" y2="488" class="grid"/>
-<line x1="300" y1="40" x2="300" y2="488" class="grid"/>
-<line x1="400" y1="40" x2="400" y2="488" class="grid"/>
-<line x1="500" y1="40" x2="500" y2="488" class="grid"/>
-<line x1="600" y1="40" x2="600" y2="488" class="grid"/>
-<line x1="60" y1="470" x2="630" y2="470" class="grid"/>
-<line x1="60" y1="370" x2="630" y2="370" class="grid"/>
-<line x1="60" y1="270" x2="630" y2="270" class="grid"/>
-<line x1="60" y1="170" x2="630" y2="170" class="grid"/>
-<line x1="60" y1="70" x2="630" y2="70" class="grid"/>
+<svg class="wtfig" viewBox="0 0 640 600" role="img" aria-label="Conceptual 2D projection: the vector of the word is starts out pointing in a different direction; the final residual stream ends close in direction to the vector of Paris and further from London and City" xmlns="http://www.w3.org/2000/svg">
+<line x1="100" y1="40" x2="100" y2="580" class="grid"/>
+<line x1="200" y1="40" x2="200" y2="580" class="grid"/>
+<line x1="300" y1="40" x2="300" y2="580" class="grid"/>
+<line x1="400" y1="40" x2="400" y2="580" class="grid"/>
+<line x1="500" y1="40" x2="500" y2="580" class="grid"/>
+<line x1="600" y1="40" x2="600" y2="580" class="grid"/>
+<line x1="60" y1="550" x2="630" y2="550" class="grid"/>
+<line x1="60" y1="450" x2="630" y2="450" class="grid"/>
+<line x1="60" y1="350" x2="630" y2="350" class="grid"/>
+<line x1="60" y1="250" x2="630" y2="250" class="grid"/>
+<line x1="60" y1="150" x2="630" y2="150" class="grid"/>
+<line x1="60" y1="50" x2="630" y2="50" class="grid"/>
 <text x="14" y="26" class="cl">illustrative projection</text>
-<g style="--c:var(--green)" data-v="Paris" data-x="2.28" data-y="2.53"><line x1="200" y1="470" x2="416.62" y2="229.63" class="a" stroke-width="5"/><polygon class="h" points="428,217 422.56,234.98 410.68,224.27"/></g>
-<g style="--c:var(--gray)" data-v="London" data-x="3.13" data-y="0.67"><line x1="200" y1="470" x2="496.38" y2="406.56" class="a" stroke-width="3.6"/><polygon class="h" points="513,403 498.05,414.38 494.7,398.74"/></g>
-<g style="--c:var(--gray)" data-v="Berlin" data-x="-1.17" data-y="3.61"><line x1="200" y1="470" x2="88.24" y2="125.17" class="a" stroke-width="3.6"/><polygon class="h" points="83,109 95.85,122.71 80.63,127.64"/></g>
-<g style="--c:var(--blue)" opacity="0.38" data-v="r0" data-x="1.64" data-y="0.44"><line x1="200" y1="470" x2="349.51" y2="429.89" class="a" stroke-width="3"/><polygon class="h" points="364,426 351.33,436.65 347.7,423.13"/></g>
-<g style="--c:var(--blue)" opacity="0.54" data-v="r1" data-x="1.94" data-y="1.34"><line x1="200" y1="470" x2="381.66" y2="344.52" class="a" stroke-width="3.45"/><polygon class="h" points="394,336 385.64,350.28 377.68,338.77"/></g>
-<g style="--c:var(--blue)" opacity="0.69" data-v="r2" data-x="1.59" data-y="2.24"><line x1="200" y1="470" x2="350.32" y2="258.23" class="a" stroke-width="3.9"/><polygon class="h" points="359,246 356.03,262.28 344.61,254.18"/></g>
-<g style="--c:var(--blue)" opacity="0.84" data-v="r3" data-x="2.09" data-y="3.04"><line x1="200" y1="470" x2="400.5" y2="178.36" class="a" stroke-width="4.35"/><polygon class="h" points="409,166 406.27,182.33 394.73,174.39"/></g>
-<g style="--c:var(--blue)" opacity="1" data-v="r4" data-x="1.84" data-y="3.59"><line x1="200" y1="470" x2="377.16" y2="124.35" class="a" stroke-width="4.8"/><polygon class="h" points="384,111 383.39,127.54 370.93,121.16"/></g>
-<g style="--c:var(--purple)" data-v="d1"><line x1="364" y1="426" x2="389.89" y2="348.33" class="a" stroke-width="3.2"/><polygon class="h" points="394,336 395.58,350.23 384.2,346.44"/></g>
-<g class="bdg" transform="translate(401 381)"><circle r="13"/><text text-anchor="middle" dy="5">1</text></g>
-<g style="--c:var(--purple)" data-v="d2"><line x1="394" y1="336" x2="363.71" y2="258.12" class="a" stroke-width="3.2"/><polygon class="h" points="359,246 369.3,255.94 358.12,260.29"/></g>
-<g class="bdg" transform="translate(398.5 291)"><circle r="13"/><text text-anchor="middle" dy="5">2</text></g>
-<g style="--c:var(--purple)" data-v="d3"><line x1="359" y1="246" x2="402.11" y2="177.02" class="a" stroke-width="3.2"/><polygon class="h" points="409,166 407.2,180.2 397.02,173.84"/></g>
-<g class="bdg" transform="translate(406 206)"><circle r="13"/><text text-anchor="middle" dy="5">3</text></g>
-<g style="--c:var(--purple)" data-v="d4"><line x1="409" y1="166" x2="389.38" y2="122.83" class="a" stroke-width="3.2"/><polygon class="h" points="384,111 394.84,120.35 383.92,125.32"/></g>
-<g class="bdg" transform="translate(418.5 138.5)"><circle r="13"/><text text-anchor="middle" dy="5">4</text></g>
-<path d="M 327.2 328.86 A 190 190 0 0 0 286.66 300.92" class="arc"/>
-<text x="261.78" y="302.04" class="lbl t-green">15°</text>
-<circle cx="200" cy="470" r="5" fill="var(--ink2)"/>
-<text x="396" y="105" class="lbl t-blue">final h</text>
-<line x1="364" y1="434" x2="364" y2="484" class="dash"/>
-<text x="358" y="508" class="lbl t-blue" text-anchor="middle">“is”, no context yet</text>
-<text x="442" y="221" class="lbl t-green" text-anchor="start">Paris</text>
-<text x="442" y="243" class="num cl t-green" text-anchor="start">h·w = 13.3</text>
-<text x="632" y="443" class="lbl t-gray" text-anchor="end">London</text>
-<text x="632" y="471" class="num cl t-gray" text-anchor="end">h·w = 8.2</text>
-<text x="101" y="105" class="lbl t-gray" text-anchor="start">Berlin</text>
-<text x="101" y="127" class="num cl t-gray" text-anchor="start">h·w = 10.8</text>
+<g style="--c:var(--green)" data-v="Paris" data-x="2.3" data-y="2.64"><line x1="200" y1="450" x2="418.83" y2="198.82" class="a" stroke-width="5"/><polygon class="h" points="430,186 424.86,204.07 412.8,193.56"/></g>
+<g style="--c:var(--gray)" data-v="London" data-x="0.52" data-y="2.95"><line x1="200" y1="450" x2="249.05" y2="171.74" class="a" stroke-width="3.6"/><polygon class="h" points="252,155 256.93,173.13 241.17,170.35"/></g>
+<g style="--c:var(--gray)" data-v="City" data-x="3.89" data-y="0.34"><line x1="200" y1="450" x2="572.06" y2="417.48" class="a" stroke-width="3.6"/><polygon class="h" points="589,416 572.76,425.45 571.37,409.51"/></g>
+<g style="--c:var(--purple)" data-v="is" data-x="0.95" data-y="-1.41"><line x1="200" y1="450" x2="286.06" y2="577.73" class="a" stroke-width="4"/><polygon class="h" points="295,591 279.43,582.2 292.69,573.26"/></g>
+<g style="--c:var(--blue)" data-v="h" data-x="2.84" data-y="2.22"><line x1="200" y1="450" x2="470.61" y2="238.47" class="a" stroke-width="5"/><polygon class="h" points="484,228 475.53,244.77 465.68,232.17"/></g>
+<path d="M 324.81 306.74 A 190 190 0 0 0 349.69 332.99" class="arc"/>
+<text x="282.04" y="309.64" class="lbl t-green">11°</text>
+<circle cx="200" cy="450" r="5" fill="var(--ink2)"/>
+<text x="498" y="252" class="lbl t-blue">final h</text>
+<text x="269.06" y="511.97" class="lbl t-purple" text-anchor="middle">“is”</text>
+<text x="438" y="176" class="lbl t-green" text-anchor="start">Paris</text>
+<text x="438" y="202" class="num cl t-green" text-anchor="start">h·w = 12.4</text>
+<text x="266" y="163" class="lbl t-gray" text-anchor="start">London</text>
+<text x="266" y="185" class="num cl t-gray" text-anchor="start">h·w = 8.0</text>
+<text x="632" y="456" class="lbl t-gray" text-anchor="end">City</text>
+<text x="632" y="484" class="num cl t-gray" text-anchor="end">h·w = 11.8</text>
 </svg>
-<div class="legend"><span><i class="chip" style="--c:var(--blue)"></i>vector after each layer (fainter = earlier)</span><span><i class="chip" style="--c:var(--purple)"></i>what each layer adds</span><span><i class="chip" style="--c:var(--green)"></i>row of E for Paris</span><span><i class="chip" style="--c:var(--gray)"></i>other rows</span></div>
+<div class="legend"><span><i class="chip" style="--c:var(--purple)"></i>start: the vector of “is”</span><span><i class="chip" style="--c:var(--blue)"></i>final residual stream</span><span><i class="chip" style="--c:var(--green)"></i>row of E for Paris</span><span><i class="chip" style="--c:var(--gray)"></i>other rows</span></div>
 <table class="scores" aria-label="Illustrative scores of the final vector against three token vectors">
 <thead><tr><th scope="col">word</th><th scope="col">length</th><th scope="col">angle to h</th><th scope="col">cosine</th><th scope="col">h · w</th></tr></thead>
 <tbody>
-<tr class="top tgt"><th scope="row">Paris</th><td class="num">3.4</td><td class="num">15°</td><td class="num">0.97</td><td class="num">13.3</td></tr>
-<tr><th scope="row">London</th><td class="num">3.2</td><td class="num">51°</td><td class="num">0.63</td><td class="num">8.2</td></tr>
-<tr><th scope="row">Berlin</th><td class="num">3.8</td><td class="num">45°</td><td class="num">0.71</td><td class="num">10.8</td></tr>
+<tr class="top tgt"><th scope="row">Paris</th><td class="num">3.5</td><td class="num">11°</td><td class="num">0.98</td><td class="num">12.4</td></tr>
+<tr><th scope="row">London</th><td class="num">3.0</td><td class="num">42°</td><td class="num">0.74</td><td class="num">8.0</td></tr>
+<tr><th scope="row">City</th><td class="num">3.9</td><td class="num">33°</td><td class="num">0.84</td><td class="num">11.8</td></tr>
 </tbody>
 </table>
-<figcaption>Figure 2. An illustrative projection of the steering picture, not measured model data. Four layers steer the vector of “is” until it points almost the same way as the row for Paris. Berlin’s row is longer than Paris’s yet scores lower: a dot product depends on direction and length.</figcaption>
+<figcaption>Figure 2. A conceptual projection of the high-dimensional embedding space, not measured model data. The vector of “is” starts out pointing in a completely different direction; as it passes through the transformer, the residual stream is progressively steered until it points almost the same way as the row for Paris. City’s row is longer than Paris’s yet scores lower: a dot product depends on direction and length.</figcaption>
 </figure>
 </div>
 
 <div class="prose">
-<h2>Reading and predicting in the same space</h2>
-<p>They are complements: embedding retrieves a token’s vector, and unembedding measures its compatibility with every token’s vector. The shared matrix receives gradients from both roles, so E and the transformer co-evolve to make this geometry work. Many models do not tie their weights; my <a href="https://www.joelfernandes.org/blog/2026-08-23/weight-tying-2-one-matrix-two-meanings.html">weight tying series</a> measures the idea on real GPT-2 tensors and counts the cost. Where used, it is more than a parameter saving: it gives reading a token and predicting one a shared learned geometry.</p>
+<p>Closeness in meaning cannot be the whole story. The logit for “Paris” is high because the transformer built a residual stream that lines up with that row, not simply because “is” and “Paris” sit near each other.</p>
+
+<h2>Reading and Predicting in the Same Vector Space</h2>
+<p>The beautiful realization is that embedding and unembedding are complementary operations. Embedding retrieves a token’s vector. Unembedding measures compatibility with token vectors. During training, the shared embedding matrix receives gradients from both its input and output roles, so E and the transformer co-evolve to make this geometry possible. The vector that means “Paris” when you read the word is the direction to aim at when you predict it.</p>
+<p>Many models do not tie their weights; my <a href="https://www.joelfernandes.org/blog/2026-08-23/weight-tying-2-one-matrix-two-meanings.html">weight tying series</a> measures the idea on real GPT-2 tensors and counts the cost. Where it is used, weight tying is not merely a parameter-saving optimization. It establishes a shared learned geometry between reading tokens and predicting them.</p>
 <p class="pull">The embedding matrix defines the vocabulary of directions, and the transformer learns how to navigate between them.</p>
 <p class="foot">The coordinates in Figure 2 are made up for the picture; the lengths, angles, cosines and scores are computed from them. Not every language model ties its embedding and unembedding matrices.</p>
 </div>
