@@ -770,7 +770,6 @@
 <div class="prose">
 <h2>The geometric intuition</h2>
 <p>Take “The capital of France is”. The last token, “is”, starts with its own context-free vector. Attention brings in context, MLPs transform features, and residual additions steer the vector, as in my post <a href="https://www.joelfernandes.org/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">A Transformer is a giant vector steering machine</a>. Its separate output vectors become the rows of E when tied. The final vector may share components with the row for “Paris”, so their dot product is high.</p>
-<p>This is not a sum of earlier token embeddings. The transformer learns to extract, combine and transform features into something predictive of what comes next. Length matters as well as direction, the final normalisation can change it, and similarity alone does not explain a prediction.</p>
 </div>
 
 <div class="wide">
