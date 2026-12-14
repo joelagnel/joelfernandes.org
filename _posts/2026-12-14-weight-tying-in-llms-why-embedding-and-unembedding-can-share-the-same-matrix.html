@@ -1,11 +1,11 @@
 ---
 layout: post
-title: "Weight Tying in LLMs: Why Embedding and Unembedding Can Share the Same Matrix"
+title: "Weight tying, part 4: why embedding and unembedding can share the same matrix"
 date: 2026-12-14 12:00:00 -0500
 categories: [machine-learning, neural-networks, transformers, artificial-intelligence, llm, embeddings, weight-tying]
 tags: [artificial-intelligence, machine-learning, neural-networks, large-language-models, transformers, embeddings, weight-tying]
 author: Joel Fernandes
-description: "How can the matrix that turns a token into a vector at the start of a transformer also predict the next token at the end? A short geometric look at weight tying: one vocabulary of vectors, read at the input and scored at the output."
+description: "Part 4 of the weight tying series: how can the matrix that turns a token into a vector at the start of a transformer also predict the next token at the end? A short geometric look at weight tying: one vocabulary of vectors, read at the input and scored at the output."
 published: true
 ---
 
@@ -137,6 +137,13 @@ published: true
 <div class="steer-post">
 <main>
 <div class="prose">
+<p>This is part 4 of my weight tying series. The first three posts print every number from real GPT-2 tensors; this one turns the same idea into a picture of directions.</p>
+<ol class="series">
+<li><a href="/blog/2026-08-23/weight-tying-1-two-ends.html"><strong>The two ends of a transformer.</strong></a> What the two matrices actually do, and why they have the same shape.</li>
+<li><a href="/blog/2026-08-23/weight-tying-2-one-matrix-two-meanings.html"><strong>How one matrix means two different things.</strong></a> Why the same numbers can serve a lookup at the input and a prediction at the output.</li>
+<li><a href="/blog/2026-08-23/weight-tying-3-what-it-costs.html"><strong>What it costs and when to stop.</strong></a> What sharing does to the gradients, and why large models stop doing it.</li>
+<li><strong>This post.</strong> Why embedding and unembedding can share the same matrix, seen as directions in one space.</li>
+</ol>
 <p>One puzzling thing, as discussed previously in my <a href="https://www.joelfernandes.org/blog/2026-08-23/weight-tying-1-two-ends.html">weight tying series</a>, is that the embedding matrix turns a token into a vector at the start of a transformer, and that same matrix can predict the next token at the end. How can one matrix do both jobs? It finally clicked when I stopped treating E as two tools and started treating it as one map of directions.</p>
 <p>This post only explores why sharing the matrix is possible; it does not claim every LLM does it, and many do not. We do know GPT-2 does, as I showed on its real tensors in <a href="https://www.joelfernandes.org/blog/2026-08-23/weight-tying-2-one-matrix-two-meanings.html">part 2 of the series</a>: its output layer reuses the token embedding matrix.</p>
 
@@ -149,7 +156,7 @@ published: true
 <div class="eqrow">
 <math aria-label="logits equals E times h final"><mrow><mtext>logits</mtext><mo>=</mo><mi mathvariant="normal">E</mi><mo>×</mo><msub><mi class="v">h</mi><mtext>final</mtext></msub></mrow></math>
 </div>
-<p>With weight tying, E is the same learned matrix in both operations. Without it, the output side carries a second matrix of the same shape. Tied, each row is both where a word starts and a direction to aim at.</p>
+<p>With weight tying, E is the same learned matrix in both operations. Tied, each row is both where a word starts and a direction to aim at.</p>
 </div>
 
 <div class="wide">
@@ -299,7 +306,7 @@ published: true
 
 <div class="prose">
 <h2>The Geometric Intuition</h2>
-<p>Take “The capital of France is”. The last token, “is”, starts with its own context-free embedding. That is the start of its Residual Stream, the running vector that collects contributions as it travels through the transformer, as in my post <a href="https://www.joelfernandes.org/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">A Transformer is a giant vector steering machine</a>. Attention brings in contextual information from previous tokens, MLPs transform features, and residual additions progressively steer the vector. No single layer has to move straight toward the answer; the steering is the sum of many contributions.</p>
+<p>Take “The capital of France is”. The last token, “is”, starts with its own context-free embedding. That is the start of its Residual Stream, the running vector that collects contributions as it travels through the transformer, as in my post <a href="https://www.joelfernandes.org/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">A Transformer is a giant vector steering machine</a>. Attention brings in contextual information from previous tokens, MLPs transform features, and residual additions progressively steer the vector.</p>
 <p>By the final layer, the residual stream at the position of “is” is a highly enriched, contextualized representation. The next token, “Paris”, is closely associated with the information it encodes, so the final residual stream and the row of E for “Paris” may share components in the learned feature space, resulting in a high dot product.</p>
 </div>
 
