@@ -613,6 +613,7 @@
 <main>
 <div class="prose">
 <p>One puzzling thing, as discussed previously in my <a href="https://www.joelfernandes.org/blog/2026-08-23/weight-tying-1-two-ends.html">weight tying series</a>, is that the embedding matrix turns a token into a vector at the start of a transformer, and that same matrix can predict the next token at the end. How can one matrix do both jobs? It finally clicked when I stopped treating E as two tools and started treating it as one map of directions.</p>
+<p>This post only explores why sharing the matrix is possible; it does not claim every LLM does it, and many do not. We do know GPT-2 does, as I showed on its real tensors in <a href="https://www.joelfernandes.org/blog/2026-08-23/weight-tying-2-one-matrix-two-meanings.html">part 2 of the series</a>: its output layer reuses the token embedding matrix.</p>
 
 <h2>A Shared Vocabulary of Vectors</h2>
 <p>The embedding matrix E is essentially a dictionary of vectors in a high-dimensional feature space: one learned row of d numbers for each of the V tokens. At the input, embedding is a simple lookup.</p>
@@ -623,7 +624,7 @@
 <div class="eqrow">
 <math aria-label="logits equals E times h final"><mrow><mtext>logits</mtext><mo>=</mo><mi mathvariant="normal">E</mi><mo>×</mo><msub><mi class="v">h</mi><mtext>final</mtext></msub></mrow></math>
 </div>
-<p>With weight tying, E is the same learned matrix in both operations. Without it, the output side carries a second matrix of the same shape. Tied, each row does two jobs: at the input it is where a word starts, and at the output it is a direction the final vector can point toward.</p>
+<p>With weight tying, E is the same learned matrix in both operations. Without it, the output side carries a second matrix of the same shape. Tied, each row is both where a word starts and a direction to aim at.</p>
 </div>
 
 <div class="wide">
@@ -828,7 +829,7 @@
 
 <h2>Reading and Predicting in the Same Vector Space</h2>
 <p>The beautiful realization is that embedding and unembedding are complementary operations. Embedding retrieves a token’s vector. Unembedding measures compatibility with token vectors. During training, the shared embedding matrix receives gradients from both its input and output roles, so E and the transformer co-evolve to make this geometry possible. The vector that means “Paris” when you read the word is the direction to aim at when you predict it.</p>
-<p>Many models do not tie their weights; my <a href="https://www.joelfernandes.org/blog/2026-08-23/weight-tying-2-one-matrix-two-meanings.html">weight tying series</a> measures the idea on real GPT-2 tensors and counts the cost. Where it is used, weight tying is not merely a parameter-saving optimization. It establishes a shared learned geometry between reading tokens and predicting them.</p>
+<p>Plenty of models keep a separate output matrix, so tying is a design choice, not a law, and <a href="https://www.joelfernandes.org/blog/2026-08-23/weight-tying-3-what-it-costs.html">part 3 of the series</a> counts what it costs. Where it is used, weight tying is not merely a parameter-saving optimization. It establishes a shared learned geometry between reading tokens and predicting them.</p>
 <p class="pull">The embedding matrix defines the vocabulary of directions, and the transformer learns how to navigate between them.</p>
 <p class="foot">The coordinates in Figure 2 are made up for the picture; the lengths, angles, cosines and scores are computed from them. Not every language model ties its embedding and unembedding matrices.</p>
 </div>
