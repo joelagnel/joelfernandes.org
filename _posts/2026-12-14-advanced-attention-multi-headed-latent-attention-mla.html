@@ -190,6 +190,7 @@ published: true
 .mla-post .mla-ghost{fill: none; stroke: var(--green); stroke-width: 2; stroke-dasharray: 6 6;}
 .mla-post .mla-base{stroke: var(--line); stroke-width: 2;}
 .mla-post .mla-dotop{fill: var(--red);}
+.mla-post .mla-sup{font-weight: 700;}
 .mla-post .mla-muted{font-size: 20px;}
 .mla-post .mla-onbar{fill: var(--ink);}
 .mla-post .mla-kvt thead th:nth-child(n){color: var(--ink); font-weight: 700;}
@@ -315,15 +316,15 @@ $$\hat{x} = W_{\text{up}}\,z$$
 <div class="prose">
 <h3>PCA: a geometric picture of a latent</h3>
 <p data-item="3">Principal Component Analysis (PCA) is a classical statistical technique for dimensionality reduction, describing data with fewer numbers. Each blue point below needs two coordinates, horizontal and vertical, yet most variation runs along one diagonal. So draw an axis through the cloud's mean and keep one number per point, its signed position along the axis: a one-dimensional latent for a two-dimensional point.</p>
-<p data-item="3">It is a dot product, the directional agreement from <a href="/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">my vector steering post</a>. Center each point \(x\) by subtracting the mean, and let \(u\) be a unit vector (length 1) along the axis. The down-projection is the dot product \(u^{\mathsf{T}} x\) (\(u\) transposed times \(x\)):</p>
-$$z = u^{\mathsf{T}} x$$
+<p data-item="3">It is a dot product, the directional agreement from <a href="/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">my vector steering post</a>. Center each point \(x\) by subtracting the mean, and let \(u\) be a unit vector (length 1) along the axis. The down-projection is the dot product \(u^{\boldsymbol{\mathsf{T}}} x\) (\(u\) transposed times \(x\)):</p>
+$$z = u^{\boldsymbol{\mathsf{T}}} x$$
 <p data-item="3">and the up-projection rebuilds an approximation \(\hat{x}\) (the orange dot, after adding the mean back):</p>
 $$\hat{x} = u\,z$$
 <p data-item="3">For example, with mean \(m = (1, 1)\) and point \(p = (4, 3)\), \(x = p - m = (3, 2)\):</p>
 <div class="mla-ex-wrap"><table class="mla-ex" id="mla-ex">
 <thead><tr><th scope="col"></th><th scope="col">good axis<br>\(u = (0.8,\ 0.6)\)</th><th scope="col">bad axis<br>\(u = (-0.6,\ 0.8)\)</th></tr></thead>
 <tbody>
-<tr><th scope="row">\(z = u^{\mathsf{T}} x\)</th><td>\(2.4 + 1.2\)<br>\(= 3.6\)</td><td>\(-1.8 + 1.6\)<br>\(= -0.2\)</td></tr>
+<tr><th scope="row">\(z = u^{\boldsymbol{\mathsf{T}}} x\)</th><td>\(2.4 + 1.2\)<br>\(= 3.6\)</td><td>\(-1.8 + 1.6\)<br>\(= -0.2\)</td></tr>
 <tr><th scope="row">\(\hat{x} = u\,z\)</th><td>\((2.88,\ 2.16)\)</td><td>\((0.12,\ -0.16)\)</td></tr>
 <tr><th scope="row">rebuilt \(m + \hat{x}\)</th><td>\((3.88,\ 3.16)\)</td><td>\((1.12,\ 0.84)\)</td></tr>
 <tr><th scope="row">error \(x - \hat{x}\)</th><td>\((0.12,\ -0.16)\)<br>length 0.2</td><td>\((2.88,\ 2.16)\)<br>length 3.6</td></tr>
@@ -349,7 +350,7 @@ $$\hat{x} = u\,z$$
 
 <div class="prose">
 <h3>Back to the autoencoder</h3>
-<p data-item="4">The autoencoder from the start of this post does the same job as PCA, but learns its matrices by training instead of computing them. For a 64 × 64 grayscale photo, \(x\) has 4,096 numbers; with illustrative sizes, \(z\) has 512 and \(\hat{x}\) has 4,096. Real autoencoders often stack several layers with nonlinear activations, which can capture curved relationships. The linear form lines up with PCA: PCA is the special case \(W_{\text{down}} = u^{\mathsf{T}}\), \(W_{\text{up}} = u\) (for one latent number).</p>
+<p data-item="4">The autoencoder from the start of this post does the same job as PCA, but learns its matrices by training instead of computing them. For a 64 × 64 grayscale photo, \(x\) has 4,096 numbers; with illustrative sizes, \(z\) has 512 and \(\hat{x}\) has 4,096. Real autoencoders often stack several layers with nonlinear activations, which can capture curved relationships. The linear form lines up with PCA: PCA is the special case \(W_{\text{down}} = u^{\boldsymbol{\mathsf{T}}}\), \(W_{\text{up}} = u\) (for one latent number).</p>
 
 <h3>Reducing dimensionality alone is not enough</h3>
 <p data-item="5">The opening said \(z\) is forced to capture the most useful information. The bottleneck forces it to drop something; squeezing 4,096 numbers into 512 does not by itself decide what. A randomly initialized \(W_{\text{down}}\) is like an axis set at a random angle: it keeps an arbitrary mix of directions and throws the rest away. Which information survives depends on the matrices, so they must be learned.</p>
