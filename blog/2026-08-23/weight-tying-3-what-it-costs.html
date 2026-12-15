@@ -490,7 +490,10 @@
 
 
 <div class="post">
-<p>This is the last of three posts on weight tying.
+<nav class="series-box" aria-label="Posts in this series">
+<p class="series-box-title">Weight tying: a 4-part series</p>
+<ol><li><a href="/blog/2026-08-23/weight-tying-1-two-ends.html"><strong>The two ends of a transformer</strong></a>What the two matrices actually do, and why they have the same shape.</li><li><a href="/blog/2026-08-23/weight-tying-2-one-matrix-two-meanings.html"><strong>How one matrix means two different things</strong></a>Why the same numbers can serve a lookup at the input and a prediction at the output.</li><li class="series-current" aria-current="page"><strong>What it costs and when to stop</strong> <span class="series-here">(this post)</span>What sharing does to the gradients, and why large models stop doing it.</li><li><a href="/blog/2026-12-14/weight-tying-in-llms-why-embedding-and-unembedding-can-share-the-same-matrix.html"><strong>Why embedding and unembedding can share the same matrix</strong></a>The same idea as a picture of directions in one space.</li></ol>
+</nav><p>This is part 3 of the weight tying series.
 <a href="/blog/2026-08-23/weight-tying-1-two-ends.html">Part 1</a> covered what <code class="language-plaintext highlighter-rouge">wte</code> and <code class="language-plaintext highlighter-rouge">lm_head</code> do and why their shapes match.
 <a href="/blog/2026-08-23/weight-tying-2-one-matrix-two-meanings.html">Part 2</a> covered why one matrix can serve both ends without contradiction.</p>
 

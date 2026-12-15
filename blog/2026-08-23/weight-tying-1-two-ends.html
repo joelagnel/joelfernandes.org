@@ -490,7 +490,10 @@
 
 
 <div class="post">
-<p>I was reading <code class="language-plaintext highlighter-rouge">train_gpt2.py</code> in Andrej Karpathy’s
+<nav class="series-box" aria-label="Posts in this series">
+<p class="series-box-title">Weight tying: a 4-part series</p>
+<ol><li class="series-current" aria-current="page"><strong>The two ends of a transformer</strong> <span class="series-here">(this post)</span>What the two matrices actually do, and why they have the same shape.</li><li><a href="/blog/2026-08-23/weight-tying-2-one-matrix-two-meanings.html"><strong>How one matrix means two different things</strong></a>Why the same numbers can serve a lookup at the input and a prediction at the output.</li><li><a href="/blog/2026-08-23/weight-tying-3-what-it-costs.html"><strong>What it costs and when to stop</strong></a>What sharing does to the gradients, and why large models stop doing it.</li><li><a href="/blog/2026-12-14/weight-tying-in-llms-why-embedding-and-unembedding-can-share-the-same-matrix.html"><strong>Why embedding and unembedding can share the same matrix</strong></a>The same idea as a picture of directions in one space.</li></ol>
+</nav><p>I was reading <code class="language-plaintext highlighter-rouge">train_gpt2.py</code> in Andrej Karpathy’s
 <a href="https://github.com/karpathy/llm.c/blob/master/train_gpt2.py">llm.c</a> and stopped
 at this line:</p>
 
@@ -505,17 +508,9 @@ Llama 3.2 1B and 3B tie, Llama 3.1 8B does not. Qwen3 ties up to 4B and stops at
 8B. Two different labs, the same cutoff, which is a hint that something
 size-dependent is going on.</p>
 
-<p>That raises three separate questions, and they take three posts to answer:</p>
-
-<ol>
-  <li><strong>This post.</strong> What the two matrices actually do, and why they have the same
-shape, which is what makes the assignment legal in the first place.</li>
-  <li><strong><a href="/blog/2026-08-23/weight-tying-2-one-matrix-two-meanings.html">How one matrix means two different things</a>.</strong> Why the same numbers
-can serve a lookup at the input and a prediction at the output, when those
-are not the same job.</li>
-  <li><strong><a href="/blog/2026-08-23/weight-tying-3-what-it-costs.html">What weight tying costs</a>.</strong> What sharing does to the gradients, and
-why large models stop doing it.</li>
-</ol>
+<p>That raises three separate questions, and the first three posts of this series take them
+in order. This post covers the first: what the two matrices actually do, and why they
+have the same shape, which is what makes the assignment legal in the first place.</p>
 
 <p>Every tensor below is printed from the real GPT-2 124M weights, not made up.</p>
 

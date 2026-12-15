@@ -490,7 +490,10 @@
 
 
 <div class="post">
-<p>This is part 2 of three on weight tying.
+<nav class="series-box" aria-label="Posts in this series">
+<p class="series-box-title">Weight tying: a 4-part series</p>
+<ol><li><a href="/blog/2026-08-23/weight-tying-1-two-ends.html"><strong>The two ends of a transformer</strong></a>What the two matrices actually do, and why they have the same shape.</li><li class="series-current" aria-current="page"><strong>How one matrix means two different things</strong> <span class="series-here">(this post)</span>Why the same numbers can serve a lookup at the input and a prediction at the output.</li><li><a href="/blog/2026-08-23/weight-tying-3-what-it-costs.html"><strong>What it costs and when to stop</strong></a>What sharing does to the gradients, and why large models stop doing it.</li><li><a href="/blog/2026-12-14/weight-tying-in-llms-why-embedding-and-unembedding-can-share-the-same-matrix.html"><strong>Why embedding and unembedding can share the same matrix</strong></a>The same idea as a picture of directions in one space.</li></ol>
+</nav><p>This is part 2 of the weight tying series.
 <a href="/blog/2026-08-23/weight-tying-1-two-ends.html">Part 1</a> worked through what <code class="language-plaintext highlighter-rouge">wte</code> and <code class="language-plaintext highlighter-rouge">lm_head</code> each do and showed that
 their shapes agree, so this line in llm.c’s <code class="language-plaintext highlighter-rouge">train_gpt2.py</code> is legal:</p>
 
