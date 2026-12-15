@@ -1,0 +1,392 @@
+---
+layout: post
+title: "[wip] Advanced Attention: MLA, part 2: What if we just cached the hidden representation?"
+date: 2026-12-15 18:00:00 -0500
+categories: [artificial-intelligence, machine-learning, neural-networks, transformers, attention, backpropagation, pca, dimensionality-reduction, latents, autoencoder]
+tags: [artificial-intelligence, machine-learning, neural-networks, transformers, attention, backpropagation, pca, dimensionality-reduction, latents, autoencoder, mla]
+author: Joel Fernandes
+description: "Work in progress, part 2 of a series on Multi-Headed Latent Attention: what if Llama 2 7B cached the hidden representation instead of its keys and values? Half the storage, matrix absorption, and 32 times the score arithmetic."
+math: true
+published: true
+---
+
+<style>
+.mla-post{--bg: #fbfbfd; --ink: #1f2937; --ink2: #4b5563; --line: #d7dce3; --panel: #f3f5f9; --grid: #e3e7ee;
+  --blue: #2563eb; --green: #15803d; --gray: #6b7280; --purple: #9333ea; --red: #dc2626; --amber: #fff3c4;
+  --sans: "Helvetica Neue", Helvetica, Arial, "Segoe UI", system-ui, sans-serif;
+  --serif: Charter, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;}
+.mla-post *{box-sizing: border-box;}
+.mla-post{-webkit-text-size-adjust: 100%;}
+.mla-post{margin: 0; background: var(--bg); color: var(--ink); font-family: var(--serif); font-size: 19px; line-height: 1.62; overflow-x: hidden;}
+.mla-post a{color: var(--blue);}
+.mla-post .prose,.mla-post .wide{margin: 0 auto; padding: 0 16px;}
+.mla-post .prose{max-width: 42rem;}
+.mla-post .wide{max-width: 62rem;}
+.mla-post header.prose{padding-top: 34px;}
+.mla-post h1{font-family: var(--sans); font-size: clamp(28px, 5.2vw, 44px); line-height: 1.12; margin: 0 0 8px; letter-spacing: -0.01em;}
+.mla-post .by{font-family: var(--sans); color: var(--ink2); font-size: 16px; margin: 0 0 4px;}
+.mla-post h2{font-family: var(--sans); font-size: clamp(22px, 3.4vw, 28px); line-height: 1.2; margin: 2.1em 0 .5em; letter-spacing: -0.005em;}
+.mla-post p{margin: .8em 0;}
+.mla-post .cover{margin: 10px auto 6px; max-width: 520px; padding: 0 16px;}
+.mla-post .cover svg{display: block; width: 100%; height: auto;}
+.mla-post figure{margin: 26px 0;}
+.mla-post figure svg{display: block; width: 100%; height: auto;}
+.mla-post figcaption,.mla-post .cap{font-family: var(--sans); font-size: 15px; line-height: 1.45; color: var(--ink2); margin: 8px 0 0;}
+.mla-post .cap{margin: 6px 0;}
+.mla-post .fig-row{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; align-items: end;}
+.mla-post .fig-pair{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 22px; align-items: start;}
+.mla-post .card{border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 12px;}
+.mla-post svg text{font-family: var(--sans);}
+.mla-post .lbl{font: 600 19px var(--sans); fill: var(--ink);}
+.mla-post .big{font-size: 22px;}
+.mla-post .num{font-family: var(--mono); font-weight: 600;}
+.mla-post .cl{font: 500 13px var(--sans); fill: var(--ink2);}
+.mla-post .t-blue{fill: var(--blue);}
+.mla-post .t-green{fill: var(--green);}
+.mla-post .t-gray{fill: var(--gray);}
+.mla-post .t-purple{fill: var(--purple);}
+.mla-post .t-red{fill: var(--red);}
+.mla-post .a{stroke: var(--c); stroke-linecap: round; fill: none;}
+.mla-post .h{fill: var(--c);}
+.mla-post .grid{stroke: var(--grid); stroke-width: 1;}
+.mla-post .axis{stroke: var(--ink2); stroke-width: 1.4; opacity: .55;}
+.mla-post .faint{stroke: var(--grid); fill: none; stroke-width: 1.3;}
+.mla-post .dash{stroke: var(--ink2); stroke-dasharray: 6 6; stroke-width: 1.7; fill: none;}
+.mla-post .arc{stroke: var(--ink2); stroke-width: 2; fill: none; stroke-dasharray: 4 4;}
+.mla-post .box{fill: var(--panel); stroke: var(--line); stroke-width: 2;}
+.mla-post .node{fill: var(--bg); stroke: var(--blue); stroke-width: 2.4;}
+.mla-post .plus{stroke: var(--blue); stroke-width: 2.4; fill: none;}
+.mla-post .hubdisc{fill: color-mix(in srgb, var(--blue) 9%, transparent);}
+.mla-post .handle{fill: var(--purple); stroke: var(--bg); stroke-width: 3;}
+.mla-post math{font-size: 1.12em;}
+.mla-post math[display="block"]{margin: 1.1em 0;}
+.mla-post math .v,.mla-post mi.v{font-weight: 700;}
+.mla-post .eqrow{display: flex; flex-wrap: wrap; gap: 6px 26px; justify-content: center; margin: 1.1em 0 .4em;}
+.mla-post .eqrow math{margin: 0; math-style: normal; font-size: 1.2em;}
+.mla-post .ctrls{display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0;}
+.mla-post .btn,.mla-post .tab{font: 600 17px var(--sans); min-height: 44px; min-width: 88px; padding: 8px 18px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; cursor: pointer; touch-action: manipulation;}
+.mla-post .btn:hover,.mla-post .tab:hover{border-color: var(--blue);}
+.mla-post .btn:focus-visible,.mla-post .tab:focus-visible,.mla-post input:focus-visible{outline: 3px solid var(--blue); outline-offset: 2px;}
+.mla-post .tab{min-width: 0; flex: 1 1 14em; text-align: center;}
+.mla-post .tab[aria-selected="true"]{border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, var(--bg));}
+.mla-post .tabs{display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;}
+.mla-post .sl{display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 10px 0; font: 600 16px var(--sans);}
+.mla-post .sl .t{flex: 1 1 100%; display: flex; justify-content: space-between; gap: 10px;}
+.mla-post .sl input[type=range]{flex: 1 1 180px; min-height: 44px; margin: 0; accent-color: var(--purple);}
+.mla-post .chk{display: flex; align-items: center; gap: 10px; font: 600 16px var(--sans); min-height: 44px; margin: 6px 0;}
+.mla-post .chk input{width: 24px; height: 24px; accent-color: var(--blue);}
+.mla-post output{font-family: var(--mono);}
+.mla-post .readout{font: 500 16px/1.45 var(--sans); margin: 8px 0;}
+.mla-post .legend{display: flex; flex-wrap: wrap; gap: 4px 16px; font: 600 14px var(--sans); margin: 8px 0 0; color: var(--ink2);}
+.mla-post .chip{display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; background: var(--c);}
+.mla-post .sim{border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 14px; margin: 22px 0;}
+.mla-post .ctrlbar{display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 24px; align-items: center; margin-bottom: 12px;}
+.mla-post .ctrlbar .chk{grid-column: 1 / -1;}
+.mla-post .sim-grid{display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 18px; align-items: start;}
+.mla-post svg.plane{background: var(--bg); border-radius: 10px; border: 1px solid var(--line);}
+.mla-post .mini{display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;}
+.mla-post .mini figure{margin: 0;}
+.mla-post .mini svg{background: var(--bg); border-radius: 8px; border: 1px solid var(--line);}
+.mla-post table.scores{width: 100%; border-collapse: collapse; font: 500 15px var(--sans); table-layout: fixed; margin: 8px 0;}
+.mla-post table.scores th,.mla-post table.scores td{border-bottom: 1px solid var(--line); padding: 5px 4px; text-align: left;}
+.mla-post table.scores th[scope=row]{font-weight: 700;}
+.mla-post table.scores .num{text-align: right; font-family: var(--mono);}
+.mla-post table.scores td.pbar{width: 32%;}
+.mla-post table.scores tr.top{background: var(--amber);}
+.mla-post table.scores tr.tgt th{color: var(--green);}
+.mla-post td.pbar{position: relative;}
+.mla-post td.pbar span{position: absolute; left: 0; top: 4px; bottom: 4px; background: color-mix(in srgb, var(--green) 30%, transparent); border-radius: 3px;}
+.mla-post td.pbar b{position: relative; padding-left: 4px; font-family: var(--mono); font-weight: 600;}
+.mla-post .pull{font: 600 clamp(20px, 3vw, 24px)/1.35 var(--sans); border-left: 4px solid var(--purple); padding: 4px 0 4px 16px; margin: 1.4em 0;}
+.mla-post .foot{font: 14px/1.5 var(--sans); color: var(--ink2); margin-top: 3em; padding-bottom: 48px; border-top: 1px solid var(--line); padding-top: 14px;}
+.mla-post .bdg circle{fill: var(--blue); stroke: var(--bg); stroke-width: 2;}
+.mla-post .bdg text{fill: var(--bg); font: 700 13px var(--sans);}
+.mla-post .narrow{max-width: 36rem; margin-left: auto; margin-right: auto;}
+.mla-post [hidden]{display: none !important;}
+@media (max-width: 860px){.mla-post .sim-grid{grid-template-columns: minmax(0, 1fr);}
+.mla-post{font-size: 18px;}}
+@media (max-width: 640px){.mla-post .ctrlbar{grid-template-columns: minmax(0, 1fr);}}
+@media (max-width: 520px){.mla-post .lbl{font-size: 24px;}
+.mla-post .big{font-size: 27px;}
+.mla-post .cl{font-size: 16px;}}
+@media (max-width: 480px){.mla-post table.scores{font-size: 13px;}
+.mla-post table.scores th,.mla-post table.scores td{padding: 5px 2px;}
+.mla-post .sim{padding: 10px; border-radius: 12px;}
+.mla-post .mini{grid-template-columns: minmax(0, 1fr);}}
+@media (prefers-reduced-motion: reduce){.mla-post *{scroll-behavior: auto !important;}}
+.mla-post{--orange: #ea580c;}
+.mla-post .t-orange{fill: var(--orange);}
+.mla-post h3{font-family: var(--sans); font-size: clamp(19px, 2.6vw, 22px); line-height: 1.25; margin: 1.8em 0 .4em;}
+.mla-post .wip{font: 600 15px/1.45 var(--sans); color: var(--ink2); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px;}
+.mla-post .mla-net{display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto;}
+.mla-post .mla-nt{font: 700 24px var(--sans); fill: var(--ink);}
+.mla-post .mla-nd{font: 500 22px var(--sans); fill: var(--ink2);}
+.mla-post .mla-nsym{font: italic 500 28px var(--serif); fill: var(--ink);}
+.mla-post .mla-nw{font-family: var(--serif); font-style: italic; fill: var(--ink);}
+.mla-post .mla-nsub{font-size: 18px; font-style: normal;}
+.mla-post .mla-edge{stroke: var(--gray); stroke-width: 1.2; opacity: .5;}
+.mla-post .mla-latbox{fill: color-mix(in srgb, var(--orange) 10%, var(--panel)); stroke: var(--orange); stroke-width: 2; stroke-dasharray: 7 6;}
+.mla-post .mla-nin{fill: var(--blue);}
+.mla-post .mla-nlat{fill: var(--orange);}
+@media (max-width: 480px){.mla-post .mla-nt{font-size: 26px;}
+.mla-post .mla-nd{font-size: 26px;}
+.mla-post .mla-nsym{font-size: 32px;}
+.mla-post .mla-nsub{font-size: 21px;}}
+.mla-post .mla-t{font: 700 20px var(--sans); fill: var(--ink);}
+.mla-post .mla-s{font: 500 18px var(--sans); fill: var(--ink2);}
+.mla-post .mla-sub{font-size: 18px;}
+.mla-post .mla-sub2{font-size: 18px;}
+.mla-post .mla-fwd-bar{fill: color-mix(in srgb, var(--blue) 22%, var(--bg)); stroke: var(--blue); stroke-width: 2;}
+.mla-post .mla-fwd-mat{fill: color-mix(in srgb, var(--blue) 10%, var(--bg)); stroke: var(--blue); stroke-width: 2;}
+.mla-post .mla-lat-bar{fill: color-mix(in srgb, var(--orange) 45%, var(--bg)); stroke: var(--orange); stroke-width: 2.4;}
+.mla-post .mla-cellline{stroke: var(--bg); stroke-width: 1; opacity: .7;}
+.mla-post .mla-loss{fill: color-mix(in srgb, var(--red) 10%, var(--bg)); stroke: var(--red); stroke-width: 2.4;}
+.mla-post .mla-cmp{fill: none; stroke: var(--gray); stroke-width: 2.4;}
+.mla-post .mla-bar{stroke: var(--red); stroke-width: 2;}
+.mla-post .mla-bwd{fill: none; stroke: var(--red); stroke-width: 2.6; stroke-dasharray: 8 6;}
+.mla-post .mla-bwd-a line{stroke-dasharray: 8 6;}
+.mla-post .mla-ae{max-width: 520px; margin: 0 auto;}
+.mla-post .mla-serif{font-family: var(--serif); font-size: 22px;}
+.mla-post .mla-sim{max-width: 640px; margin-left: auto; margin-right: auto; padding: 18px;}
+.mla-post .mla-sim .mla-plane{display: block; width: 100%; height: auto;}
+.mla-post .mla-ax{stroke: var(--ink2); stroke-width: 1.3; opacity: .6;}
+.mla-post .mla-axis{stroke: var(--orange); stroke-width: 4; stroke-linecap: round;}
+.mla-post .mla-pt{fill: var(--blue);}
+.mla-post .mla-rec{fill: var(--orange);}
+.mla-post .mla-mean{fill: var(--gray); stroke: var(--panel); stroke-width: 2;}
+.mla-post .mla-sim figcaption{font: 500 14px var(--sans); color: var(--ink2); margin: 8px 0 0;}
+.mla-post .mla-legend{display: flex; flex-wrap: wrap; gap: 4px 22px; font: 500 17px var(--sans); color: var(--ink2); margin: 8px 0 14px;}
+.mla-post .mla-dot{display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 8px; vertical-align: -1px;}
+.mla-post .mla-dot-b{background: var(--blue);}
+.mla-post .mla-dot-o{background: var(--orange);}
+.mla-post .mla-row{display: flex; justify-content: space-between; align-items: baseline; font: 600 19px var(--sans); color: var(--ink2);}
+.mla-post .mla-row output{font: 700 21px var(--sans); color: var(--ink);}
+.mla-post .mla-range{width: 100%; min-height: 44px; margin: 6px 0; accent-color: var(--orange);}
+.mla-post .mla-hr{border: 0; border-top: 1px solid var(--line); margin: 12px 0 14px;}
+.mla-post .mla-k{font: 500 17px var(--sans); color: var(--ink2); margin: 0;}
+.mla-post .mla-big{font: 700 34px/1.2 var(--sans); color: var(--green); margin: 4px 0 8px; font-variant-numeric: tabular-nums;}
+.mla-post .mla-hint{font: 500 16px/1.45 var(--sans); color: var(--ink2); margin: 0 0 12px;}
+.mla-post .mla-small{font: 500 14px var(--sans); color: var(--ink2); margin: 0 0 8px;}
+.mla-post .mla-btns{display: flex; flex-wrap: wrap; gap: 8px;}
+.mla-post .mla-sim .mla-btn{font-size: 14px; min-height: 44px; min-width: 0; padding: 6px 12px; color: var(--ink2);}
+@media (max-width: 480px){.mla-post .mla-sim{padding: 8px;}}
+.mla-post .mla-ex-wrap{overflow-x: auto; margin: .6em 0 1em;}
+.mla-post .mla-ex{width: 100%; border-collapse: collapse; font: 500 16px var(--sans);}
+.mla-post .mla-ex th,.mla-post .mla-ex td{border-bottom: 1px solid var(--line); padding: 6px 6px; text-align: left; vertical-align: top;}
+.mla-post .mla-ex thead th{font-weight: 700;}
+.mla-post .mla-ex thead th:nth-child(2){color: var(--green);}
+.mla-post .mla-ex thead th:nth-child(3){color: var(--red);}
+.mla-post .mla-ex tbody th{font-weight: 600; color: var(--ink2);}
+@media (max-width: 480px){.mla-post .mla-ex{font-size: 14px;}
+.mla-post .mla-ex th,.mla-post .mla-ex td{padding: 5px 3px;}
+.mla-post .mla-ex mjx-container{font-size: 88% !important;}}
+@media (max-width: 360px){.mla-post .mla-ex{font-size: 13px;}
+.mla-post .mla-ex th,.mla-post .mla-ex td{padding: 4px 2px;}
+.mla-post .mla-ex mjx-container{font-size: 80% !important;}}
+.mla-post .mla-kvfig{display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto;}
+.mla-post .mla-cache-bar{fill: color-mix(in srgb, var(--green) 24%, var(--bg)); stroke: var(--green); stroke-width: 2;}
+.mla-post .mla-cache-box{fill: none; stroke: var(--green); stroke-width: 2.4; stroke-dasharray: 8 6;}
+.mla-post .mla-ghost{fill: none; stroke: var(--green); stroke-width: 2; stroke-dasharray: 6 6;}
+.mla-post .mla-base{stroke: var(--line); stroke-width: 2;}
+.mla-post .mla-dotop{fill: var(--red);}
+.mla-post .mla-muted{font-size: 20px;}
+.mla-post .mla-onbar{fill: var(--ink);}
+.mla-post .mla-kvt thead th:nth-child(n){color: var(--ink); font-weight: 700;}
+.mla-post .mla-kvt td:nth-child(n+2){font-variant-numeric: tabular-nums;}
+@media (max-width: 480px){.mla-post .mla-muted{font-size: 24px;}}
+[data-theme="dark"] .mla-post{--bg: #1a1d27; --ink: #d0d0dc; --ink2: #a3a8ba; --line: #343a4d; --panel: #222636; --grid: #2a3042; --blue: #6aa6ff; --green: #4ade80; --gray: #9aa5b5; --purple: #c28bff; --red: #ff7b7b; --amber: #3a3413;}
+.mla-post{background: transparent; font-size: 17px; line-height: 1.6; margin: 0; overflow-x: visible;}
+.mla-post .prose, .mla-post .wide {max-width: none; padding: 0;}
+.mla-post .cover {padding: 0;}
+.mla-post a, .mla-post a:visited {color: var(--blue);}
+.mla-post a:hover {text-decoration: underline;}
+.mla-post h2 {font-weight: 700; padding: 0; line-height: 1.2;}
+.mla-post p {margin: .8em 0; line-height: 1.6;}
+.mla-post .sim-grid {grid-template-columns: minmax(0, 1fr);}
+.mla-post table.scores {margin: 8px 0;}
+.mla-post table.scores th, .mla-post table.scores td {line-height: 1.3;}
+[data-theme="dark"] .mla-post{--orange: #fb923c;}
+.mla-post h3 {font-weight: 700; padding: 0;}
+</style>
+
+{% raw %}
+<div class="mla-post">
+<main>
+<section class="mla-section" id="mla-cache-h">
+<div class="prose">
+<h2>What if we just cached the hidden representation?</h2>
+<p data-s2="1">What does Llama 2 7B store while generating text one token at a time (decoding)? <a href="https://huggingface.co/docs/transformers/main/model_doc/llama2">Its config</a>: 32 layers, 32 heads of 128 dimensions each, standard multi-head attention.</p>
+<p data-s2="1">At each layer, every token has a contextualized hidden representation \(h\) of 4,096 numbers: the normalized hidden state fed into the attention projections, not the token embedding or the token ID. Each head turns \(h\) into a 128-number key \(k\) and value \(v\) with its own learned \(W_K\) and \(W_V\) (128 × 4,096):</p>
+$$k = W_K\,h \qquad v = W_V\,h$$
+<p data-s2="1">Across 32 heads that is 4,096 key numbers plus 4,096 value numbers: 8,192 numbers per token per layer, or 16 KiB in FP16 (2 bytes each). Storing these keys and values is the KV cache. It is itself a compute optimization, spending memory so decoding never recomputes them.</p>
+</div>
+
+<div class="wide">
+<figure id="mla-fig-kv" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 450" role="img" aria-label="One token at one layer: its hidden state h of 4,096 numbers feeds every head; each head applies its own W K and W V to make a 128-number key and value. Heads 1, 2 and 32 are drawn, with 29 more in between. All keys and values together are the KV cache entry: 8,192 numbers, 16 KiB in FP16" xmlns="http://www.w3.org/2000/svg">
+<text x="300" y="30" text-anchor="middle" class="mla-nt t-blue">hidden state <tspan class="mla-nw">h</tspan> · 4,096 numbers</text>
+<rect x="60" y="42" width="480" height="32" rx="4" class="mla-fwd-bar"/><line x1="90" y1="45" x2="90" y2="71" class="mla-cellline"/><line x1="120" y1="45" x2="120" y2="71" class="mla-cellline"/><line x1="150" y1="45" x2="150" y2="71" class="mla-cellline"/><line x1="180" y1="45" x2="180" y2="71" class="mla-cellline"/><line x1="210" y1="45" x2="210" y2="71" class="mla-cellline"/><line x1="240" y1="45" x2="240" y2="71" class="mla-cellline"/><line x1="270" y1="45" x2="270" y2="71" class="mla-cellline"/><line x1="300" y1="45" x2="300" y2="71" class="mla-cellline"/><line x1="330" y1="45" x2="330" y2="71" class="mla-cellline"/><line x1="360" y1="45" x2="360" y2="71" class="mla-cellline"/><line x1="390" y1="45" x2="390" y2="71" class="mla-cellline"/><line x1="420" y1="45" x2="420" y2="71" class="mla-cellline"/><line x1="450" y1="45" x2="450" y2="71" class="mla-cellline"/><line x1="480" y1="45" x2="480" y2="71" class="mla-cellline"/><line x1="510" y1="45" x2="510" y2="71" class="mla-cellline"/>
+<g style="--c:var(--blue)" ><line x1="300" y1="76" x2="114.78" y2="115.89" class="a" stroke-width="2"/><polygon class="h" points="105,118 113.72,111.01 115.83,120.78"/></g>
+<text x="105" y="142" text-anchor="middle" class="mla-nd">head 1</text>
+<rect x="48" y="156" width="52" height="40" rx="6" class="mla-fwd-mat"/><text x="74" y="184" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">K</tspan></text>
+<g style="--c:var(--blue)" ><line x1="74" y1="197" x2="74" y2="217" class="a" stroke-width="2"/><polygon class="h" points="74,226 69.5,217 78.5,217"/></g>
+<rect x="55" y="228" width="38" height="28" rx="4" class="mla-cache-bar"/>
+<text x="74" y="286" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
+<text x="74" y="316" text-anchor="middle" class="mla-nd">128</text>
+<rect x="110" y="156" width="52" height="40" rx="6" class="mla-fwd-mat"/><text x="136" y="184" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">V</tspan></text>
+<g style="--c:var(--blue)" ><line x1="136" y1="197" x2="136" y2="217" class="a" stroke-width="2"/><polygon class="h" points="136,226 131.5,217 140.5,217"/></g>
+<rect x="117" y="228" width="38" height="28" rx="4" class="mla-cache-bar"/>
+<text x="136" y="286" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
+<text x="136" y="316" text-anchor="middle" class="mla-nd">128</text>
+<g style="--c:var(--blue)" ><line x1="300" y1="76" x2="243.4" y2="112.57" class="a" stroke-width="2"/><polygon class="h" points="235,118 240.69,108.37 246.11,116.77"/></g>
+<text x="235" y="142" text-anchor="middle" class="mla-nd">head 2</text>
+<rect x="178" y="156" width="52" height="40" rx="6" class="mla-fwd-mat"/><text x="204" y="184" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">K</tspan></text>
+<g style="--c:var(--blue)" ><line x1="204" y1="197" x2="204" y2="217" class="a" stroke-width="2"/><polygon class="h" points="204,226 199.5,217 208.5,217"/></g>
+<rect x="185" y="228" width="38" height="28" rx="4" class="mla-cache-bar"/>
+<text x="204" y="286" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">2</tspan></text>
+<text x="204" y="316" text-anchor="middle" class="mla-nd">128</text>
+<rect x="240" y="156" width="52" height="40" rx="6" class="mla-fwd-mat"/><text x="266" y="184" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">V</tspan></text>
+<g style="--c:var(--blue)" ><line x1="266" y1="197" x2="266" y2="217" class="a" stroke-width="2"/><polygon class="h" points="266,226 261.5,217 270.5,217"/></g>
+<rect x="247" y="228" width="38" height="28" rx="4" class="mla-cache-bar"/>
+<text x="266" y="286" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">2</tspan></text>
+<text x="266" y="316" text-anchor="middle" class="mla-nd">128</text>
+<g style="--c:var(--blue)" stroke-dasharray="5 5"><line x1="300" y1="76" x2="356.6" y2="112.57" class="a" stroke-width="2"/><polygon class="h" points="365,118 353.89,116.77 359.31,108.37"/></g>
+<text x="365" y="142" text-anchor="middle" class="mla-nd">29 more</text>
+<text x="365" y="184" text-anchor="middle" class="mla-nt">⋯</text>
+<text x="365" y="256" text-anchor="middle" class="mla-nt">⋯</text>
+<g style="--c:var(--blue)" ><line x1="300" y1="76" x2="485.22" y2="115.89" class="a" stroke-width="2"/><polygon class="h" points="495,118 484.17,120.78 486.28,111.01"/></g>
+<text x="495" y="142" text-anchor="middle" class="mla-nd">head 32</text>
+<rect x="438" y="156" width="52" height="40" rx="6" class="mla-fwd-mat"/><text x="464" y="184" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">K</tspan></text>
+<g style="--c:var(--blue)" ><line x1="464" y1="197" x2="464" y2="217" class="a" stroke-width="2"/><polygon class="h" points="464,226 459.5,217 468.5,217"/></g>
+<rect x="445" y="228" width="38" height="28" rx="4" class="mla-cache-bar"/>
+<text x="464" y="286" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">32</tspan></text>
+<text x="464" y="316" text-anchor="middle" class="mla-nd">128</text>
+<rect x="500" y="156" width="52" height="40" rx="6" class="mla-fwd-mat"/><text x="526" y="184" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">V</tspan></text>
+<g style="--c:var(--blue)" ><line x1="526" y1="197" x2="526" y2="217" class="a" stroke-width="2"/><polygon class="h" points="526,226 521.5,217 530.5,217"/></g>
+<rect x="507" y="228" width="38" height="28" rx="4" class="mla-cache-bar"/>
+<text x="526" y="286" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">32</tspan></text>
+<text x="526" y="316" text-anchor="middle" class="mla-nd">128</text>
+<rect x="28" y="212" width="544" height="116" rx="12" class="mla-cache-box"/>
+<text x="300" y="362" text-anchor="middle" class="mla-nt t-green">KV cache, one token, one layer</text>
+<text x="300" y="394" text-anchor="middle" class="mla-nd">32 × (128 + 128) = 8,192 numbers</text>
+<text x="300" y="426" text-anchor="middle" class="mla-nd">= 16 KiB in FP16 (2 bytes each)</text>
+</svg>
+<figcaption>Figure 1. One token at one layer of Llama 2 7B. Every head projects the same \(h\) with its own \(W_K\) and \(W_V\); the 32 keys and 32 values together are what the KV cache stores.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p data-s2="1">All 64 vectors come from one \(h\). As a thought experiment (not how MLA came about, and not something Llama 2 does): what if we cached \(h\) instead?</p>
+<div class="mla-ex-wrap"><table class="mla-ex mla-kvt" id="mla-kvt-size">
+<thead><tr><th scope="col">FP16, Llama 2 7B sizes</th><th scope="col">cache \(k\), \(v\)</th><th scope="col">cache \(h\)</th></tr></thead>
+<tbody>
+<tr><th scope="row">numbers per token per layer</th><td>8,192</td><td>4,096</td></tr>
+<tr><th scope="row">bytes per token per layer</th><td>16 KiB</td><td>8 KiB</td></tr>
+<tr><th scope="row">4,096 tokens, one layer</th><td>64 MiB</td><td>32 MiB</td></tr>
+<tr><th scope="row">4,096 tokens, 32 layers</th><td>2 GiB</td><td>1 GiB</td></tr>
+<tr><th scope="row">saving</th><td></td><td>50%</td></tr>
+</tbody></table></div>
+</div>
+
+<div class="wide">
+<figure id="mla-fig-bars" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 500" role="img" aria-label="Bars to scale: caching keys and values stores 8,192 numbers (16 KiB) per token per layer; caching h stores 4,096 numbers (8 KiB), 50% less storage" xmlns="http://www.w3.org/2000/svg">
+<text x="180" y="36" text-anchor="middle" class="mla-nt">cache <tspan class="mla-nw">k</tspan>, <tspan class="mla-nw">v</tspan></text>
+<text x="180" y="66" text-anchor="middle" class="mla-nd">Llama 2 7B</text>
+<text x="420" y="36" text-anchor="middle" class="mla-nt">cache <tspan class="mla-nw">h</tspan></text>
+<text x="420" y="66" text-anchor="middle" class="mla-nd">thought experiment</text>
+<rect x="105" y="100" width="150" height="150" rx="4" class="mla-cache-bar"/>
+<rect x="105" y="250" width="150" height="150" rx="4" class="mla-cache-bar"/>
+<text x="180" y="171" text-anchor="middle" class="mla-nd">keys</text>
+<text x="180" y="201" text-anchor="middle" class="mla-nd">4,096</text>
+<text x="180" y="321" text-anchor="middle" class="mla-nd">values</text>
+<text x="180" y="351" text-anchor="middle" class="mla-nd">4,096</text>
+<rect x="345" y="100" width="150" height="150" rx="4" class="mla-ghost"/>
+<text x="420" y="171" text-anchor="middle" class="mla-nt t-green">50% less</text>
+<text x="420" y="201" text-anchor="middle" class="mla-nt t-green">storage</text>
+<rect x="345" y="250" width="150" height="150" rx="4" class="mla-cache-bar"/>
+<text x="420" y="321" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">h</tspan></text>
+<text x="420" y="351" text-anchor="middle" class="mla-nd">4,096</text>
+<line x1="70" y1="400" x2="530" y2="400" class="mla-base"/>
+<text x="180" y="438" text-anchor="middle" class="mla-nt">8,192 · 16 KiB</text>
+<text x="420" y="438" text-anchor="middle" class="mla-nt">4,096 · 8 KiB</text>
+<text x="300" y="480" text-anchor="middle" class="mla-nd">numbers per token per layer, FP16</text>
+</svg>
+<figcaption>Figure 2. Cached numbers per token per layer, drawn to scale. Caching \(h\) halves the storage without learning any reduction.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p data-s2="1">The catch: every step would re-project every earlier \(h\), the recomputation the cache avoids.</p>
+
+<h3>Moving the projection to the query</h3>
+<p data-s2="1">Matrix multiplication is associative, so the projection can move. One head scores an earlier token by dotting the current 128-number query \(q\) with its key, scaled by \(\sqrt{128}\):</p>
+$$\frac{q^{\mathsf{T}} k}{\sqrt{128}} = \frac{q^{\mathsf{T}} W_K\,h}{\sqrt{128}} = \frac{(W_K^{\mathsf{T}} q)^{\mathsf{T}} h}{\sqrt{128}}$$
+<p data-s2="1">So compute \(q' = W_K^{\mathsf{T}} q\) (4,096 numbers) once per head per step and dot it with each cached \(h\): same score, up to floating-point rounding. For values, with attention weights \(a_i\) on earlier tokens \(i\), average first, then project once.</p>
+$$\sum_i a_i\,W_V\,h_i = W_V \sum_i a_i\,h_i$$
+<p data-s2="1">This rewriting, called absorption, is not unique to MLA; it works for this hypothetical cache too. For now we ignore RoPE, which rotates queries and keys by position between \(W_K h\) and the dot product, complicating key-side absorption; a later part handles it.</p>
+</div>
+
+<div class="wide">
+<figure id="mla-fig-absorb" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 500" role="img" aria-label="One head, one earlier token. Traditional: W K is applied to every earlier token h i when its key is cached, and the current query q of 128 numbers is dotted with the cached 128-number key, 128 MACs. Absorbed: W K transposed is applied once to the query, giving q prime of 4,096 numbers, dotted with the cached 4,096-number h i, 4,096 MACs" xmlns="http://www.w3.org/2000/svg">
+<text x="20" y="34" text-anchor="start" class="mla-nt">Traditional: project when caching</text>
+<text x="20" y="72" text-anchor="start" class="mla-nd mla-muted">current token</text>
+<rect x="330" y="82" width="40" height="28" rx="4" class="mla-fwd-bar"/>
+<text x="350" y="104" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">q</tspan></text>
+<text x="382" y="104" text-anchor="start" class="mla-nd">128</text>
+<circle cx="350" cy="134" r="5" class="mla-dotop"/>
+<text x="366" y="142" text-anchor="start" class="mla-nd t-red">128 MACs</text>
+<text x="20" y="170" text-anchor="start" class="mla-nd mla-muted">each earlier token</text>
+<text x="112" y="202" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">h</tspan><tspan class="mla-nsub" dy="7">i</tspan></text>
+<g style="--c:var(--blue)" ><line x1="134" y1="194" x2="166" y2="194" class="a" stroke-width="2.4"/><polygon class="h" points="176,194 166,199 166,189"/></g>
+<rect x="180" y="174" width="70" height="40" rx="6" class="mla-fwd-mat"/><text x="215" y="202" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">K</tspan></text>
+<g style="--c:var(--blue)" ><line x1="252" y1="194" x2="316" y2="194" class="a" stroke-width="2.4"/><polygon class="h" points="326,194 316,199 316,189"/></g>
+<rect x="330" y="180" width="40" height="28" rx="4" class="mla-cache-bar"/>
+<text x="350" y="202" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">i</tspan></text>
+<text x="382" y="202" text-anchor="start" class="mla-nd">128</text>
+<text x="215" y="238" text-anchor="middle" class="mla-nd t-blue">for every earlier token</text>
+<line x1="20" y1="256" x2="580" y2="256" class="mla-base"/>
+<text x="20" y="298" text-anchor="start" class="mla-nt">Absorbed: project the query once</text>
+<text x="20" y="336" text-anchor="start" class="mla-nd mla-muted">current token</text>
+<rect x="40" y="346" width="40" height="28" rx="4" class="mla-fwd-bar"/>
+<text x="60" y="368" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">q</tspan></text>
+<g style="--c:var(--blue)" ><line x1="82" y1="360" x2="102" y2="360" class="a" stroke-width="2.4"/><polygon class="h" points="112,360 102,365 102,355"/></g>
+<rect x="114" y="340" width="84" height="40" rx="6" class="mla-fwd-mat"/><text x="156" y="368" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">K</tspan><tspan class="mla-nsub" dy="-17">T</tspan></text>
+<g style="--c:var(--blue)" ><line x1="200" y1="360" x2="216" y2="360" class="a" stroke-width="2.4"/><polygon class="h" points="226,360 216,365 216,355"/></g>
+<rect x="230" y="346" width="340" height="28" rx="4" class="mla-fwd-bar"/><line x1="251.25" y1="349" x2="251.25" y2="371" class="mla-cellline"/><line x1="272.5" y1="349" x2="272.5" y2="371" class="mla-cellline"/><line x1="293.75" y1="349" x2="293.75" y2="371" class="mla-cellline"/><line x1="315" y1="349" x2="315" y2="371" class="mla-cellline"/><line x1="336.25" y1="349" x2="336.25" y2="371" class="mla-cellline"/><line x1="357.5" y1="349" x2="357.5" y2="371" class="mla-cellline"/><line x1="378.75" y1="349" x2="378.75" y2="371" class="mla-cellline"/><line x1="400" y1="349" x2="400" y2="371" class="mla-cellline"/><line x1="421.25" y1="349" x2="421.25" y2="371" class="mla-cellline"/><line x1="442.5" y1="349" x2="442.5" y2="371" class="mla-cellline"/><line x1="463.75" y1="349" x2="463.75" y2="371" class="mla-cellline"/><line x1="485" y1="349" x2="485" y2="371" class="mla-cellline"/><line x1="506.25" y1="349" x2="506.25" y2="371" class="mla-cellline"/><line x1="527.5" y1="349" x2="527.5" y2="371" class="mla-cellline"/><line x1="548.75" y1="349" x2="548.75" y2="371" class="mla-cellline"/>
+<text x="400" y="368" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q′</tspan> · 4,096</text>
+<text x="156" y="406" text-anchor="middle" class="mla-nd t-blue">once per step</text>
+<circle cx="400" cy="398" r="5" class="mla-dotop"/>
+<text x="416" y="406" text-anchor="start" class="mla-nd t-red">4,096 MACs</text>
+<text x="20" y="444" text-anchor="start" class="mla-nd mla-muted">each earlier token</text>
+<rect x="230" y="454" width="340" height="28" rx="4" class="mla-cache-bar"/><line x1="251.25" y1="457" x2="251.25" y2="479" class="mla-cellline"/><line x1="272.5" y1="457" x2="272.5" y2="479" class="mla-cellline"/><line x1="293.75" y1="457" x2="293.75" y2="479" class="mla-cellline"/><line x1="315" y1="457" x2="315" y2="479" class="mla-cellline"/><line x1="336.25" y1="457" x2="336.25" y2="479" class="mla-cellline"/><line x1="357.5" y1="457" x2="357.5" y2="479" class="mla-cellline"/><line x1="378.75" y1="457" x2="378.75" y2="479" class="mla-cellline"/><line x1="400" y1="457" x2="400" y2="479" class="mla-cellline"/><line x1="421.25" y1="457" x2="421.25" y2="479" class="mla-cellline"/><line x1="442.5" y1="457" x2="442.5" y2="479" class="mla-cellline"/><line x1="463.75" y1="457" x2="463.75" y2="479" class="mla-cellline"/><line x1="485" y1="457" x2="485" y2="479" class="mla-cellline"/><line x1="506.25" y1="457" x2="506.25" y2="479" class="mla-cellline"/><line x1="527.5" y1="457" x2="527.5" y2="479" class="mla-cellline"/><line x1="548.75" y1="457" x2="548.75" y2="479" class="mla-cellline"/>
+<text x="400" y="476" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">h</tspan><tspan class="mla-nsub" dy="7">i</tspan><tspan dy="-7"> · 4,096</tspan></text>
+</svg>
+<div class="legend"><span><i class="chip" style="--c:var(--green)"></i>cached</span><span><i class="chip" style="--c:var(--blue)"></i>query and projections</span><span><i class="chip" style="--c:var(--red)"></i>score dot product</span></div>
+<figcaption>Figure 3. One head scoring one earlier token \(i\). Traditional: \(W_K\) runs on every earlier token when its key is cached. Absorbed: \(W_K^{\mathsf{T}}\) runs once on the current query, and the dot product widens from 128 to 4,096 numbers. RoPE is ignored here.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<h3>What it costs</h3>
+<p data-s2="1">Count arithmetic in multiply-accumulates (MACs): one multiplication added into a running sum.</p>
+<div class="mla-ex-wrap"><table class="mla-ex mla-kvt" id="mla-kvt-cost">
+<thead><tr><th scope="col">per earlier token, per layer</th><th scope="col">cache \(k\), \(v\)</th><th scope="col">cache \(h\), absorbed</th></tr></thead>
+<tbody>
+<tr><th scope="row">cached numbers</th><td>8,192</td><td>4,096</td></tr>
+<tr><th scope="row">bytes read each step</th><td>16 KiB</td><td>8 KiB</td></tr>
+<tr><th scope="row">dot-product length, one head</th><td>128</td><td>4,096</td></tr>
+<tr><th scope="row">score MACs, 32 heads</th><td>4,096</td><td>131,072</td></tr>
+<tr><th scope="row">value-averaging MACs, 32 heads</th><td>4,096</td><td>131,072</td></tr>
+<tr><th scope="row">relative attention arithmetic</th><td>1×</td><td>32×</td></tr>
+</tbody></table></div>
+<p data-s2="1">The cache halves, but score arithmetic grows 32×, as does value averaging (4,096 numbers per head instead of 128). The query transform and post-averaging projection cost what projecting the new token's key and value did. The 32× is attention dot-product arithmetic, not total inference compute or latency. Memory traffic halves: one shared \(h\) serves all 32 heads, so a step reads 4,096 numbers per earlier token instead of 8,192. Decoding attention is often limited by memory bandwidth, so the outcome depends on the hardware.</p>
+<p data-s2="1">What if we didn't need to store the entire 4096-dimensional hidden representation? What if we could learn a much smaller representation containing just the information necessary for attention?</p>
+<p data-s2="1">That is where a learned latent, like \(z\) from <a href="/blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html">part 1</a>, becomes useful.</p>
+</div>
+</section>
+</main>
+</div>
+{% endraw %}

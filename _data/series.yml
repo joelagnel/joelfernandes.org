@@ -22,12 +22,11 @@
       blurb: "The same idea as a picture of directions in one space."
 
 - key: mla
+  title: "[wip] Advanced Attention: Multi-Headed Latent Attention (MLA)"
   parts:
     - url: /blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html
-      anchor: mla-latent
       name: "But what is a latent?"
-      requires: "But what is a latent?"
-    - url: /blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html
-      anchor: mla-cache-h
+      blurb: "An autoencoder, PCA as a dot product with an interactive simulator, and projections learned from a reconstruction loss."
+    - url: /blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html
       name: "What if we just cached the hidden representation?"
-      requires: "What if we just cached the hidden representation?"
+      blurb: "Caching Llama 2 7B's attention input instead of its keys and values: half the storage, 32 times the score arithmetic."
