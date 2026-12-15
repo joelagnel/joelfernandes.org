@@ -40,13 +40,33 @@ title: Joel Fernandes
 
 <h2>Technical Blog Posts</h2>
 <p><a href="/categories.html">View posts by category</a></p>
+<script>document.documentElement.classList.add('js-series');</script>
 <ul>
+{% assign series_seen = "|" %}
 {% for post in site.posts %}
 {% unless post.categories contains "personal" %}
+{% include series-find.html url=post.url %}
+{% if series_found %}
+{% capture series_key %}|{{ series_found.key }}|{% endcapture %}
+{% unless series_seen contains series_key %}
+{% assign series_seen = series_seen | append: series_found.key | append: "|" %}
+{% include series-home.html series=series_found %}
+{% endunless %}
+{% else %}
 <li><a href="{{ post.url }}">{{ post.title }}</a> <span style="color:#666">({{ post.date | date: "%Y-%m-%d" }})</span></li>
+{% endif %}
 {% endunless %}
 {% endfor %}
 </ul>
+<script>
+document.querySelectorAll('.series-toggle').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.parentNode.classList.toggle('series-open', open);
+  });
+});
+</script>
 
 <h2>Personal Blog Posts</h2>
 <p><a href="/personal.html">View all personal posts</a></p>

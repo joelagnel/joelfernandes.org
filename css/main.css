@@ -590,3 +590,40 @@ div.navmobile { display: none; }
 	div.navmobile a { margin: 0 7px; white-space: nowrap; display: inline-block; }
 	div.navmobile .navsep { color: #999; }
 }
+
+/*****************************************************************************/
+/* Multi-part series: collapsible entry on the home page, list at the top of each part */
+
+li.series { list-style: none; position: relative; margin: 12px 0; }
+.series-toggle { display: none; }
+.js-series .series-toggle {
+  display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
+  width: 44px; height: 44px; padding: 0; margin: -12px 0 -12px -44px;
+  border: 0; background: none; cursor: pointer; color: inherit;
+}
+.series-arrow {
+  width: 0; height: 0; border-style: solid;
+  border-width: 5px 0 5px 8px; border-color: transparent transparent transparent currentColor;
+  transition: transform .15s ease;
+}
+.series-open > .series-toggle .series-arrow { transform: rotate(90deg); }
+.series-toggle:focus-visible { outline: 2px solid #2a6cb0; outline-offset: -8px; border-radius: 6px; }
+.series-count { font-size: 85%; color: #666; border: 1px solid #ccc; border-radius: 999px; padding: 0 .5em; white-space: nowrap; }
+.series-parts { margin-top: .25em; }
+.js-series .series-parts { display: none; }
+.js-series .series-open > .series-parts { display: block; }
+.series-parts li { margin: .15em 0; }
+
+.series-box { border: 1px solid #d5dbe3; border-radius: 8px; padding: .6em 1em .5em; margin: 0 0 1.4em; background: #f6f8fb; }
+.series-box .series-box-title { margin: 0 0 .3em; font-weight: bold; }
+.post .series-box ol { margin: 0 0 0 1.35em; padding: 0; }
+.series-box li { margin: .25em 0; }
+.series-box .series-current { background: #fff3c4; border-radius: 4px; padding: 0 .3em; margin-left: -.3em; }
+.series-box .series-here { color: #666; font-size: 90%; }
+
+[data-theme="dark"] .series-count { color: #a0a0b8; border-color: #3a3f55; }
+[data-theme="dark"] .series-box { background: #1b1e2b; border-color: #2f3448; }
+[data-theme="dark"] .series-box li { color: #c8c8d8; }
+[data-theme="dark"] .series-box .series-current { background: #3a3417; color: #f0e6c0; }
+[data-theme="dark"] .series-box .series-here { color: #a0a0b8; }
+[data-theme="dark"] .series-toggle:focus-visible { outline-color: #7ec8e3; }

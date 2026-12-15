@@ -1,0 +1,33 @@
+# Multi-part articles. The home page shows each series as one collapsible entry
+# (placed where its newest part would be), and every part's page shows the list
+# of parts at the top. A part is either its own post (url) or a section of one
+# post (url + anchor). A part with `requires` is shown only once the post's
+# content contains that text, so a section appears when it is published.
+# `title` is optional: without it the series uses its first part's post title.
+
+- key: weight-tying
+  title: "Weight tying"
+  parts:
+    - url: /blog/2026-08-23/weight-tying-1-two-ends.html
+      name: "The two ends of a transformer"
+      blurb: "What the two matrices actually do, and why they have the same shape."
+    - url: /blog/2026-08-23/weight-tying-2-one-matrix-two-meanings.html
+      name: "How one matrix means two different things"
+      blurb: "Why the same numbers can serve a lookup at the input and a prediction at the output."
+    - url: /blog/2026-08-23/weight-tying-3-what-it-costs.html
+      name: "What it costs and when to stop"
+      blurb: "What sharing does to the gradients, and why large models stop doing it."
+    - url: /blog/2026-12-14/weight-tying-in-llms-why-embedding-and-unembedding-can-share-the-same-matrix.html
+      name: "Why embedding and unembedding can share the same matrix"
+      blurb: "The same idea as a picture of directions in one space."
+
+- key: mla
+  parts:
+    - url: /blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html
+      anchor: mla-latent
+      name: "But what is a latent?"
+      requires: "But what is a latent?"
+    - url: /blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html
+      anchor: mla-cache-h
+      name: "What if we just cached the hidden representation?"
+      requires: "What if we just cached the hidden representation?"

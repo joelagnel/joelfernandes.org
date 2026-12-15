@@ -1,0 +1,8 @@
+{%- include series-find.html url=page.url -%}{%- if series_found -%}{%- include series-parts.html series=series_found -%}{%- if series_shown.size > 1 -%}{%- assign series_sections = series_first.anchor -%}<nav class="series-box" aria-label="{%- if series_sections -%}Parts of this article{%- else -%}Posts in this series{%- endif -%}">
+<p class="series-box-title">{%- if series_sections -%}Parts of this article{%- else -%}{{ series_title }}: a {{ series_shown.size }}-part series{%- endif -%}</p>
+<ol>
+{%- for p in series_shown -%}{%- if p.url == page.url and p.anchor == nil -%}<li class="series-current" aria-current="page"><strong>{{ p.name }}</strong> <span class="series-here">(this post)</span>{%- if p.blurb -%} {{ p.blurb }}{%- endif -%}</li>
+{%- else -%}<li><a href="{{ p.url }}{%- if p.anchor -%}#{{ p.anchor }}{%- endif -%}"><strong>{{ p.name }}</strong></a>{%- if p.blurb -%} {{ p.blurb }}{%- endif -%}</li>
+{%- endif -%}{%- endfor -%}</ol>
+</nav>
+{%- endif -%}{%- endif -%}

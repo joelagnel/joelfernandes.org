@@ -25,15 +25,9 @@ Llama 3.2 1B and 3B tie, Llama 3.1 8B does not. Qwen3 ties up to 4B and stops at
 8B. Two different labs, the same cutoff, which is a hint that something
 size-dependent is going on.
 
-That raises three separate questions, and they take three posts to answer:
-
-1. **This post.** What the two matrices actually do, and why they have the same
-   shape, which is what makes the assignment legal in the first place.
-2. **[How one matrix means two different things](/blog/2026-08-23/weight-tying-2-one-matrix-two-meanings.html).** Why the same numbers
-   can serve a lookup at the input and a prediction at the output, when those
-   are not the same job.
-3. **[What weight tying costs](/blog/2026-08-23/weight-tying-3-what-it-costs.html).** What sharing does to the gradients, and
-   why large models stop doing it.
+That raises three separate questions, and the first three posts of this series take them
+in order. This post covers the first: what the two matrices actually do, and why they
+have the same shape, which is what makes the assignment legal in the first place.
 
 Every tensor below is printed from the real GPT-2 124M weights, not made up.
 

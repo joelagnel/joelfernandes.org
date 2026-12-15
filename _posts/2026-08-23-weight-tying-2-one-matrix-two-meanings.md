@@ -9,7 +9,7 @@ description: "The same 50257 vectors serve a lookup at the input and a predictio
 published: true
 ---
 
-This is part 2 of three on weight tying.
+This is part 2 of the weight tying series.
 [Part 1](/blog/2026-08-23/weight-tying-1-two-ends.html) worked through what `wte` and `lm_head` each do and showed that
 their shapes agree, so this line in llm.c's `train_gpt2.py` is legal:
 

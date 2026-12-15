@@ -1,0 +1,6 @@
+{% include series-parts.html series=include.series %}{% assign newest = "" %}{% for p in series_shown %}{% assign pp = site.posts | where: "url", p.url | first %}{% assign d = pp.date | date: "%Y-%m-%d" %}{% if d > newest %}{% assign newest = d %}{% endif %}{% endfor %}<li class="series">
+<button type="button" class="series-toggle" aria-expanded="false" aria-controls="series-{{ include.series.key }}" aria-label="Show all {{ series_shown.size }} parts of {{ series_title | escape }}"><span class="series-arrow" aria-hidden="true"></span></button><a href="{{ series_first_href }}">{{ series_title }}</a> <span class="series-count">{{ series_shown.size }} parts</span> <span style="color:#666">({{ newest }})</span>
+<ol class="series-parts" id="series-{{ include.series.key }}">
+{% for p in series_shown %}{% assign pp = site.posts | where: "url", p.url | first %}<li><a href="{{ p.url }}{% if p.anchor %}#{{ p.anchor }}{% endif %}">{% if p.anchor %}{{ series_title }}, part {{ forloop.index }}: {{ p.name }}{% else %}{{ pp.title }}{% endif %}</a></li>
+{% endfor %}</ol>
+</li>

@@ -9,7 +9,7 @@ description: "Sharing one tensor between wte and lm_head means two gradients by 
 published: true
 ---
 
-This is the last of three posts on weight tying.
+This is part 3 of the weight tying series.
 [Part 1](/blog/2026-08-23/weight-tying-1-two-ends.html) covered what `wte` and `lm_head` do and why their shapes match.
 [Part 2](/blog/2026-08-23/weight-tying-2-one-matrix-two-meanings.html) covered why one matrix can serve both ends without contradiction.
 

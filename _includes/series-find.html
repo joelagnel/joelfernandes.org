@@ -1,0 +1,1 @@
+{%- comment -%}Sets series_found to the series (from _data/series.yml) that has a part at include.url, or false.{%- endcomment -%}{%- assign series_found = false -%}{%- for s in site.data.series -%}{%- for p in s.parts -%}{%- if p.url == include.url -%}{%- assign series_found = s -%}{%- endif -%}{%- endfor -%}{%- endfor -%}
