@@ -1,1 +1,1 @@
-{% if include.name == "llm" %}LLM{% else %}{{ include.name | replace: "-", " " | capitalize }}{% endif -%}
+{% if include.name == "llm" %}LLM{% elsif include.name == "pca" %}PCA{% else %}{{ include.name | replace: "-", " " | capitalize }}{% endif -%}
