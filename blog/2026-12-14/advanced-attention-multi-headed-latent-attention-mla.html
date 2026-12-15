@@ -620,12 +620,17 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 .mla-post .mla-net{display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto;}
 .mla-post .mla-nt{font: 700 24px var(--sans); fill: var(--ink);}
 .mla-post .mla-nd{font: 500 22px var(--sans); fill: var(--ink2);}
+.mla-post .mla-nsym{font: italic 500 28px var(--serif); fill: var(--ink);}
+.mla-post .mla-nw{font-family: var(--serif); font-style: italic; fill: var(--ink);}
+.mla-post .mla-nsub{font-size: 18px; font-style: normal;}
 .mla-post .mla-edge{stroke: var(--gray); stroke-width: 1.2; opacity: .5;}
 .mla-post .mla-latbox{fill: color-mix(in srgb, var(--orange) 10%, var(--panel)); stroke: var(--orange); stroke-width: 2; stroke-dasharray: 7 6;}
 .mla-post .mla-nin{fill: var(--blue);}
 .mla-post .mla-nlat{fill: var(--orange);}
 @media (max-width: 480px){.mla-post .mla-nt{font-size: 26px;}
-.mla-post .mla-nd{font-size: 26px;}}
+.mla-post .mla-nd{font-size: 26px;}
+.mla-post .mla-nsym{font-size: 32px;}
+.mla-post .mla-nsub{font-size: 21px;}}
 .mla-post .mla-t{font: 700 20px var(--sans); fill: var(--ink);}
 .mla-post .mla-s{font: 500 18px var(--sans); fill: var(--ink2);}
 .mla-post .mla-sub{font-size: 18px;}
@@ -644,10 +649,11 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 .mla-post .mla-sim{max-width: 640px; margin-left: auto; margin-right: auto; padding: 18px;}
 .mla-post .mla-sim .mla-plane{display: block; width: 100%; height: auto;}
 .mla-post .mla-ax{stroke: var(--ink2); stroke-width: 1.3; opacity: .6;}
-.mla-post .mla-axl{font: 500 24px var(--sans); fill: var(--ink2);}
 .mla-post .mla-axis{stroke: var(--orange); stroke-width: 4; stroke-linecap: round;}
 .mla-post .mla-pt{fill: var(--blue);}
 .mla-post .mla-rec{fill: var(--orange);}
+.mla-post .mla-mean{fill: var(--gray); stroke: var(--panel); stroke-width: 2;}
+.mla-post .mla-sim figcaption{font: 500 14px var(--sans); color: var(--ink2); margin: 8px 0 0;}
 .mla-post .mla-legend{display: flex; flex-wrap: wrap; gap: 4px 22px; font: 500 17px var(--sans); color: var(--ink2); margin: 8px 0 14px;}
 .mla-post .mla-dot{display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 8px; vertical-align: -1px;}
 .mla-post .mla-dot-b{background: var(--blue);}
@@ -662,8 +668,7 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 .mla-post .mla-small{font: 500 14px var(--sans); color: var(--ink2); margin: 0 0 8px;}
 .mla-post .mla-btns{display: flex; flex-wrap: wrap; gap: 8px;}
 .mla-post .mla-sim .mla-btn{font-size: 14px; min-height: 44px; min-width: 0; padding: 6px 12px; color: var(--ink2);}
-@media (max-width: 480px){.mla-post .mla-sim{padding: 8px;}
-.mla-post .mla-axl{font-size: 32px;}}
+@media (max-width: 480px){.mla-post .mla-sim{padding: 8px;}}
 .mla-post .mla-ex-wrap{overflow-x: auto; margin: .6em 0 1em;}
 .mla-post .mla-ex{width: 100%; border-collapse: collapse; font: 500 16px var(--sans);}
 .mla-post .mla-ex th,.mla-post .mla-ex td{border-bottom: 1px solid var(--line); padding: 6px 6px; text-align: left; vertical-align: top;}
@@ -705,77 +710,82 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 
 <div class="wide">
 <figure id="mla-fig-net" class="narrow">
-<svg class="mla-net" viewBox="0 0 600 420" role="img" aria-label="An autoencoder: 8 input numbers, each connected to all 3 latent numbers by the encoder, and the 3 latent numbers each connected to all 8 reconstructed numbers by the decoder" xmlns="http://www.w3.org/2000/svg">
+<svg class="mla-net" viewBox="0 0 600 486" role="img" aria-label="An autoencoder: 8 input numbers x, each connected to all 3 latent numbers z by the encoder W down, and the 3 latent numbers each connected to all 8 reconstructed numbers x hat by the decoder W up" xmlns="http://www.w3.org/2000/svg">
 <text x="122" y="34" text-anchor="middle" class="mla-nt">Input</text>
+<text x="122" y="66" text-anchor="middle" class="mla-nsym">x</text>
 <text x="300" y="34" text-anchor="middle" class="mla-nt">Latent</text>
+<text x="300" y="66" text-anchor="middle" class="mla-nsym">z</text>
 <text x="478" y="34" text-anchor="middle" class="mla-nt">Reconstruction</text>
-<line x1="122" y1="74" x2="300" y2="154" class="mla-edge"/>
-<line x1="300" y1="154" x2="478" y2="74" class="mla-edge"/>
-<line x1="122" y1="74" x2="300" y2="198" class="mla-edge"/>
-<line x1="300" y1="198" x2="478" y2="74" class="mla-edge"/>
-<line x1="122" y1="74" x2="300" y2="242" class="mla-edge"/>
-<line x1="300" y1="242" x2="478" y2="74" class="mla-edge"/>
-<line x1="122" y1="110" x2="300" y2="154" class="mla-edge"/>
-<line x1="300" y1="154" x2="478" y2="110" class="mla-edge"/>
-<line x1="122" y1="110" x2="300" y2="198" class="mla-edge"/>
-<line x1="300" y1="198" x2="478" y2="110" class="mla-edge"/>
-<line x1="122" y1="110" x2="300" y2="242" class="mla-edge"/>
-<line x1="300" y1="242" x2="478" y2="110" class="mla-edge"/>
-<line x1="122" y1="146" x2="300" y2="154" class="mla-edge"/>
-<line x1="300" y1="154" x2="478" y2="146" class="mla-edge"/>
-<line x1="122" y1="146" x2="300" y2="198" class="mla-edge"/>
-<line x1="300" y1="198" x2="478" y2="146" class="mla-edge"/>
-<line x1="122" y1="146" x2="300" y2="242" class="mla-edge"/>
-<line x1="300" y1="242" x2="478" y2="146" class="mla-edge"/>
-<line x1="122" y1="182" x2="300" y2="154" class="mla-edge"/>
-<line x1="300" y1="154" x2="478" y2="182" class="mla-edge"/>
-<line x1="122" y1="182" x2="300" y2="198" class="mla-edge"/>
-<line x1="300" y1="198" x2="478" y2="182" class="mla-edge"/>
-<line x1="122" y1="182" x2="300" y2="242" class="mla-edge"/>
-<line x1="300" y1="242" x2="478" y2="182" class="mla-edge"/>
-<line x1="122" y1="218" x2="300" y2="154" class="mla-edge"/>
-<line x1="300" y1="154" x2="478" y2="218" class="mla-edge"/>
-<line x1="122" y1="218" x2="300" y2="198" class="mla-edge"/>
-<line x1="300" y1="198" x2="478" y2="218" class="mla-edge"/>
-<line x1="122" y1="218" x2="300" y2="242" class="mla-edge"/>
-<line x1="300" y1="242" x2="478" y2="218" class="mla-edge"/>
-<line x1="122" y1="254" x2="300" y2="154" class="mla-edge"/>
-<line x1="300" y1="154" x2="478" y2="254" class="mla-edge"/>
-<line x1="122" y1="254" x2="300" y2="198" class="mla-edge"/>
-<line x1="300" y1="198" x2="478" y2="254" class="mla-edge"/>
-<line x1="122" y1="254" x2="300" y2="242" class="mla-edge"/>
-<line x1="300" y1="242" x2="478" y2="254" class="mla-edge"/>
-<line x1="122" y1="290" x2="300" y2="154" class="mla-edge"/>
-<line x1="300" y1="154" x2="478" y2="290" class="mla-edge"/>
-<line x1="122" y1="290" x2="300" y2="198" class="mla-edge"/>
-<line x1="300" y1="198" x2="478" y2="290" class="mla-edge"/>
-<line x1="122" y1="290" x2="300" y2="242" class="mla-edge"/>
-<line x1="300" y1="242" x2="478" y2="290" class="mla-edge"/>
-<line x1="122" y1="326" x2="300" y2="154" class="mla-edge"/>
-<line x1="300" y1="154" x2="478" y2="326" class="mla-edge"/>
-<line x1="122" y1="326" x2="300" y2="198" class="mla-edge"/>
-<line x1="300" y1="198" x2="478" y2="326" class="mla-edge"/>
-<line x1="122" y1="326" x2="300" y2="242" class="mla-edge"/>
-<line x1="300" y1="242" x2="478" y2="326" class="mla-edge"/>
-<rect x="270" y="120" width="60" height="156" rx="14" class="mla-latbox"/>
-<circle cx="122" cy="74" r="12" class="mla-nin"/><circle cx="478" cy="74" r="12" class="mla-nin"/>
-<circle cx="122" cy="110" r="12" class="mla-nin"/><circle cx="478" cy="110" r="12" class="mla-nin"/>
-<circle cx="122" cy="146" r="12" class="mla-nin"/><circle cx="478" cy="146" r="12" class="mla-nin"/>
-<circle cx="122" cy="182" r="12" class="mla-nin"/><circle cx="478" cy="182" r="12" class="mla-nin"/>
-<circle cx="122" cy="218" r="12" class="mla-nin"/><circle cx="478" cy="218" r="12" class="mla-nin"/>
-<circle cx="122" cy="254" r="12" class="mla-nin"/><circle cx="478" cy="254" r="12" class="mla-nin"/>
-<circle cx="122" cy="290" r="12" class="mla-nin"/><circle cx="478" cy="290" r="12" class="mla-nin"/>
-<circle cx="122" cy="326" r="12" class="mla-nin"/><circle cx="478" cy="326" r="12" class="mla-nin"/>
-<circle cx="300" cy="154" r="17" class="mla-nlat"/>
-<circle cx="300" cy="198" r="17" class="mla-nlat"/>
-<circle cx="300" cy="242" r="17" class="mla-nlat"/>
-<text x="122" y="368" text-anchor="middle" class="mla-nd">8 dimensions</text>
-<text x="478" y="368" text-anchor="middle" class="mla-nd">8 dimensions</text>
-<text x="300" y="308" text-anchor="middle" class="mla-nd t-orange">3 dimensions</text>
-<text x="211" y="406" text-anchor="middle" class="mla-nd">Encoder</text>
-<text x="389" y="406" text-anchor="middle" class="mla-nd">Decoder</text>
+<text x="478" y="66" text-anchor="middle" class="mla-nsym">x̂</text>
+<line x1="122" y1="104" x2="300" y2="184" class="mla-edge"/>
+<line x1="300" y1="184" x2="478" y2="104" class="mla-edge"/>
+<line x1="122" y1="104" x2="300" y2="228" class="mla-edge"/>
+<line x1="300" y1="228" x2="478" y2="104" class="mla-edge"/>
+<line x1="122" y1="104" x2="300" y2="272" class="mla-edge"/>
+<line x1="300" y1="272" x2="478" y2="104" class="mla-edge"/>
+<line x1="122" y1="140" x2="300" y2="184" class="mla-edge"/>
+<line x1="300" y1="184" x2="478" y2="140" class="mla-edge"/>
+<line x1="122" y1="140" x2="300" y2="228" class="mla-edge"/>
+<line x1="300" y1="228" x2="478" y2="140" class="mla-edge"/>
+<line x1="122" y1="140" x2="300" y2="272" class="mla-edge"/>
+<line x1="300" y1="272" x2="478" y2="140" class="mla-edge"/>
+<line x1="122" y1="176" x2="300" y2="184" class="mla-edge"/>
+<line x1="300" y1="184" x2="478" y2="176" class="mla-edge"/>
+<line x1="122" y1="176" x2="300" y2="228" class="mla-edge"/>
+<line x1="300" y1="228" x2="478" y2="176" class="mla-edge"/>
+<line x1="122" y1="176" x2="300" y2="272" class="mla-edge"/>
+<line x1="300" y1="272" x2="478" y2="176" class="mla-edge"/>
+<line x1="122" y1="212" x2="300" y2="184" class="mla-edge"/>
+<line x1="300" y1="184" x2="478" y2="212" class="mla-edge"/>
+<line x1="122" y1="212" x2="300" y2="228" class="mla-edge"/>
+<line x1="300" y1="228" x2="478" y2="212" class="mla-edge"/>
+<line x1="122" y1="212" x2="300" y2="272" class="mla-edge"/>
+<line x1="300" y1="272" x2="478" y2="212" class="mla-edge"/>
+<line x1="122" y1="248" x2="300" y2="184" class="mla-edge"/>
+<line x1="300" y1="184" x2="478" y2="248" class="mla-edge"/>
+<line x1="122" y1="248" x2="300" y2="228" class="mla-edge"/>
+<line x1="300" y1="228" x2="478" y2="248" class="mla-edge"/>
+<line x1="122" y1="248" x2="300" y2="272" class="mla-edge"/>
+<line x1="300" y1="272" x2="478" y2="248" class="mla-edge"/>
+<line x1="122" y1="284" x2="300" y2="184" class="mla-edge"/>
+<line x1="300" y1="184" x2="478" y2="284" class="mla-edge"/>
+<line x1="122" y1="284" x2="300" y2="228" class="mla-edge"/>
+<line x1="300" y1="228" x2="478" y2="284" class="mla-edge"/>
+<line x1="122" y1="284" x2="300" y2="272" class="mla-edge"/>
+<line x1="300" y1="272" x2="478" y2="284" class="mla-edge"/>
+<line x1="122" y1="320" x2="300" y2="184" class="mla-edge"/>
+<line x1="300" y1="184" x2="478" y2="320" class="mla-edge"/>
+<line x1="122" y1="320" x2="300" y2="228" class="mla-edge"/>
+<line x1="300" y1="228" x2="478" y2="320" class="mla-edge"/>
+<line x1="122" y1="320" x2="300" y2="272" class="mla-edge"/>
+<line x1="300" y1="272" x2="478" y2="320" class="mla-edge"/>
+<line x1="122" y1="356" x2="300" y2="184" class="mla-edge"/>
+<line x1="300" y1="184" x2="478" y2="356" class="mla-edge"/>
+<line x1="122" y1="356" x2="300" y2="228" class="mla-edge"/>
+<line x1="300" y1="228" x2="478" y2="356" class="mla-edge"/>
+<line x1="122" y1="356" x2="300" y2="272" class="mla-edge"/>
+<line x1="300" y1="272" x2="478" y2="356" class="mla-edge"/>
+<rect x="270" y="150" width="60" height="156" rx="14" class="mla-latbox"/>
+<circle cx="122" cy="104" r="12" class="mla-nin"/><circle cx="478" cy="104" r="12" class="mla-nin"/>
+<circle cx="122" cy="140" r="12" class="mla-nin"/><circle cx="478" cy="140" r="12" class="mla-nin"/>
+<circle cx="122" cy="176" r="12" class="mla-nin"/><circle cx="478" cy="176" r="12" class="mla-nin"/>
+<circle cx="122" cy="212" r="12" class="mla-nin"/><circle cx="478" cy="212" r="12" class="mla-nin"/>
+<circle cx="122" cy="248" r="12" class="mla-nin"/><circle cx="478" cy="248" r="12" class="mla-nin"/>
+<circle cx="122" cy="284" r="12" class="mla-nin"/><circle cx="478" cy="284" r="12" class="mla-nin"/>
+<circle cx="122" cy="320" r="12" class="mla-nin"/><circle cx="478" cy="320" r="12" class="mla-nin"/>
+<circle cx="122" cy="356" r="12" class="mla-nin"/><circle cx="478" cy="356" r="12" class="mla-nin"/>
+<circle cx="300" cy="184" r="17" class="mla-nlat"/>
+<circle cx="300" cy="228" r="17" class="mla-nlat"/>
+<circle cx="300" cy="272" r="17" class="mla-nlat"/>
+<text x="122" y="398" text-anchor="middle" class="mla-nd">8 dimensions</text>
+<text x="478" y="398" text-anchor="middle" class="mla-nd">8 dimensions</text>
+<text x="300" y="338" text-anchor="middle" class="mla-nd t-orange">3 dimensions</text>
+<text x="211" y="440" text-anchor="middle" class="mla-nd">Encoder</text>
+<text x="211" y="470" text-anchor="middle" class="mla-nd mla-nw">W<tspan class="mla-nsub" dy="7">down</tspan></text>
+<text x="389" y="440" text-anchor="middle" class="mla-nd">Decoder</text>
+<text x="389" y="470" text-anchor="middle" class="mla-nd mla-nw">W<tspan class="mla-nsub" dy="7">up</tspan></text>
 </svg>
-<figcaption>Figure 1. An autoencoder squeezes 8 numbers into a 3-number latent and expands them back.</figcaption>
+<figcaption>Figure 1. An autoencoder squeezes 8 numbers \(x\) into a 3-number latent \(z\) with \(W_{\text{down}}\), and expands them back into \(\hat{x}\) with \(W_{\text{up}}\).</figcaption>
 </figure>
 </div>
 
@@ -786,7 +796,7 @@ $$\hat{x} = W_{\text{up}}\,z$$
 <p data-item="0">The latent vector \(z\) is forced to capture the most useful information about \(x\), because it has fewer dimensions.</p>
 <p data-item="0">Imagine compressing a photograph of a face. Instead of storing every pixel, the latent representation might encode information about the shape of the face, lighting, expression and orientation.</p>
 <p data-item="0">The individual dimensions need not have interpretable meanings, but collectively they encode enough information to reconstruct the face.</p>
-<p data-item="1">That smaller vector is a latent, from the Latin for “lying hidden”: internal numbers we never observe directly, only through the data they describe. A latent does not have to be smaller than its input, but it is often used to keep most of the useful information in fewer numbers.</p>
+<p data-item="1">That vector \(z\) is a latent, from the Latin for “lying hidden”: internal numbers we never observe directly, only through the data they describe. A latent does not have to be smaller than its input; an autoencoder makes it smaller on purpose.</p>
 </div>
 
 <div class="prose">
@@ -805,12 +815,12 @@ $$\hat{x} = u\,z$$
 <tr><th scope="row">rebuilt \(m + \hat{x}\)</th><td>\((3.88,\ 3.16)\)</td><td>\((1.12,\ 0.84)\)</td></tr>
 <tr><th scope="row">error \(x - \hat{x}\)</th><td>\((0.12,\ -0.16)\)<br>length 0.2</td><td>\((2.88,\ 2.16)\)<br>length 3.6</td></tr>
 </tbody></table></div>
-<p data-item="3">Turn the orange line across the diagonal and the orange dots bunch up near the mean: distant points get almost the same \(z\), as in the bad-axis column. PCA picks the direction that maximizes the variance (spread) of \(z\), the first principal component; the button below computes it. Each point meets its orange dot at a right angle, so its squared distance from the mean splits into \(z^2\) plus the squared distance to its dot. Maximizing the variance therefore minimizes the reconstruction error, the average of those squared distances. And high dimensionality does not imply high intrinsic dimensionality: these points vary mostly along one direction.</p>
+<p data-item="3">Turn the orange line across the diagonal and the orange dots bunch up near the mean; distant points get almost the same \(z\), as the bad-axis column shows for \(p\): \(z = -0.2\), almost at the mean. PCA picks the direction that maximizes the variance (spread) of \(z\), the first principal component; the button below computes it. The segment from each point to its orange dot meets the line at a right angle, so its squared distance from the mean splits into \(z^2\) plus the squared distance to its dot. Maximizing the variance therefore minimizes the reconstruction error, the average of those squared distances. And high dimensionality does not imply high intrinsic dimensionality: these points vary mostly along one direction.</p>
 </div>
 
 <div class="wide">
 <figure class="sim mla-sim" id="mla-pca" aria-label="PCA simulator">
-<svg class="mla-plane" viewBox="0 0 600 440" role="img" aria-label="Blue data points along a diagonal, an orange line through their mean at the chosen angle, and orange dots where each point projects onto the line" xmlns="http://www.w3.org/2000/svg"></svg>
+<svg class="mla-plane" viewBox="0 0 600 440" role="img" aria-label="Blue data points along a diagonal, a gray dot at their mean, an orange line through their mean at the chosen angle, and orange dots where each point projects onto the line" xmlns="http://www.w3.org/2000/svg"></svg>
 <div class="mla-legend"><span><i class="mla-dot mla-dot-b"></i>Original data</span><span><i class="mla-dot mla-dot-o"></i>Latent axis</span></div>
 <div class="mla-row"><label for="mla-angle">Projection angle</label><output id="mla-angle-out">100°</output></div>
 <input type="range" id="mla-angle" class="mla-range" min="0" max="180" step="0.1" value="100" aria-label="Projection angle in degrees">
@@ -820,15 +830,16 @@ $$\hat{x} = u\,z$$
 <p class="mla-hint">Rotate the projection direction to see how much information is lost during compression.</p>
 <p class="mla-small">Variance kept: <span id="mla-pct">0.0%</span></p>
 <div class="mla-btns"><button type="button" class="btn mla-btn" id="mla-opt">Find optimal PCA direction</button><button type="button" class="btn mla-btn" id="mla-reset">Reset</button></div>
+<figcaption>Gray dot: the mean.</figcaption>
 </figure>
 </div>
 
 <div class="prose">
 <h3>Back to the autoencoder</h3>
-<p data-item="4">The autoencoder from the start of this post does the same job as PCA, but learns its matrices by training instead of computing them. For a 64 × 64 grayscale photo, \(x\) has 4,096 numbers; with illustrative sizes, \(z\) has 512 and \(\hat{x}\) has 4,096. Real autoencoders often stack several layers with nonlinear activations, which can capture curved relationships. The linear form lines up with PCA: PCA is the special case \(W_{\text{down}} = u^\top\), \(W_{\text{up}} = u\).</p>
+<p data-item="4">The autoencoder from the start of this post does the same job as PCA, but learns its matrices by training instead of computing them. For a 64 × 64 grayscale photo, \(x\) has 4,096 numbers; with illustrative sizes, \(z\) has 512 and \(\hat{x}\) has 4,096. Real autoencoders often stack several layers with nonlinear activations, which can capture curved relationships. The linear form lines up with PCA: PCA is the special case \(W_{\text{down}} = u^\top\), \(W_{\text{up}} = u\) (for one latent number).</p>
 
 <h3>Reducing dimensionality alone is not enough</h3>
-<p data-item="5">Squeezing 4,096 numbers into 512 does not by itself keep what is useful. A randomly initialized \(W_{\text{down}}\) is like an axis set at a random angle: it keeps an arbitrary mix of directions and throws the rest away. Which information survives depends on the matrices, so they must be learned.</p>
+<p data-item="5">The opening said \(z\) is forced to capture the most useful information. The bottleneck forces it to drop something; squeezing 4,096 numbers into 512 does not by itself decide what. A randomly initialized \(W_{\text{down}}\) is like an axis set at a random angle: it keeps an arbitrary mix of directions and throws the rest away. Which information survives depends on the matrices, so they must be learned.</p>
 
 <h3>Learning the projections through reconstruction loss</h3>
 <p data-item="6">Training compares reconstruction and input with a squared loss: the squared length of the difference vector, summed over all 4,096 numbers,</p>
@@ -995,8 +1006,6 @@ $$L = \lVert x - W_{\text{up}}\, W_{\text{down}}\, x \rVert^2$$
 
   el('line', { x1: 40, y1: H / 2, x2: W - 40, y2: H / 2, class: 'mla-ax' }, plane);
   el('line', { x1: W / 2, y1: 20, x2: W / 2, y2: H - 20, class: 'mla-ax' }, plane);
-  el('text', { x: W - 46, y: H / 2 + 30, class: 'mla-axl' }, plane).textContent = 'X';
-  el('text', { x: W / 2 + 14, y: 36, class: 'mla-axl' }, plane).textContent = 'Y';
   const line = el('line', { class: 'mla-axis' }, plane);
   const gPts = el('g', {}, plane);
   const gRec = el('g', {}, plane);
@@ -1005,6 +1014,8 @@ $$L = \lVert x - W_{\text{up}}\, W_{\text{down}}\, x \rVert^2$$
     el('circle', { cx: q[0], cy: q[1], r: 9, class: 'mla-pt' }, gPts);
   });
   const recDots = pts.map(() => el('circle', { r: 6.5, class: 'mla-rec' }, gRec));
+  const m = PX(core.mean(pts));
+  el('circle', { cx: m[0], cy: m[1], r: 7, class: 'mla-mean' }, plane);
 
   let theta = START, anim = 0;
 
