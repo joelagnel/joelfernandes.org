@@ -697,6 +697,7 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 .mla-post .mla-ghost{fill: none; stroke: var(--green); stroke-width: 2; stroke-dasharray: 6 6;}
 .mla-post .mla-base{stroke: var(--line); stroke-width: 2;}
 .mla-post .mla-dotop{fill: var(--red);}
+.mla-post .mla-sup{font-weight: 700;}
 .mla-post .mla-muted{font-size: 20px;}
 .mla-post .mla-onbar{fill: var(--ink);}
 .mla-post .mla-kvt thead th:nth-child(n){color: var(--ink); font-weight: 700;}
@@ -829,8 +830,8 @@ $$k = W_K\,h \qquad v = W_V\,h$$
 
 <h3>Moving the projection to the query</h3>
 <p data-s2="1">Matrix multiplication is associative, so the projection can move. One head scores an earlier token by dotting the current 128-number query \(q\) with its key, scaled by \(\sqrt{128}\):</p>
-$$\frac{q^{\mathsf{T}} k}{\sqrt{128}} = \frac{q^{\mathsf{T}} W_K\,h}{\sqrt{128}} = \frac{(W_K^{\mathsf{T}} q)^{\mathsf{T}} h}{\sqrt{128}}$$
-<p data-s2="1">So compute \(q' = W_K^{\mathsf{T}} q\) (4,096 numbers) once per head per step and dot it with each cached \(h\): same score, up to floating-point rounding. For values, with attention weights \(a_i\) on earlier tokens \(i\), average first, then project once.</p>
+$$\frac{q^{\boldsymbol{\mathsf{T}}} k}{\sqrt{128}} = \frac{q^{\boldsymbol{\mathsf{T}}} W_K\,h}{\sqrt{128}} = \frac{(W_K^{\boldsymbol{\mathsf{T}}} q)^{\boldsymbol{\mathsf{T}}} h}{\sqrt{128}}$$
+<p data-s2="1">So compute \(q' = W_K^{\boldsymbol{\mathsf{T}}} q\) (4,096 numbers) once per head per step and dot it with each cached \(h\): same score, up to floating-point rounding. For values, with attention weights \(a_i\) on earlier tokens \(i\), average first, then project once.</p>
 $$\sum_i a_i\,W_V\,h_i = W_V \sum_i a_i\,h_i$$
 <p data-s2="1">This rewriting, called absorption, is not unique to MLA; it works for this hypothetical cache too. For now we ignore RoPE, which rotates queries and keys by position between \(W_K h\) and the dot product, complicating key-side absorption; a later part handles it.</p>
 </div>
@@ -860,7 +861,7 @@ $$\sum_i a_i\,W_V\,h_i = W_V \sum_i a_i\,h_i$$
 <rect x="40" y="346" width="40" height="28" rx="4" class="mla-fwd-bar"/>
 <text x="60" y="368" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">q</tspan></text>
 <g style="--c:var(--blue)" ><line x1="82" y1="360" x2="102" y2="360" class="a" stroke-width="2.4"/><polygon class="h" points="112,360 102,365 102,355"/></g>
-<rect x="114" y="340" width="84" height="40" rx="6" class="mla-fwd-mat"/><text x="156" y="368" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">K</tspan><tspan class="mla-nsub" dy="-17">T</tspan></text>
+<rect x="114" y="340" width="84" height="40" rx="6" class="mla-fwd-mat"/><text x="156" y="368" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">K</tspan><tspan class="mla-nsub mla-sup" dy="-17">T</tspan></text>
 <g style="--c:var(--blue)" ><line x1="200" y1="360" x2="216" y2="360" class="a" stroke-width="2.4"/><polygon class="h" points="226,360 216,365 216,355"/></g>
 <rect x="230" y="346" width="340" height="28" rx="4" class="mla-fwd-bar"/><line x1="251.25" y1="349" x2="251.25" y2="371" class="mla-cellline"/><line x1="272.5" y1="349" x2="272.5" y2="371" class="mla-cellline"/><line x1="293.75" y1="349" x2="293.75" y2="371" class="mla-cellline"/><line x1="315" y1="349" x2="315" y2="371" class="mla-cellline"/><line x1="336.25" y1="349" x2="336.25" y2="371" class="mla-cellline"/><line x1="357.5" y1="349" x2="357.5" y2="371" class="mla-cellline"/><line x1="378.75" y1="349" x2="378.75" y2="371" class="mla-cellline"/><line x1="400" y1="349" x2="400" y2="371" class="mla-cellline"/><line x1="421.25" y1="349" x2="421.25" y2="371" class="mla-cellline"/><line x1="442.5" y1="349" x2="442.5" y2="371" class="mla-cellline"/><line x1="463.75" y1="349" x2="463.75" y2="371" class="mla-cellline"/><line x1="485" y1="349" x2="485" y2="371" class="mla-cellline"/><line x1="506.25" y1="349" x2="506.25" y2="371" class="mla-cellline"/><line x1="527.5" y1="349" x2="527.5" y2="371" class="mla-cellline"/><line x1="548.75" y1="349" x2="548.75" y2="371" class="mla-cellline"/>
 <text x="400" y="368" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q′</tspan> · 4,096</text>
@@ -872,7 +873,7 @@ $$\sum_i a_i\,W_V\,h_i = W_V \sum_i a_i\,h_i$$
 <text x="400" y="476" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">h</tspan><tspan class="mla-nsub" dy="7">i</tspan><tspan dy="-7"> · 4,096</tspan></text>
 </svg>
 <div class="legend"><span><i class="chip" style="--c:var(--green)"></i>cached</span><span><i class="chip" style="--c:var(--blue)"></i>query and projections</span><span><i class="chip" style="--c:var(--red)"></i>score dot product</span></div>
-<figcaption>Figure 3. One head scoring one earlier token \(i\). Traditional: \(W_K\) runs on every earlier token when its key is cached. Absorbed: \(W_K^{\mathsf{T}}\) runs once on the current query, and the dot product widens from 128 to 4,096 numbers. RoPE is ignored here.</figcaption>
+<figcaption>Figure 3. One head scoring one earlier token \(i\). Traditional: \(W_K\) runs on every earlier token when its key is cached. Absorbed: \(W_K^{\boldsymbol{\mathsf{T}}}\) runs once on the current query, and the dot product widens from 128 to 4,096 numbers. RoPE is ignored here.</figcaption>
 </figure>
 </div>
 
