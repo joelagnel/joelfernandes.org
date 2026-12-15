@@ -119,14 +119,15 @@ published: true
 .mla-post .t-orange{fill: var(--orange);}
 .mla-post h3{font-family: var(--sans); font-size: clamp(19px, 2.6vw, 22px); line-height: 1.25; margin: 1.8em 0 .4em;}
 .mla-post .wip{font: 600 15px/1.45 var(--sans); color: var(--ink2); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px;}
-.mla-post .mla-flow{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 12px;}
-.mla-post .mla-card{border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 10px;}
-.mla-post .mla-card svg{display: block; width: 100%; height: auto; max-width: 200px; margin: 0 auto;}
-.mla-post .mla-head{font: 700 15px var(--sans); margin: 0 0 8px; display: flex; align-items: center; gap: 8px;}
-.mla-post .mla-n{display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--blue); color: var(--bg); font-size: 13px;}
-.mla-post .mla-note{font: 500 14px/1.4 var(--sans); color: var(--ink2); margin: 8px 0 0;}
-.mla-post .mla-zcell{fill: var(--orange); stroke: var(--orange); stroke-width: 1.5;}
-.mla-post .mla-znum{font: 700 17px var(--mono); fill: var(--ink);}
+.mla-post .mla-net{display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto;}
+.mla-post .mla-nt{font: 700 24px var(--sans); fill: var(--ink);}
+.mla-post .mla-nd{font: 500 22px var(--sans); fill: var(--ink2);}
+.mla-post .mla-edge{stroke: var(--gray); stroke-width: 1.2; opacity: .5;}
+.mla-post .mla-latbox{fill: color-mix(in srgb, var(--orange) 10%, var(--panel)); stroke: var(--orange); stroke-width: 2; stroke-dasharray: 7 6;}
+.mla-post .mla-nin{fill: var(--blue);}
+.mla-post .mla-nlat{fill: var(--orange);}
+@media (max-width: 480px){.mla-post .mla-nt{font-size: 26px;}
+.mla-post .mla-nd{font-size: 26px;}}
 .mla-post .mla-t{font: 700 20px var(--sans); fill: var(--ink);}
 .mla-post .mla-s{font: 500 18px var(--sans); fill: var(--ink2);}
 .mla-post .mla-sub{font-size: 18px;}
@@ -136,37 +137,48 @@ published: true
 .mla-post .mla-lat-bar{fill: color-mix(in srgb, var(--orange) 45%, var(--bg)); stroke: var(--orange); stroke-width: 2.4;}
 .mla-post .mla-cellline{stroke: var(--bg); stroke-width: 1; opacity: .7;}
 .mla-post .mla-loss{fill: color-mix(in srgb, var(--red) 10%, var(--bg)); stroke: var(--red); stroke-width: 2.4;}
-.mla-post .mla-cmp{fill: none; stroke: var(--ink2); stroke-width: 2.4;}
+.mla-post .mla-cmp{fill: none; stroke: var(--gray); stroke-width: 2.4;}
+.mla-post .mla-bar{stroke: var(--red); stroke-width: 2;}
 .mla-post .mla-bwd{fill: none; stroke: var(--red); stroke-width: 2.6; stroke-dasharray: 8 6;}
 .mla-post .mla-bwd-a line{stroke-dasharray: 8 6;}
 .mla-post .mla-ae{max-width: 520px; margin: 0 auto;}
 .mla-post .mla-serif{font-family: var(--serif); font-size: 22px;}
-.mla-post .mla-sim .mla-plane,.mla-post .mla-sim .mla-strip{display: block; width: 100%; height: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 10px;}
-.mla-post .mla-sim .mla-plane,.mla-post .mla-sim .mla-strip{max-width: 600px; margin-left: auto; margin-right: auto;}
-.mla-post .mla-sim .mla-strip{margin-top: 10px;}
-.mla-post .mla-axis{stroke: var(--orange); stroke-width: 3;}
-.mla-post .mla-mean{fill: var(--ink);}
-.mla-post .mla-handle{fill: var(--orange); stroke: var(--bg); stroke-width: 3; pointer-events: none;}
-.mla-post .mla-hit{fill: transparent; cursor: grab; touch-action: none;}
-.mla-post .mla-err{stroke: var(--ink2); stroke-width: 1.4; stroke-dasharray: 4 4;}
+.mla-post .mla-sim{max-width: 640px; margin-left: auto; margin-right: auto; padding: 18px;}
+.mla-post .mla-sim .mla-plane{display: block; width: 100%; height: auto;}
+.mla-post .mla-ax{stroke: var(--ink2); stroke-width: 1.3; opacity: .6;}
+.mla-post .mla-axl{font: 500 24px var(--sans); fill: var(--ink2);}
+.mla-post .mla-axis{stroke: var(--orange); stroke-width: 4; stroke-linecap: round;}
+.mla-post .mla-pt{fill: var(--blue);}
 .mla-post .mla-rec{fill: var(--orange);}
-.mla-post .mla-pt{fill: var(--blue); stroke: var(--bg); stroke-width: 1.5;}
-.mla-post .mla-pt-A{stroke: var(--green); stroke-width: 3.5;}
-.mla-post .mla-pt-B{stroke: var(--purple); stroke-width: 3.5;}
-.mla-post .mla-tag{font: 700 20px var(--sans);}
-.mla-post .mla-cl{font: 500 17px var(--sans); fill: var(--ink2);}
-@media (max-width: 520px){.mla-post .mla-tag{font-size: 26px;}
-.mla-post .mla-cl{font-size: 24px;}}
-.mla-post .mla-tag-A{fill: var(--green);}
-.mla-post .mla-tag-B{fill: var(--purple);}
-.mla-post .mla-z{fill: var(--orange); fill-opacity: .8;}
-.mla-post .mla-z.mla-pt-A,.mla-post .mla-z.mla-pt-B{fill-opacity: 1;}
-.mla-post .mla-zline{stroke: var(--ink2); stroke-width: 2;}
-.mla-post .mla-sim .sl input[type=range]{accent-color: var(--orange);}
-.mla-post .mla-stats{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px 16px; font: 500 16px/1.4 var(--sans); margin: 10px 0 0;}
-.mla-post .mla-stats b{display: block; font: 700 20px var(--mono);}
-.mla-post .mla-stats .wide2{grid-column: 1 / -1;}
-.mla-post .mla-sim .btn.primary{border-color: var(--orange); background: color-mix(in srgb, var(--orange) 14%, var(--bg));}
+.mla-post .mla-legend{display: flex; flex-wrap: wrap; gap: 4px 22px; font: 500 17px var(--sans); color: var(--ink2); margin: 8px 0 14px;}
+.mla-post .mla-dot{display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 8px; vertical-align: -1px;}
+.mla-post .mla-dot-b{background: var(--blue);}
+.mla-post .mla-dot-o{background: var(--orange);}
+.mla-post .mla-row{display: flex; justify-content: space-between; align-items: baseline; font: 600 19px var(--sans); color: var(--ink2);}
+.mla-post .mla-row output{font: 700 21px var(--sans); color: var(--ink);}
+.mla-post .mla-range{width: 100%; min-height: 44px; margin: 6px 0; accent-color: var(--orange);}
+.mla-post .mla-hr{border: 0; border-top: 1px solid var(--line); margin: 12px 0 14px;}
+.mla-post .mla-k{font: 500 17px var(--sans); color: var(--ink2); margin: 0;}
+.mla-post .mla-big{font: 700 34px/1.2 var(--sans); color: var(--green); margin: 4px 0 8px; font-variant-numeric: tabular-nums;}
+.mla-post .mla-hint{font: 500 16px/1.45 var(--sans); color: var(--ink2); margin: 0 0 12px;}
+.mla-post .mla-small{font: 500 14px var(--sans); color: var(--ink2); margin: 0 0 8px;}
+.mla-post .mla-btns{display: flex; flex-wrap: wrap; gap: 8px;}
+.mla-post .mla-sim .mla-btn{font-size: 14px; min-height: 44px; min-width: 0; padding: 6px 12px; color: var(--ink2);}
+@media (max-width: 480px){.mla-post .mla-sim{padding: 8px;}
+.mla-post .mla-axl{font-size: 32px;}}
+.mla-post .mla-ex-wrap{overflow-x: auto; margin: .6em 0 1em;}
+.mla-post .mla-ex{width: 100%; border-collapse: collapse; font: 500 16px var(--sans);}
+.mla-post .mla-ex th,.mla-post .mla-ex td{border-bottom: 1px solid var(--line); padding: 6px 6px; text-align: left; vertical-align: top;}
+.mla-post .mla-ex thead th{font-weight: 700;}
+.mla-post .mla-ex thead th:nth-child(2){color: var(--green);}
+.mla-post .mla-ex thead th:nth-child(3){color: var(--red);}
+.mla-post .mla-ex tbody th{font-weight: 600; color: var(--ink2);}
+@media (max-width: 480px){.mla-post .mla-ex{font-size: 14px;}
+.mla-post .mla-ex th,.mla-post .mla-ex td{padding: 5px 3px;}
+.mla-post .mla-ex mjx-container{font-size: 88% !important;}}
+@media (max-width: 360px){.mla-post .mla-ex{font-size: 13px;}
+.mla-post .mla-ex th,.mla-post .mla-ex td{padding: 4px 2px;}
+.mla-post .mla-ex mjx-container{font-size: 80% !important;}}
 [data-theme="dark"] .mla-post{--bg: #1a1d27; --ink: #d0d0dc; --ink2: #a3a8ba; --line: #343a4d; --panel: #222636; --grid: #2a3042; --blue: #6aa6ff; --green: #4ade80; --gray: #9aa5b5; --purple: #c28bff; --red: #ff7b7b; --amber: #3a3413;}
 .mla-post{background: transparent; font-size: 17px; line-height: 1.6; margin: 0; overflow-x: visible;}
 .mla-post .prose, .mla-post .wide {max-width: none; padding: 0;}
@@ -190,87 +202,164 @@ published: true
 <p class="wip" data-count="0">Work in progress: this section builds the idea of a latent.</p>
 
 <h2>But what is a latent?</h2>
-<p data-item="1">“Latent” means present but hidden. A latent representation is an internal description of something that we never observe directly; we only see what it produces. A latent does not have to be smaller than the input it describes, but it is often used to hold the same information in fewer numbers.</p>
-
-<h3>Faces instead of pixels</h3>
-<p data-item="2">Take a photograph of a face. A 64 × 64 grayscale photo is 4,096 pixel values. Yet a few characteristics, such as the shape of the face, skin tone, expression, orientation and lighting, would capture much of what you need to redraw it approximately. A learned latent does not come with those labels, though. It is not a subset of the pixels but a new set of numbers built by combining and transforming them, and one number usually mixes several characteristics.</p>
+<p data-item="0">An autoencoder is trained to compress its input into a smaller vector and then reconstruct the original input from that vector.</p>
 </div>
 
 <div class="wide">
-<figure id="mla-fig-face">
-<div class="mla-flow">
-<div class="mla-card"><p class="mla-head"><span class="mla-n">1</span>the photo</p><svg viewBox="0 0 200 200" role="img" aria-label="A stylized drawing of a face" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" rx="14" fill="#dfe7f0"/><g><ellipse cx="100" cy="92" rx="66" ry="70" fill="#4a3426"/><rect x="34" y="92" width="12" height="58" fill="#4a3426"/><rect x="154" y="92" width="12" height="58" fill="#4a3426"/><ellipse cx="100" cy="108" rx="52" ry="64" fill="#e9b995"/><path d="M 42 78 Q 100 30 158 78 Q 130 62 100 66 Q 70 62 42 78 Z" fill="#4a3426"/><ellipse cx="80" cy="101" rx="10" ry="6.5" fill="#ffffff"/><circle cx="81" cy="101" r="4.2" fill="#2b2b2b"/><ellipse cx="80" cy="88" rx="11" ry="2.6" fill="#4a3426"/><ellipse cx="120" cy="101" rx="10" ry="6.5" fill="#ffffff"/><circle cx="121" cy="101" r="4.2" fill="#2b2b2b"/><ellipse cx="120" cy="88" rx="11" ry="2.6" fill="#4a3426"/><path d="M 100 104 L 96 122 L 103 123" fill="none" stroke="#b98a6a" stroke-width="2.4" stroke-linecap="round"/><polyline points="82,135.87 83,136.64 84,137.37 85,138.05 86,138.69 87,139.28 88,139.83 89,140.34 90,140.8 91,141.22 92,141.59 93,141.92 94,142.21 95,142.45 96,142.65 97,142.8 98,142.91 99,142.98 100,143 101,142.98 102,142.91 103,142.8 104,142.65 105,142.45 106,142.21 107,141.92 108,141.59 109,141.22 110,140.8 111,140.34 112,139.83 113,139.28 114,138.69 115,138.05 116,137.37 117,136.64 118,135.87" fill="none" stroke="#b5525a" stroke-width="5" stroke-linecap="round"/></g></svg><p class="mla-note">what we want to store</p></div>
-<div class="mla-card"><p class="mla-head"><span class="mla-n">2</span>as pixels</p><svg viewBox="0 0 200 200" role="img" aria-label="The same face as a grid of grey pixel values" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="60" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="70" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="80" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="90" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="100" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="110" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="120" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="130" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="140" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="150" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="60" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="70" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="80" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="90" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="100" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="110" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="120" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="130" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="140" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="150" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="60" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="70" y="20" width="9.4" height="9.4" fill="rgb(191,191,191)"/><rect x="80" y="20" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="90" y="20" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="100" y="20" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="110" y="20" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="120" y="20" width="9.4" height="9.4" fill="rgb(191,191,191)"/><rect x="130" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="140" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="150" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="30" width="9.4" height="9.4" fill="rgb(210,210,210)"/><rect x="60" y="30" width="9.4" height="9.4" fill="rgb(95,95,95)"/><rect x="70" y="30" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="80" y="30" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="90" y="30" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="100" y="30" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="110" y="30" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="120" y="30" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="130" y="30" width="9.4" height="9.4" fill="rgb(95,95,95)"/><rect x="140" y="30" width="9.4" height="9.4" fill="rgb(210,210,210)"/><rect x="150" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="40" width="9.4" height="9.4" fill="rgb(76,76,76)"/><rect x="60" y="40" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="70" y="40" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="80" y="40" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="90" y="40" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="100" y="40" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="110" y="40" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="120" y="40" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="130" y="40" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="140" y="40" width="9.4" height="9.4" fill="rgb(76,76,76)"/><rect x="150" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="50" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="50" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="50" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="50" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="50" width="9.4" height="9.4" fill="rgb(134,134,134)"/><rect x="50" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="60" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="70" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="80" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="90" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="100" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="110" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="120" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="130" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="140" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="150" y="50" width="9.4" height="9.4" fill="rgb(134,134,134)"/><rect x="160" y="50" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="50" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="50" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="50" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="60" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="60" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="60" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="60" width="9.4" height="9.4" fill="rgb(210,210,210)"/><rect x="40" y="60" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="50" y="60" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="60" y="60" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="70" y="60" width="9.4" height="9.4" fill="rgb(72,72,72)"/><rect x="80" y="60" width="9.4" height="9.4" fill="rgb(103,103,103)"/><rect x="90" y="60" width="9.4" height="9.4" fill="rgb(149,149,149)"/><rect x="100" y="60" width="9.4" height="9.4" fill="rgb(149,149,149)"/><rect x="110" y="60" width="9.4" height="9.4" fill="rgb(103,103,103)"/><rect x="120" y="60" width="9.4" height="9.4" fill="rgb(72,72,72)"/><rect x="130" y="60" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="140" y="60" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="150" y="60" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="160" y="60" width="9.4" height="9.4" fill="rgb(210,210,210)"/><rect x="170" y="60" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="60" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="60" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="70" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="70" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="70" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="70" width="9.4" height="9.4" fill="rgb(172,172,172)"/><rect x="40" y="70" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="50" y="70" width="9.4" height="9.4" fill="rgb(88,88,88)"/><rect x="60" y="70" width="9.4" height="9.4" fill="rgb(118,118,118)"/><rect x="70" y="70" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="80" y="70" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="90" y="70" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="100" y="70" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="110" y="70" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="120" y="70" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="130" y="70" width="9.4" height="9.4" fill="rgb(118,118,118)"/><rect x="140" y="70" width="9.4" height="9.4" fill="rgb(88,88,88)"/><rect x="150" y="70" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="160" y="70" width="9.4" height="9.4" fill="rgb(172,172,172)"/><rect x="170" y="70" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="70" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="70" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="80" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="80" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="80" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="80" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="40" y="80" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="50" y="80" width="9.4" height="9.4" fill="rgb(180,180,180)"/><rect x="60" y="80" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="70" y="80" width="9.4" height="9.4" fill="rgb(149,149,149)"/><rect x="80" y="80" width="9.4" height="9.4" fill="rgb(149,149,149)"/><rect x="90" y="80" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="100" y="80" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="110" y="80" width="9.4" height="9.4" fill="rgb(149,149,149)"/><rect x="120" y="80" width="9.4" height="9.4" fill="rgb(149,149,149)"/><rect x="130" y="80" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="140" y="80" width="9.4" height="9.4" fill="rgb(180,180,180)"/><rect x="150" y="80" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="160" y="80" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="170" y="80" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="80" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="80" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="90" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="90" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="90" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="90" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="40" y="90" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="50" y="90" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="60" y="90" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="70" y="90" width="9.4" height="9.4" fill="rgb(198,198,198)"/><rect x="80" y="90" width="9.4" height="9.4" fill="rgb(198,198,198)"/><rect x="90" y="90" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="100" y="90" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="110" y="90" width="9.4" height="9.4" fill="rgb(198,198,198)"/><rect x="120" y="90" width="9.4" height="9.4" fill="rgb(198,198,198)"/><rect x="130" y="90" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="140" y="90" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="150" y="90" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="160" y="90" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="170" y="90" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="90" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="90" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="100" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="100" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="100" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="100" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="40" y="100" width="9.4" height="9.4" fill="rgb(103,103,103)"/><rect x="50" y="100" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="60" y="100" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="70" y="100" width="9.4" height="9.4" fill="rgb(205,205,205)"/><rect x="80" y="100" width="9.4" height="9.4" fill="rgb(158,158,158)"/><rect x="90" y="100" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="100" y="100" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="110" y="100" width="9.4" height="9.4" fill="rgb(205,205,205)"/><rect x="120" y="100" width="9.4" height="9.4" fill="rgb(158,158,158)"/><rect x="130" y="100" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="140" y="100" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="150" y="100" width="9.4" height="9.4" fill="rgb(103,103,103)"/><rect x="160" y="100" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="170" y="100" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="100" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="100" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="110" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="110" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="110" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="110" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="40" y="110" width="9.4" height="9.4" fill="rgb(72,72,72)"/><rect x="50" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="60" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="70" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="80" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="90" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="100" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="110" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="120" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="130" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="140" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="150" y="110" width="9.4" height="9.4" fill="rgb(72,72,72)"/><rect x="160" y="110" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="170" y="110" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="110" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="110" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="120" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="120" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="120" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="120" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="40" y="120" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="50" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="60" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="70" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="80" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="90" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="100" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="110" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="120" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="130" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="140" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="150" y="120" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="160" y="120" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="170" y="120" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="120" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="120" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="130" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="130" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="130" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="130" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="40" y="130" width="9.4" height="9.4" fill="rgb(76,76,76)"/><rect x="50" y="130" width="9.4" height="9.4" fill="rgb(165,165,165)"/><rect x="60" y="130" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="70" y="130" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="80" y="130" width="9.4" height="9.4" fill="rgb(168,168,168)"/><rect x="90" y="130" width="9.4" height="9.4" fill="rgb(186,186,186)"/><rect x="100" y="130" width="9.4" height="9.4" fill="rgb(186,186,186)"/><rect x="110" y="130" width="9.4" height="9.4" fill="rgb(168,168,168)"/><rect x="120" y="130" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="130" y="130" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="140" y="130" width="9.4" height="9.4" fill="rgb(165,165,165)"/><rect x="150" y="130" width="9.4" height="9.4" fill="rgb(76,76,76)"/><rect x="160" y="130" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="170" y="130" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="130" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="130" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="140" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="140" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="140" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="140" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="40" y="140" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="50" y="140" width="9.4" height="9.4" fill="rgb(203,203,203)"/><rect x="60" y="140" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="70" y="140" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="80" y="140" width="9.4" height="9.4" fill="rgb(186,186,186)"/><rect x="90" y="140" width="9.4" height="9.4" fill="rgb(149,149,149)"/><rect x="100" y="140" width="9.4" height="9.4" fill="rgb(149,149,149)"/><rect x="110" y="140" width="9.4" height="9.4" fill="rgb(186,186,186)"/><rect x="120" y="140" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="130" y="140" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="140" y="140" width="9.4" height="9.4" fill="rgb(203,203,203)"/><rect x="150" y="140" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="160" y="140" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="170" y="140" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="140" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="140" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="60" y="150" width="9.4" height="9.4" fill="rgb(211,211,211)"/><rect x="70" y="150" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="80" y="150" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="90" y="150" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="100" y="150" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="110" y="150" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="120" y="150" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="130" y="150" width="9.4" height="9.4" fill="rgb(211,211,211)"/><rect x="140" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="150" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="60" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="70" y="160" width="9.4" height="9.4" fill="rgb(218,218,218)"/><rect x="80" y="160" width="9.4" height="9.4" fill="rgb(199,199,199)"/><rect x="90" y="160" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="100" y="160" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="110" y="160" width="9.4" height="9.4" fill="rgb(199,199,199)"/><rect x="120" y="160" width="9.4" height="9.4" fill="rgb(218,218,218)"/><rect x="130" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="140" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="150" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="60" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="70" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="80" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="90" y="170" width="9.4" height="9.4" fill="rgb(222,222,222)"/><rect x="100" y="170" width="9.4" height="9.4" fill="rgb(222,222,222)"/><rect x="110" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="120" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="130" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="140" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="150" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="60" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="70" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="80" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="90" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="100" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="110" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="120" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="130" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="140" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="150" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="60" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="70" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="80" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="90" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="100" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="110" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="120" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="130" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="140" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="150" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/></svg><p class="mla-note">64 × 64 pixels = 4,096 numbers (drawn coarser here so the cells show)</p></div>
-<div class="mla-card"><p class="mla-head"><span class="mla-n">3</span>encode: a latent</p><svg viewBox="0 0 200 200" role="img" aria-label="A latent vector of six numbers" xmlns="http://www.w3.org/2000/svg"><rect x="52" y="10" width="96" height="26" rx="5" class="mla-zcell" style="fill-opacity:0.64"/><text x="100" y="29" text-anchor="middle" class="mla-znum">+1.3</text><rect x="52" y="40" width="96" height="26" rx="5" class="mla-zcell" style="fill-opacity:0.37"/><text x="100" y="59" text-anchor="middle" class="mla-znum">-0.4</text><rect x="52" y="70" width="96" height="26" rx="5" class="mla-zcell" style="fill-opacity:0.49"/><text x="100" y="89" text-anchor="middle" class="mla-znum">+0.8</text><rect x="52" y="100" width="96" height="26" rx="5" class="mla-zcell" style="fill-opacity:0.82"/><text x="100" y="119" text-anchor="middle" class="mla-znum">-1.9</text><rect x="52" y="130" width="96" height="26" rx="5" class="mla-zcell" style="fill-opacity:0.31"/><text x="100" y="149" text-anchor="middle" class="mla-znum">+0.2</text><rect x="52" y="160" width="96" height="26" rx="5" class="mla-zcell" style="fill-opacity:0.43"/><text x="100" y="179" text-anchor="middle" class="mla-znum">+0.6</text></svg><p class="mla-note">6 numbers in this sketch; no single one is “the smile” or “the lighting”</p></div>
-<div class="mla-card"><p class="mla-head"><span class="mla-n">4</span>decode: rebuilt</p><svg viewBox="0 0 200 200" role="img" aria-label="A blurred, slightly different copy of the face" xmlns="http://www.w3.org/2000/svg"><defs><filter id="mla-f1-blur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.4"/></filter></defs><rect width="200" height="200" rx="14" fill="#dfe7f0"/><g filter="url(#mla-f1-blur)"><ellipse cx="100" cy="92" rx="66" ry="70" fill="#4a3426"/><rect x="34" y="92" width="12" height="58" fill="#4a3426"/><rect x="154" y="92" width="12" height="58" fill="#4a3426"/><ellipse cx="100" cy="108" rx="52" ry="64" fill="#e9b995"/><path d="M 42 78 Q 100 30 158 78 Q 130 62 100 66 Q 70 62 42 78 Z" fill="#4a3426"/><ellipse cx="80" cy="101" rx="10" ry="6.5" fill="#ffffff"/><circle cx="81" cy="101" r="3.6" fill="#2b2b2b"/><ellipse cx="80" cy="88" rx="11" ry="2.6" fill="#4a3426"/><ellipse cx="120" cy="101" rx="10" ry="6.5" fill="#ffffff"/><circle cx="121" cy="101" r="3.6" fill="#2b2b2b"/><ellipse cx="120" cy="88" rx="11" ry="2.6" fill="#4a3426"/><path d="M 100 104 L 96 122 L 103 123" fill="none" stroke="#b98a6a" stroke-width="2.4" stroke-linecap="round"/><polyline points="82,135.9 83,136.48 84,137.03 85,137.54 86,138.02 87,138.46 88,138.87 89,139.25 90,139.6 91,139.91 92,140.19 93,140.44 94,140.66 95,140.84 96,140.99 97,141.1 98,141.18 99,141.23 100,141.25 101,141.23 102,141.18 103,141.1 104,140.99 105,140.84 106,140.66 107,140.44 108,140.19 109,139.91 110,139.6 111,139.25 112,138.87 113,138.46 114,138.02 115,137.54 116,137.03 117,136.48 118,135.9" fill="none" stroke="#b5525a" stroke-width="5" stroke-linecap="round"/></g></svg><p class="mla-note">close to the original, not identical</p></div>
-</div>
-<figcaption>Figure 1. A stylized face (1) stored as 4,096 pixel values (2), encoded into a few latent numbers (3) and decoded into a reconstruction (4) that is close to the original but not identical.</figcaption>
+<figure id="mla-fig-net" class="narrow">
+<svg class="mla-net" viewBox="0 0 600 420" role="img" aria-label="An autoencoder: 8 input numbers, each connected to all 3 latent numbers by the encoder, and the 3 latent numbers each connected to all 8 reconstructed numbers by the decoder" xmlns="http://www.w3.org/2000/svg">
+<text x="122" y="34" text-anchor="middle" class="mla-nt">Input</text>
+<text x="300" y="34" text-anchor="middle" class="mla-nt">Latent</text>
+<text x="478" y="34" text-anchor="middle" class="mla-nt">Reconstruction</text>
+<line x1="122" y1="74" x2="300" y2="154" class="mla-edge"/>
+<line x1="300" y1="154" x2="478" y2="74" class="mla-edge"/>
+<line x1="122" y1="74" x2="300" y2="198" class="mla-edge"/>
+<line x1="300" y1="198" x2="478" y2="74" class="mla-edge"/>
+<line x1="122" y1="74" x2="300" y2="242" class="mla-edge"/>
+<line x1="300" y1="242" x2="478" y2="74" class="mla-edge"/>
+<line x1="122" y1="110" x2="300" y2="154" class="mla-edge"/>
+<line x1="300" y1="154" x2="478" y2="110" class="mla-edge"/>
+<line x1="122" y1="110" x2="300" y2="198" class="mla-edge"/>
+<line x1="300" y1="198" x2="478" y2="110" class="mla-edge"/>
+<line x1="122" y1="110" x2="300" y2="242" class="mla-edge"/>
+<line x1="300" y1="242" x2="478" y2="110" class="mla-edge"/>
+<line x1="122" y1="146" x2="300" y2="154" class="mla-edge"/>
+<line x1="300" y1="154" x2="478" y2="146" class="mla-edge"/>
+<line x1="122" y1="146" x2="300" y2="198" class="mla-edge"/>
+<line x1="300" y1="198" x2="478" y2="146" class="mla-edge"/>
+<line x1="122" y1="146" x2="300" y2="242" class="mla-edge"/>
+<line x1="300" y1="242" x2="478" y2="146" class="mla-edge"/>
+<line x1="122" y1="182" x2="300" y2="154" class="mla-edge"/>
+<line x1="300" y1="154" x2="478" y2="182" class="mla-edge"/>
+<line x1="122" y1="182" x2="300" y2="198" class="mla-edge"/>
+<line x1="300" y1="198" x2="478" y2="182" class="mla-edge"/>
+<line x1="122" y1="182" x2="300" y2="242" class="mla-edge"/>
+<line x1="300" y1="242" x2="478" y2="182" class="mla-edge"/>
+<line x1="122" y1="218" x2="300" y2="154" class="mla-edge"/>
+<line x1="300" y1="154" x2="478" y2="218" class="mla-edge"/>
+<line x1="122" y1="218" x2="300" y2="198" class="mla-edge"/>
+<line x1="300" y1="198" x2="478" y2="218" class="mla-edge"/>
+<line x1="122" y1="218" x2="300" y2="242" class="mla-edge"/>
+<line x1="300" y1="242" x2="478" y2="218" class="mla-edge"/>
+<line x1="122" y1="254" x2="300" y2="154" class="mla-edge"/>
+<line x1="300" y1="154" x2="478" y2="254" class="mla-edge"/>
+<line x1="122" y1="254" x2="300" y2="198" class="mla-edge"/>
+<line x1="300" y1="198" x2="478" y2="254" class="mla-edge"/>
+<line x1="122" y1="254" x2="300" y2="242" class="mla-edge"/>
+<line x1="300" y1="242" x2="478" y2="254" class="mla-edge"/>
+<line x1="122" y1="290" x2="300" y2="154" class="mla-edge"/>
+<line x1="300" y1="154" x2="478" y2="290" class="mla-edge"/>
+<line x1="122" y1="290" x2="300" y2="198" class="mla-edge"/>
+<line x1="300" y1="198" x2="478" y2="290" class="mla-edge"/>
+<line x1="122" y1="290" x2="300" y2="242" class="mla-edge"/>
+<line x1="300" y1="242" x2="478" y2="290" class="mla-edge"/>
+<line x1="122" y1="326" x2="300" y2="154" class="mla-edge"/>
+<line x1="300" y1="154" x2="478" y2="326" class="mla-edge"/>
+<line x1="122" y1="326" x2="300" y2="198" class="mla-edge"/>
+<line x1="300" y1="198" x2="478" y2="326" class="mla-edge"/>
+<line x1="122" y1="326" x2="300" y2="242" class="mla-edge"/>
+<line x1="300" y1="242" x2="478" y2="326" class="mla-edge"/>
+<rect x="270" y="120" width="60" height="156" rx="14" class="mla-latbox"/>
+<circle cx="122" cy="74" r="12" class="mla-nin"/><circle cx="478" cy="74" r="12" class="mla-nin"/>
+<circle cx="122" cy="110" r="12" class="mla-nin"/><circle cx="478" cy="110" r="12" class="mla-nin"/>
+<circle cx="122" cy="146" r="12" class="mla-nin"/><circle cx="478" cy="146" r="12" class="mla-nin"/>
+<circle cx="122" cy="182" r="12" class="mla-nin"/><circle cx="478" cy="182" r="12" class="mla-nin"/>
+<circle cx="122" cy="218" r="12" class="mla-nin"/><circle cx="478" cy="218" r="12" class="mla-nin"/>
+<circle cx="122" cy="254" r="12" class="mla-nin"/><circle cx="478" cy="254" r="12" class="mla-nin"/>
+<circle cx="122" cy="290" r="12" class="mla-nin"/><circle cx="478" cy="290" r="12" class="mla-nin"/>
+<circle cx="122" cy="326" r="12" class="mla-nin"/><circle cx="478" cy="326" r="12" class="mla-nin"/>
+<circle cx="300" cy="154" r="17" class="mla-nlat"/>
+<circle cx="300" cy="198" r="17" class="mla-nlat"/>
+<circle cx="300" cy="242" r="17" class="mla-nlat"/>
+<text x="122" y="368" text-anchor="middle" class="mla-nd">8 dimensions</text>
+<text x="478" y="368" text-anchor="middle" class="mla-nd">8 dimensions</text>
+<text x="300" y="308" text-anchor="middle" class="mla-nd t-orange">3 dimensions</text>
+<text x="211" y="406" text-anchor="middle" class="mla-nd">Encoder</text>
+<text x="389" y="406" text-anchor="middle" class="mla-nd">Decoder</text>
+</svg>
+<figcaption>Figure 1. An autoencoder squeezes 8 numbers into a 3-number latent and expands them back.</figcaption>
 </figure>
+</div>
+
+<div class="prose">
+<p data-item="0">Mathematically, ignoring nonlinearities:</p>
+$$z = W_{\text{down}}\,x$$
+$$\hat{x} = W_{\text{up}}\,z$$
+<p data-item="0">The latent vector \(z\) is forced to capture the most useful information about \(x\), because it has fewer dimensions.</p>
+<p data-item="0">Imagine compressing a photograph of a face. Instead of storing every pixel, the latent representation might encode information about the shape of the face, lighting, expression and orientation.</p>
+<p data-item="0">The individual dimensions need not have interpretable meanings, but collectively they encode enough information to reconstruct the face.</p>
+<p data-item="1">That smaller vector is a latent, from the Latin for “lying hidden”: internal numbers we never observe directly, only through the data they describe. A latent does not have to be smaller than its input, but it is often used to keep most of the useful information in fewer numbers.</p>
 </div>
 
 <div class="prose">
 <h3>PCA: a geometric picture of a latent</h3>
-<p data-item="3">Principal Component Analysis (PCA) is a classical machine learning technique for dimensionality reduction: describing data with fewer numbers per item. Each blue point below needs two coordinates, x and y, to be stored exactly, yet most of the variation runs along one diagonal. So draw an axis through the middle of the cloud and keep one number per point: how far along the axis it lands, a one-dimensional latent for a two-dimensional point.</p>
-<p data-item="3">Computing it is a dot product, the directional agreement from <a href="/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">my vector steering post</a>. Center each point x by subtracting the data's mean, and let u be a unit vector (length 1) along the axis. The down-projection is</p>
+<p data-item="3">Principal Component Analysis (PCA) is a classical statistical technique for dimensionality reduction, describing data with fewer numbers. Each blue point below needs two coordinates, horizontal and vertical, yet most variation runs along one diagonal. So draw an axis through the cloud's mean and keep one number per point, its signed position along the axis: a one-dimensional latent for a two-dimensional point.</p>
+<p data-item="3">It is a dot product, the directional agreement from <a href="/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">my vector steering post</a>. Center each point \(x\) by subtracting the mean, and let \(u\) be a unit vector (length 1) along the axis. The down-projection is the dot product \(u^\top x\) (\(u\) transposed times \(x\)):</p>
 $$z = u^\top x$$
-<p data-item="3">and the up-projection rebuilds an approximation (the orange point, after adding the mean back):</p>
+<p data-item="3">and the up-projection rebuilds an approximation \(\hat{x}\) (the orange dot, after adding the mean back):</p>
 $$\hat{x} = u\,z$$
-<p data-item="3">The direction of u matters enormously. Turn the axis across the diagonal and distant points such as A and B land on almost the same z; their difference is gone. Align it with the diagonal and their spread survives. PCA picks the direction that maximizes the variance (spread) of z, which also minimizes the squared reconstruction error, the dashed lines, for this orthogonal linear projection. And high dimensionality does not imply high intrinsic dimensionality: these points live in two dimensions but vary mostly along one.</p>
+<p data-item="3">For example, with mean \(m = (1, 1)\) and point \(p = (4, 3)\), \(x = p - m = (3, 2)\):</p>
+<div class="mla-ex-wrap"><table class="mla-ex" id="mla-ex">
+<thead><tr><th scope="col"></th><th scope="col">good axis<br>\(u = (0.8,\ 0.6)\)</th><th scope="col">bad axis<br>\(u = (-0.6,\ 0.8)\)</th></tr></thead>
+<tbody>
+<tr><th scope="row">\(z = u^\top x\)</th><td>\(2.4 + 1.2\)<br>\(= 3.6\)</td><td>\(-1.8 + 1.6\)<br>\(= -0.2\)</td></tr>
+<tr><th scope="row">\(\hat{x} = u\,z\)</th><td>\((2.88,\ 2.16)\)</td><td>\((0.12,\ -0.16)\)</td></tr>
+<tr><th scope="row">rebuilt \(m + \hat{x}\)</th><td>\((3.88,\ 3.16)\)</td><td>\((1.12,\ 0.84)\)</td></tr>
+<tr><th scope="row">error \(x - \hat{x}\)</th><td>\((0.12,\ -0.16)\)<br>length 0.2</td><td>\((2.88,\ 2.16)\)<br>length 3.6</td></tr>
+</tbody></table></div>
+<p data-item="3">Turn the orange line across the diagonal and the orange dots bunch up near the mean: distant points get almost the same \(z\), as in the bad-axis column. PCA picks the direction that maximizes the variance (spread) of \(z\), the first principal component; the button below computes it. Each point meets its orange dot at a right angle, so its squared distance from the mean splits into \(z^2\) plus the squared distance to its dot. Maximizing the variance therefore minimizes the reconstruction error, the average of those squared distances. And high dimensionality does not imply high intrinsic dimensionality: these points vary mostly along one direction.</p>
 </div>
 
 <div class="wide">
 <figure class="sim mla-sim" id="mla-pca" aria-label="PCA simulator">
-<svg class="mla-plane" viewBox="0 0 600 440" role="img" aria-label="Blue data points, the orange projection axis through their mean, orange projected points and dashed reconstruction errors" xmlns="http://www.w3.org/2000/svg"></svg>
-<svg class="mla-strip" viewBox="0 0 600 116" role="img" aria-label="The latent coordinate z of every point on one line" xmlns="http://www.w3.org/2000/svg"></svg>
-<div class="sl"><label class="t" for="mla-angle"><span>Axis direction (or drag the orange handle)</span><output id="mla-angle-out">100.0°</output></label>
-<input type="range" id="mla-angle" min="0" max="180" step="0.1" value="100"></div>
-<div class="ctrls"><button type="button" class="btn primary" id="mla-opt">Find optimal PCA direction</button><button type="button" class="btn" id="mla-reset">Reset</button></div>
-<div class="mla-stats" aria-live="polite">
-<div>Mean squared reconstruction error<b id="mla-mse">0.000</b></div>
-<div>Variance preserved<b id="mla-pct">0.0%</b></div>
-<div class="wide2">Points A and B: <span id="mla-pair">-</span></div>
-</div>
-<figcaption>Simulator. 24 points from a fixed random seed. Every number is computed from the data: z is the dot product of each centered point with the axis direction, the dashed lines, at right angles to the axis, are the reconstruction errors, and the button computes the first principal component from the points' covariance.</figcaption>
+<svg class="mla-plane" viewBox="0 0 600 440" role="img" aria-label="Blue data points along a diagonal, an orange line through their mean at the chosen angle, and orange dots where each point projects onto the line" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="mla-legend"><span><i class="mla-dot mla-dot-b"></i>Original data</span><span><i class="mla-dot mla-dot-o"></i>Latent axis</span></div>
+<div class="mla-row"><label for="mla-angle">Projection angle</label><output id="mla-angle-out">100°</output></div>
+<input type="range" id="mla-angle" class="mla-range" min="0" max="180" step="0.1" value="100" aria-label="Projection angle in degrees">
+<hr class="mla-hr">
+<p class="mla-k">Mean squared reconstruction error</p>
+<p class="mla-big" id="mla-mse" aria-live="polite">0.000</p>
+<p class="mla-hint">Rotate the projection direction to see how much information is lost during compression.</p>
+<p class="mla-small">Variance kept: <span id="mla-pct">0.0%</span></p>
+<div class="mla-btns"><button type="button" class="btn mla-btn" id="mla-opt">Find optimal PCA direction</button><button type="button" class="btn mla-btn" id="mla-reset">Reset</button></div>
 </figure>
 </div>
 
 <div class="prose">
-<h3>Autoencoders</h3>
-<p data-item="4">An autoencoder is a neural network that learns this compression instead of computing it. An encoder (the down-projection) maps the input to a smaller latent vector, the bottleneck, and a decoder (the up-projection) maps it back. In the simplest linear form:</p>
-$$z = W_{\text{down}}\,x \qquad \hat{x} = W_{\text{up}}\,z$$
-<p data-item="4">With illustrative sizes, x has 4,096 numbers (the 64 × 64 photo), z has 512 and x̂ has 4,096. Real autoencoders can stack many nonlinear layers; the linear one keeps the picture clear. Like PCA it shrinks and rebuilds, but it learns its matrices by training and, with nonlinear layers, can capture curved relationships.</p>
+<h3>Back to the autoencoder</h3>
+<p data-item="4">The autoencoder from the start of this post does the same job as PCA, but learns its matrices by training instead of computing them. For a 64 × 64 grayscale photo, \(x\) has 4,096 numbers; with illustrative sizes, \(z\) has 512 and \(\hat{x}\) has 4,096. Real autoencoders often stack several layers with nonlinear activations, which can capture curved relationships. The linear form lines up with PCA: PCA is the special case \(W_{\text{down}} = u^\top\), \(W_{\text{up}} = u\).</p>
 
 <h3>Reducing dimensionality alone is not enough</h3>
-<p data-item="5">Squeezing 4,096 numbers into 512 does not by itself keep what is useful. A randomly initialized W<sub>down</sub> behaves like a badly rotated axis: it keeps an arbitrary mix of directions and throws the rest away. The bottleneck creates pressure to compress, but the matrices must be learned to decide which information survives.</p>
+<p data-item="5">Squeezing 4,096 numbers into 512 does not by itself keep what is useful. A randomly initialized \(W_{\text{down}}\) is like an axis set at a random angle: it keeps an arbitrary mix of directions and throws the rest away. Which information survives depends on the matrices, so they must be learned.</p>
 
 <h3>Learning the projections through reconstruction loss</h3>
-<p data-item="6">Training compares the reconstruction with the input using a squared reconstruction loss,</p>
+<p data-item="6">Training compares reconstruction and input with a squared loss: the squared length of the difference vector, summed over all 4,096 numbers,</p>
 $$L = \lVert x - \hat{x} \rVert^2$$
 <p data-item="6">and substituting the two projections gives</p>
 $$L = \lVert x - W_{\text{up}}\, W_{\text{down}}\, x \rVert^2$$
-<p data-item="6">Backpropagation computes how L changes with every entry of both matrices, and gradient descent adjusts both over many examples. W<sub>down</sub> learns to encode what matters, and W<sub>up</sub> learns to rebuild the input from it. A neat connection: a purely linear, undercomplete autoencoder (its latent is smaller than its input) trained with mean squared error can learn the same principal subspace as PCA (the span of its top directions, though not the same individual axes), under suitable conditions. A nonlinear autoencoder, unlike PCA, is not limited to linear projections.</p>
+<p data-item="6">Backpropagation computes how \(L\) changes with every entry of both matrices, and gradient descent adjusts both. \(W_{\text{down}}\) learns which directions of \(x\) to keep, and \(W_{\text{up}}\) learns to rebuild the input from them. A purely linear, undercomplete autoencoder (latent smaller than input) ties back to PCA: on centered data, its loss minimum projects onto PCA's principal subspace (<a href="https://doi.org/10.1016/0893-6080(89)90014-2">Baldi and Hornik, 1989</a>), the 512 directions PCA would keep, though each latent number can be any mix of them.</p>
 </div>
 
 <div class="wide">
 <figure id="mla-fig-ae" class="narrow">
 <svg class="mla-ae" viewBox="0 0 480 560" role="img" aria-label="A linear autoencoder: the input x with 4,096 numbers is multiplied by W down into a latent z with 512 numbers, then by W up into a reconstruction x hat with 4,096 numbers; the loss compares x and x hat, and gradients flow back to update both matrices" xmlns="http://www.w3.org/2000/svg">
 <text x="220" y="30" text-anchor="middle" class="mla-t t-blue">input x · 4,096 numbers</text>
-<rect x="55" y="42" width="330" height="30" rx="4" class="mla-fwd-bar"/><line x1="70" y1="45" x2="70" y2="69" class="mla-cellline"/><line x1="85" y1="45" x2="85" y2="69" class="mla-cellline"/><line x1="100" y1="45" x2="100" y2="69" class="mla-cellline"/><line x1="115" y1="45" x2="115" y2="69" class="mla-cellline"/><line x1="130" y1="45" x2="130" y2="69" class="mla-cellline"/><line x1="145" y1="45" x2="145" y2="69" class="mla-cellline"/><line x1="160" y1="45" x2="160" y2="69" class="mla-cellline"/><line x1="175" y1="45" x2="175" y2="69" class="mla-cellline"/><line x1="190" y1="45" x2="190" y2="69" class="mla-cellline"/><line x1="205" y1="45" x2="205" y2="69" class="mla-cellline"/><line x1="220" y1="45" x2="220" y2="69" class="mla-cellline"/><line x1="235" y1="45" x2="235" y2="69" class="mla-cellline"/><line x1="250" y1="45" x2="250" y2="69" class="mla-cellline"/><line x1="265" y1="45" x2="265" y2="69" class="mla-cellline"/><line x1="280" y1="45" x2="280" y2="69" class="mla-cellline"/><line x1="295" y1="45" x2="295" y2="69" class="mla-cellline"/><line x1="310" y1="45" x2="310" y2="69" class="mla-cellline"/><line x1="325" y1="45" x2="325" y2="69" class="mla-cellline"/><line x1="340" y1="45" x2="340" y2="69" class="mla-cellline"/><line x1="355" y1="45" x2="355" y2="69" class="mla-cellline"/><line x1="370" y1="45" x2="370" y2="69" class="mla-cellline"/>
+<rect x="55" y="42" width="330" height="30" rx="4" class="mla-fwd-bar"/><line x1="75.62" y1="45" x2="75.62" y2="69" class="mla-cellline"/><line x1="96.25" y1="45" x2="96.25" y2="69" class="mla-cellline"/><line x1="116.88" y1="45" x2="116.88" y2="69" class="mla-cellline"/><line x1="137.5" y1="45" x2="137.5" y2="69" class="mla-cellline"/><line x1="158.12" y1="45" x2="158.12" y2="69" class="mla-cellline"/><line x1="178.75" y1="45" x2="178.75" y2="69" class="mla-cellline"/><line x1="199.38" y1="45" x2="199.38" y2="69" class="mla-cellline"/><line x1="220" y1="45" x2="220" y2="69" class="mla-cellline"/><line x1="240.62" y1="45" x2="240.62" y2="69" class="mla-cellline"/><line x1="261.25" y1="45" x2="261.25" y2="69" class="mla-cellline"/><line x1="281.88" y1="45" x2="281.88" y2="69" class="mla-cellline"/><line x1="302.5" y1="45" x2="302.5" y2="69" class="mla-cellline"/><line x1="323.12" y1="45" x2="323.12" y2="69" class="mla-cellline"/><line x1="343.75" y1="45" x2="343.75" y2="69" class="mla-cellline"/><line x1="364.38" y1="45" x2="364.38" y2="69" class="mla-cellline"/>
 <polygon class="mla-fwd-mat" points="55,84 385,84 240.62,200 199.38,200"/>
 <text x="220" y="118" text-anchor="middle" class="mla-t">W<tspan class="mla-sub" dy="6">down</tspan></text>
 <text x="220" y="146" text-anchor="middle" class="mla-s">encoder, 512 × 4,096</text>
-<rect x="199.38" y="208" width="41.25" height="30" rx="4" class="mla-lat-bar"/><line x1="209.69" y1="211" x2="209.69" y2="235" class="mla-cellline"/><line x1="220" y1="211" x2="220" y2="235" class="mla-cellline"/><line x1="230.31" y1="211" x2="230.31" y2="235" class="mla-cellline"/>
+<rect x="199.38" y="208" width="41.25" height="30" rx="4" class="mla-lat-bar"/><line x1="220" y1="211" x2="220" y2="235" class="mla-cellline"/>
 <text x="252.62" y="223" class="mla-t t-orange">latent z</text>
 <text x="252.62" y="243" class="mla-s t-orange">512 numbers</text>
 <text x="187.38" y="230" text-anchor="end" class="mla-s t-orange">bottleneck</text>
 <polygon class="mla-fwd-mat" points="199.38,246 240.62,246 385,362 55,362"/>
 <text x="220" y="312" text-anchor="middle" class="mla-t">W<tspan class="mla-sub" dy="6">up</tspan></text>
 <text x="220" y="342" text-anchor="middle" class="mla-s">decoder, 4,096 × 512</text>
-<rect x="55" y="370" width="330" height="30" rx="4" class="mla-fwd-bar"/><line x1="70" y1="373" x2="70" y2="397" class="mla-cellline"/><line x1="85" y1="373" x2="85" y2="397" class="mla-cellline"/><line x1="100" y1="373" x2="100" y2="397" class="mla-cellline"/><line x1="115" y1="373" x2="115" y2="397" class="mla-cellline"/><line x1="130" y1="373" x2="130" y2="397" class="mla-cellline"/><line x1="145" y1="373" x2="145" y2="397" class="mla-cellline"/><line x1="160" y1="373" x2="160" y2="397" class="mla-cellline"/><line x1="175" y1="373" x2="175" y2="397" class="mla-cellline"/><line x1="190" y1="373" x2="190" y2="397" class="mla-cellline"/><line x1="205" y1="373" x2="205" y2="397" class="mla-cellline"/><line x1="220" y1="373" x2="220" y2="397" class="mla-cellline"/><line x1="235" y1="373" x2="235" y2="397" class="mla-cellline"/><line x1="250" y1="373" x2="250" y2="397" class="mla-cellline"/><line x1="265" y1="373" x2="265" y2="397" class="mla-cellline"/><line x1="280" y1="373" x2="280" y2="397" class="mla-cellline"/><line x1="295" y1="373" x2="295" y2="397" class="mla-cellline"/><line x1="310" y1="373" x2="310" y2="397" class="mla-cellline"/><line x1="325" y1="373" x2="325" y2="397" class="mla-cellline"/><line x1="340" y1="373" x2="340" y2="397" class="mla-cellline"/><line x1="355" y1="373" x2="355" y2="397" class="mla-cellline"/><line x1="370" y1="373" x2="370" y2="397" class="mla-cellline"/>
+<rect x="55" y="370" width="330" height="30" rx="4" class="mla-fwd-bar"/><line x1="75.62" y1="373" x2="75.62" y2="397" class="mla-cellline"/><line x1="96.25" y1="373" x2="96.25" y2="397" class="mla-cellline"/><line x1="116.88" y1="373" x2="116.88" y2="397" class="mla-cellline"/><line x1="137.5" y1="373" x2="137.5" y2="397" class="mla-cellline"/><line x1="158.12" y1="373" x2="158.12" y2="397" class="mla-cellline"/><line x1="178.75" y1="373" x2="178.75" y2="397" class="mla-cellline"/><line x1="199.38" y1="373" x2="199.38" y2="397" class="mla-cellline"/><line x1="220" y1="373" x2="220" y2="397" class="mla-cellline"/><line x1="240.62" y1="373" x2="240.62" y2="397" class="mla-cellline"/><line x1="261.25" y1="373" x2="261.25" y2="397" class="mla-cellline"/><line x1="281.88" y1="373" x2="281.88" y2="397" class="mla-cellline"/><line x1="302.5" y1="373" x2="302.5" y2="397" class="mla-cellline"/><line x1="323.12" y1="373" x2="323.12" y2="397" class="mla-cellline"/><line x1="343.75" y1="373" x2="343.75" y2="397" class="mla-cellline"/><line x1="364.38" y1="373" x2="364.38" y2="397" class="mla-cellline"/>
 <text x="220" y="424" text-anchor="middle" class="mla-t t-blue">reconstruction x̂ · 4,096 numbers</text>
 <g style="--c:var(--ink2)" ><line x1="220" y1="432" x2="220" y2="456" class="a" stroke-width="2.4"/><polygon class="h" points="220,468 214,456 226,456"/></g>
 <rect x="128" y="470" width="184" height="52" rx="10" class="mla-loss"/>
-<text x="220" y="504" text-anchor="middle" class="mla-t mla-serif t-red">L = ‖x − x̂‖²</text>
+<text x="180" y="504" text-anchor="end" class="mla-t mla-serif t-red">L =</text><line x1="186" y1="481" x2="186" y2="508" class="mla-bar"/><line x1="191" y1="481" x2="191" y2="508" class="mla-bar"/><line x1="259" y1="481" x2="259" y2="508" class="mla-bar"/><line x1="264" y1="481" x2="264" y2="508" class="mla-bar"/><text x="197" y="504" textLength="56" lengthAdjust="spacingAndGlyphs" class="mla-t mla-serif t-red">x − x̂</text><text x="268" y="493" class="mla-s mla-serif t-red">2</text>
 <polyline points="55,57 22,57 22,496" class="mla-cmp"/>
 <g style="--c:var(--ink2)" ><line x1="22" y1="496" x2="114" y2="496" class="a" stroke-width="2.4"/><polygon class="h" points="126,496 114,502 114,490"/></g>
 <text x="30" y="484" class="mla-s">compare</text>
@@ -281,20 +370,20 @@ $$L = \lVert x - W_{\text{up}}\, W_{\text{down}}\, x \rVert^2$$
 <text x="389.92" y="290" text-anchor="middle" class="mla-s t-red">∂L/∂W<tspan dy="4" class="mla-sub2">up</tspan></text>
 <text x="454" y="484" text-anchor="end" class="mla-s t-red">backward</text>
 </svg>
-<div class="legend"><span><i class="chip" style="--c:var(--blue)"></i>forward computation</span><span><i class="chip" style="--c:var(--orange)"></i>latent</span><span><i class="chip" style="--c:var(--red)"></i>loss and backward gradients</span></div>
-<figcaption>Figure 2. A linear autoencoder. The bars are drawn at the true 8 : 1 ratio of 4,096 to 512. The loss compares x with x̂, and its gradients update both W<sub>down</sub> and W<sub>up</sub>.</figcaption>
+<div class="legend"><span><i class="chip" style="--c:var(--blue)"></i>forward computation</span><span><i class="chip" style="--c:var(--orange)"></i>latent</span><span><i class="chip" style="--c:var(--gray)"></i>input copied to the loss</span><span><i class="chip" style="--c:var(--red)"></i>loss and backward gradients</span></div>
+<figcaption>Figure 2. A linear autoencoder. The bars are drawn at the true 8 : 1 ratio of 4,096 to 512. The loss compares \(x\) with \(\hat{x}\), and its gradients update both \(W_{\text{down}}\) and \(W_{\text{up}}\).</figcaption>
 </figure>
 </div>
 
 <div class="prose">
 <p class="pull" data-item="7">The bottleneck creates the pressure to compress. The loss function determines what information is worth preserving. Backpropagation learns how to preserve it.</p>
-<p data-item="7">Multi-Headed Latent Attention applies a similar idea to keys and values, with language modeling, not reconstruction, as the objective.</p>
+<p data-item="7">Multi-Headed Latent Attention applies a similar idea to keys and values, with language modeling (predicting the next token), not reconstruction, as the objective.</p>
 </div>
 </section>
 </main>
 <script>
 // SPDX-License-Identifier: GPL-2.0
-// PCA simulator for the MLA post: project 2D points onto a rotatable axis through their mean.
+// PCA simulator for the MLA post: project 2D points onto a rotatable line through their mean.
 (function () {
   'use strict';
 
@@ -316,14 +405,15 @@ $$L = \lVert x - W_{\text{up}}\, W_{\text{down}}\, x \rVert^2$$
       return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rng());
     }
 
+    // n points spread evenly along a 37-degree line through (1, 1), with small scatter across it (the worked example's mean and axis).
     function makeData(seed, n) {
       const rng = mulberry32(seed);
-      const dir = 33 * Math.PI / 180;
+      const dir = 37 * Math.PI / 180;
       const ux = Math.cos(dir), uy = Math.sin(dir);
       const pts = [];
       for (let i = 0; i < n; i++) {
-        const a = 2.0 * gauss(rng), b = 0.45 * gauss(rng);
-        pts.push([1.2 + a * ux - b * uy, 0.8 + a * uy + b * ux]);
+        const a = -3.4 + 6.8 * i / (n - 1) + 0.18 * gauss(rng), b = 0.2 * gauss(rng);
+        pts.push([1 + a * ux - b * uy, 1 + a * uy + b * ux]);
       }
       return pts;
     }
@@ -339,7 +429,7 @@ $$L = \lVert x - W_{\text{up}}\, W_{\text{down}}\, x \rVert^2$$
       return [Math.cos(t), Math.sin(t)];
     }
 
-    // Down-project each centered point onto u, then up-project back; all metrics are averages over points.
+    // Down-project each centred point onto u, then up-project back; all metrics are averages over points.
     function project(pts, deg) {
       const c = mean(pts), u = unit(deg);
       const z = [], rec = [];
@@ -371,22 +461,7 @@ $$L = \lVert x - W_{\text{up}}\, W_{\text{down}}\, x \rVert^2$$
       return ((deg % 180) + 180) % 180;
     }
 
-    // Two points far apart along the data's main direction but close across it: they collapse at a bad angle.
-    function pickPair(pts) {
-      const t = optimalAngle(pts), u = unit(t), v = unit(t + 90);
-      let best = null, score = -Infinity;
-      for (let i = 0; i < pts.length; i++) {
-        for (let j = i + 1; j < pts.length; j++) {
-          const dx = pts[j][0] - pts[i][0], dy = pts[j][1] - pts[i][1];
-          const along = Math.abs(u[0] * dx + u[1] * dy), across = Math.abs(v[0] * dx + v[1] * dy);
-          const s = along - 6 * across;
-          if (s > score) { score = s; best = [i, j]; }
-        }
-      }
-      return best;
-    }
-
-    return { mulberry32, makeData, mean, unit, project, optimalAngle, pickPair };
+    return { mulberry32, makeData, mean, unit, project, optimalAngle };
   })();
 
   if (typeof module === 'object' && module.exports) {
@@ -394,30 +469,24 @@ $$L = \lVert x - W_{\text{up}}\, W_{\text{down}}\, x \rVert^2$$
     return;
   }
 
-  const SEED = 20261214, N = 24, START = 100;
+  const SEED = 20261215, N = 16, START = 100;
   const NS = 'http://www.w3.org/2000/svg';
   const root = document.getElementById('mla-pca');
   if (!root) return;
   const plane = root.querySelector('.mla-plane');
-  const strip = root.querySelector('.mla-strip');
   const slider = root.querySelector('#mla-angle');
   const out = {
     angle: root.querySelector('#mla-angle-out'),
     mse: root.querySelector('#mla-mse'),
-    pct: root.querySelector('#mla-pct'),
-    pair: root.querySelector('#mla-pair')
+    pct: root.querySelector('#mla-pct')
   };
   const pts = core.makeData(SEED, N);
-  const pair = core.pickPair(pts);
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // data space -> plane pixels
-  const W = 600, H = 440, X0 = -3.8, X1 = 6.2, Y0 = -2.7, Y1 = 4.6;
-  const sx = W / (X1 - X0), sy = H / (Y1 - Y0);
-  const s = Math.min(sx, sy);
-  const ox = (W - s * (X1 - X0)) / 2, oy = (H - s * (Y1 - Y0)) / 2;
-  const PX = (p) => [ox + (p[0] - X0) * s, H - oy - (p[1] - Y0) * s];
-  const toData = (x, y) => [(x - ox) / s + X0, (H - oy - y) / s + Y0];
+  // data space -> plane pixels, origin in the middle
+  const W = 600, H = 440, X0 = -5.4, X1 = 5.4, Y0 = -3.96, Y1 = 3.96;
+  const s = Math.min(W / (X1 - X0), H / (Y1 - Y0));
+  const PX = (p) => [W / 2 + p[0] * s, H / 2 - p[1] * s];
 
   function el(tag, attrs, parent) {
     const e = document.createElementNS(NS, tag);
@@ -426,84 +495,35 @@ $$L = \lVert x - W_{\text{up}}\, W_{\text{down}}\, x \rVert^2$$
     return e;
   }
 
-  // static scaffolding: grid, axes through the origin
-  const gGrid = el('g', {}, plane);
-  for (let gx = Math.ceil(X0); gx <= X1; gx++) {
-    const a = PX([gx, Y0]), b = PX([gx, Y1]);
-    el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: gx === 0 ? 'axis' : 'grid' }, gGrid);
-  }
-  for (let gy = Math.ceil(Y0); gy <= Y1; gy++) {
-    const a = PX([X0, gy]), b = PX([X1, gy]);
-    el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: gy === 0 ? 'axis' : 'grid' }, gGrid);
-  }
-  const gErr = el('g', {}, plane);
-  const axisLine = el('line', { class: 'mla-axis' }, plane);
-  const gRec = el('g', {}, plane);
+  el('line', { x1: 40, y1: H / 2, x2: W - 40, y2: H / 2, class: 'mla-ax' }, plane);
+  el('line', { x1: W / 2, y1: 20, x2: W / 2, y2: H - 20, class: 'mla-ax' }, plane);
+  el('text', { x: W - 46, y: H / 2 + 30, class: 'mla-axl' }, plane).textContent = 'X';
+  el('text', { x: W / 2 + 14, y: 36, class: 'mla-axl' }, plane).textContent = 'Y';
+  const line = el('line', { class: 'mla-axis' }, plane);
   const gPts = el('g', {}, plane);
-  const meanDot = el('circle', { r: 6, class: 'mla-mean' }, plane);
-  const handle = el('circle', { r: 15, class: 'mla-handle', 'aria-hidden': 'true' }, plane);
-  const hit = el('circle', { r: 40, class: 'mla-hit', 'aria-hidden': 'true' }, plane);
-
-  const errLines = [], recDots = [];
-  pts.forEach((p, i) => {
-    errLines.push(el('line', { class: 'mla-err' }, gErr));
-    recDots.push(el('circle', { r: 5.5, class: 'mla-rec' }, gRec));
+  const gRec = el('g', {}, plane);
+  pts.forEach((p) => {
     const q = PX(p);
-    const tag = i === pair[0] ? 'A' : i === pair[1] ? 'B' : '';
-    el('circle', { cx: q[0], cy: q[1], r: tag ? 8 : 6.5, class: tag ? 'mla-pt mla-pt-' + tag : 'mla-pt' }, gPts);
-    if (tag) {
-      const t = el('text', { x: q[0] + 11, y: q[1] - 9, class: 'mla-tag mla-tag-' + tag }, gPts);
-      t.textContent = tag;
-    }
+    el('circle', { cx: q[0], cy: q[1], r: 9, class: 'mla-pt' }, gPts);
   });
-
-  // 1D strip of latent coordinates
-  const SW = 600, ZR = 4.6;
-  const ZX = (z) => SW / 2 + z * (SW / 2 - 24) / ZR;
-  el('line', { x1: 14, y1: 62, x2: SW - 14, y2: 62, class: 'mla-zline' }, strip);
-  el('line', { x1: ZX(0), y1: 50, x2: ZX(0), y2: 74, class: 'mla-zline' }, strip);
-  const z0 = el('text', { x: ZX(0), y: 104, class: 'mla-cl', 'text-anchor': 'middle' }, strip);
-  z0.textContent = 'z = 0 (the mean)';
-  const zlab = el('text', { x: 14, y: 28, class: 'mla-cl' }, strip);
-  zlab.textContent = 'latent z: one number per point';
-  const zDots = pts.map((p, i) => {
-    const tag = i === pair[0] ? 'A' : i === pair[1] ? 'B' : '';
-    return el('circle', { cy: 62, r: tag ? 8 : 6, class: tag ? 'mla-z mla-pt-' + tag : 'mla-z' }, strip);
-  });
-  const zTags = ['A', 'B'].map((t) => {
-    const e = el('text', { y: 46, class: 'mla-tag mla-tag-' + t, 'text-anchor': 'middle' }, strip);
-    e.textContent = t;
-    return e;
-  });
+  const recDots = pts.map(() => el('circle', { r: 6.5, class: 'mla-rec' }, gRec));
 
   let theta = START, anim = 0;
 
   function render() {
     const r = core.project(pts, theta);
-    const c = PX(r.c), L = 14;
+    const L = 4.6;
     const a = PX([r.c[0] - L * r.u[0], r.c[1] - L * r.u[1]]), b = PX([r.c[0] + L * r.u[0], r.c[1] + L * r.u[1]]);
-    axisLine.setAttribute('x1', a[0]); axisLine.setAttribute('y1', a[1]);
-    axisLine.setAttribute('x2', b[0]); axisLine.setAttribute('y2', b[1]);
-    meanDot.setAttribute('cx', c[0]); meanDot.setAttribute('cy', c[1]);
-    const hp = PX([r.c[0] + 3.4 * r.u[0], r.c[1] + 3.4 * r.u[1]]);
-    handle.setAttribute('cx', hp[0]); handle.setAttribute('cy', hp[1]);
-    hit.setAttribute('cx', hp[0]); hit.setAttribute('cy', hp[1]);
-    pts.forEach((p, i) => {
-      const q = PX(p), h = PX(r.rec[i]);
-      const e = errLines[i];
-      e.setAttribute('x1', q[0]); e.setAttribute('y1', q[1]); e.setAttribute('x2', h[0]); e.setAttribute('y2', h[1]);
-      recDots[i].setAttribute('cx', h[0]); recDots[i].setAttribute('cy', h[1]);
-      zDots[i].setAttribute('cx', ZX(r.z[i]));
+    line.setAttribute('x1', a[0]); line.setAttribute('y1', a[1]);
+    line.setAttribute('x2', b[0]); line.setAttribute('y2', b[1]);
+    r.rec.forEach((p, i) => {
+      const q = PX(p);
+      recDots[i].setAttribute('cx', q[0]); recDots[i].setAttribute('cy', q[1]);
     });
-    zTags[0].setAttribute('x', ZX(r.z[pair[0]]));
-    zTags[1].setAttribute('x', ZX(r.z[pair[1]]));
-    const d2 = Math.hypot(pts[pair[1]][0] - pts[pair[0]][0], pts[pair[1]][1] - pts[pair[0]][1]);
-    const d1 = Math.abs(r.z[pair[1]] - r.z[pair[0]]);
     slider.value = theta.toFixed(1);
-    out.angle.textContent = theta.toFixed(1) + '°';
+    out.angle.textContent = Math.round(theta) % 180 + '°';
     out.mse.textContent = r.mse.toFixed(3);
     out.pct.textContent = r.pct.toFixed(1) + '%';
-    out.pair.textContent = d2.toFixed(2) + ' apart in 2D, ' + d1.toFixed(2) + ' apart in z';
     root.dataset.theta = theta.toFixed(4);
   }
 
@@ -522,7 +542,7 @@ $$L = \lVert x - W_{\text{up}}\, W_{\text{down}}\, x \rVert^2$$
     let d = target - theta;
     if (d > 90) d -= 180;
     if (d < -90) d += 180;
-    if (reduced || Math.abs(d) < 0.05) { setTheta(target); theta = target; render(); return; }
+    if (reduced || Math.abs(d) < 0.05) { theta = target; render(); return; }
     const from = theta, t0 = performance.now(), dur = 700;
     const step = (now) => {
       const k = Math.min(1, (now - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
@@ -534,24 +554,6 @@ $$L = \lVert x - W_{\text{up}}\, W_{\text{down}}\, x \rVert^2$$
   slider.addEventListener('input', () => { stop(); setTheta(parseFloat(slider.value)); });
   root.querySelector('#mla-opt').addEventListener('click', () => animateTo(core.optimalAngle(pts)));
   root.querySelector('#mla-reset').addEventListener('click', () => { stop(); setTheta(START); });
-
-  function pointerAngle(ev) {
-    const box = plane.getBoundingClientRect();
-    const x = (ev.clientX - box.left) * W / box.width, y = (ev.clientY - box.top) * H / box.height;
-    const p = toData(x, y), c = core.mean(pts);
-    return Math.atan2(p[1] - c[1], p[0] - c[0]) * 180 / Math.PI;
-  }
-  let dragging = false;
-  hit.addEventListener('pointerdown', (ev) => {
-    dragging = true;
-    stop();
-    hit.setPointerCapture(ev.pointerId);
-    ev.preventDefault();
-  });
-  hit.addEventListener('pointermove', (ev) => { if (dragging) setTheta(pointerAngle(ev)); });
-  const end = () => { dragging = false; };
-  hit.addEventListener('pointerup', end);
-  hit.addEventListener('pointercancel', end);
 
   render();
 })();
