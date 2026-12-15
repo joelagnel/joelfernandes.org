@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html data-theme="">
+<head>
+<title>[wip] Advanced Attention: Multi-Headed Latent Attention (MLA) - Joel Fernandes</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="author" content="Joel Fernandes">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="/page.css">
+<link rel="stylesheet" href="/css/syntax.css">
+<link rel="stylesheet" href="/css/main.css">
+
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['$', '$'], ['\\(', '\\)']],
+    displayMath: [['$$', '$$'], ['\\[', '\\]']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+mjx-container[jax="CHTML"] { color: inherit; }
+mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; overflow-y: hidden; }
+</style>
+
+</head>
+<body>
+
+<div class="page">
+
+<div class="navmobile">
+<b>Joel's site:</b>
+<a href="/">Home</a> <span class="navsep">&middot;</span>
+<a href="/joel/">Resume</a> <span class="navsep">&middot;</span>
+<a href="/technical.html">Technical Posts</a> <span class="navsep">&middot;</span>
+<a href="/personal.html">Personal Posts</a> <span class="navsep">&middot;</span>
+<a href="/how.html">How!</a> <span class="navsep">&middot;</span>
+<a href="/simulators.html">Simulators</a>
+</div>
+
+<div class="nav">
+<p class="navhdr">Joel's site:</p>
+<a href="/">Home</a><br>
+<a href="/joel/">Resume</a><br>
+<a href="/technical.html">Technical Posts</a><br>
+<a href="/personal.html">Personal Posts</a><br>
+<a href="/how.html">How!</a><br>
+<a href="/simulators.html">Simulators</a><br>
+</div>
+
+<div class="recent">
+<p class="navhdr">Recent technical posts:</p>
+<ul>
+
+
+
+
+<li class="recent">2026-12-14 &raquo;<br><a href="/blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html">[wip] Advanced Attention: Multi-Headed Latent Attention (MLA)</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-14 &raquo;<br><a href="/blog/2026-12-14/weight-tying-in-llms-why-embedding-and-unembedding-can-share-the-same-matrix.html">Weight tying, part 4: why embedding and unembedding can share the same matrix</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/information-is-surprise-loss-is-surprise.html">Information is surprise. Loss is how surprised, so information is loss.</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/speculative-decode-probabilities-and-rejection-sampling.html">Speculative Decode: How Probabilities Are Adjusted and Rejection Sampling</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/how-speculative-decoding-verifies-multiple-tokens.html">How Speculative Decoding Verifies Multiple Tokens in One Forward Pass</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">A Transformer is a giant vector steering machine</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-03 &raquo;<br><a href="/blog/2026-12-03/two-speed-columns.html">Why logistical regression is broken with dependent features</a></li>
+
+
+
+
+
+
+<li class="recent">2026-11-21 &raquo;<br><a href="/blog/2026-11-21/why-attention-has-an-output-projection.html">Why attention has an output projection: heads add into the residual stream</a></li>
+
+
+
+
+
+
+<li class="recent">2026-11-09 &raquo;<br><a href="/blog/2026-11-09/vanilla-attention-basics-and-llama-kv-cache-design.html">Vanilla attention basics and llama KV cache design</a></li>
+
+
+
+
+
+
+<li class="recent">2026-10-23 &raquo;<br><a href="/blog/2026-10-23/linear-attention-gated-delta-rule.html">How linear attention works: a small memory matrix and the gated delta rule</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</ul>
+
+<hr>
+
+<p class="navhdr">Recent personal posts:</p>
+<ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<li class="recent">2026-03-20 &raquo;<br><a href="/blog/2026-03-20/waymo-san-francisco.html">My First Waymo Ride in San Francisco</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+<li class="recent">2026-02-24 &raquo;<br><a href="/blog/2026-02-24/happy-accidents.html">Happy Accidents</a></li>
+
+
+
+
+
+
+<li class="recent">2026-02-10 &raquo;<br><a href="/blog/2026-02-10/new-york-trip.html">New York Trip - Celebrating 40</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</ul>
+
+<hr>
+
+<p><a href="/technical.html">All technical posts</a><br>
+<a href="/personal.html">All personal posts</a></p>
+</div>
+
+<div class="site">
+
+<p><a href="/">&laquo; Back to Home</a></p>
+
+<h1 class="title">[wip] Advanced Attention: Multi-Headed Latent Attention (MLA)</h1>
+<p class="meta">14 Dec 2026</p>
+
+
+<p class="post-tags"><a class="tag" href="/categories.html#artificial-intelligence">Artificial intelligence</a><a class="tag" href="/categories.html#machine-learning">Machine learning</a><a class="tag" href="/categories.html#neural-networks">Neural networks</a><a class="tag" href="/categories.html#transformers">Transformers</a><a class="tag" href="/categories.html#attention">Attention</a><a class="tag" href="/categories.html#backpropagation">Backpropagation</a><a class="tag" href="/categories.html#pca">PCA</a><a class="tag" href="/categories.html#dimensionality-reduction">Dimensionality reduction</a><a class="tag" href="/categories.html#latents">Latents</a><a class="tag" href="/categories.html#autoencoder">Autoencoder</a></p>
+
+
+<div class="post">
+<style>
+.mla-post{--bg: #fbfbfd; --ink: #1f2937; --ink2: #4b5563; --line: #d7dce3; --panel: #f3f5f9; --grid: #e3e7ee;
+  --blue: #2563eb; --green: #15803d; --gray: #6b7280; --purple: #9333ea; --red: #dc2626; --amber: #fff3c4;
+  --sans: "Helvetica Neue", Helvetica, Arial, "Segoe UI", system-ui, sans-serif;
+  --serif: Charter, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;}
+.mla-post *{box-sizing: border-box;}
+.mla-post{-webkit-text-size-adjust: 100%;}
+.mla-post{margin: 0; background: var(--bg); color: var(--ink); font-family: var(--serif); font-size: 19px; line-height: 1.62; overflow-x: hidden;}
+.mla-post a{color: var(--blue);}
+.mla-post .prose,.mla-post .wide{margin: 0 auto; padding: 0 16px;}
+.mla-post .prose{max-width: 42rem;}
+.mla-post .wide{max-width: 62rem;}
+.mla-post header.prose{padding-top: 34px;}
+.mla-post h1{font-family: var(--sans); font-size: clamp(28px, 5.2vw, 44px); line-height: 1.12; margin: 0 0 8px; letter-spacing: -0.01em;}
+.mla-post .by{font-family: var(--sans); color: var(--ink2); font-size: 16px; margin: 0 0 4px;}
+.mla-post h2{font-family: var(--sans); font-size: clamp(22px, 3.4vw, 28px); line-height: 1.2; margin: 2.1em 0 .5em; letter-spacing: -0.005em;}
+.mla-post p{margin: .8em 0;}
+.mla-post .cover{margin: 10px auto 6px; max-width: 520px; padding: 0 16px;}
+.mla-post .cover svg{display: block; width: 100%; height: auto;}
+.mla-post figure{margin: 26px 0;}
+.mla-post figure svg{display: block; width: 100%; height: auto;}
+.mla-post figcaption,.mla-post .cap{font-family: var(--sans); font-size: 15px; line-height: 1.45; color: var(--ink2); margin: 8px 0 0;}
+.mla-post .cap{margin: 6px 0;}
+.mla-post .fig-row{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; align-items: end;}
+.mla-post .fig-pair{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 22px; align-items: start;}
+.mla-post .card{border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 12px;}
+.mla-post svg text{font-family: var(--sans);}
+.mla-post .lbl{font: 600 19px var(--sans); fill: var(--ink);}
+.mla-post .big{font-size: 22px;}
+.mla-post .num{font-family: var(--mono); font-weight: 600;}
+.mla-post .cl{font: 500 13px var(--sans); fill: var(--ink2);}
+.mla-post .t-blue{fill: var(--blue);}
+.mla-post .t-green{fill: var(--green);}
+.mla-post .t-gray{fill: var(--gray);}
+.mla-post .t-purple{fill: var(--purple);}
+.mla-post .t-red{fill: var(--red);}
+.mla-post .a{stroke: var(--c); stroke-linecap: round; fill: none;}
+.mla-post .h{fill: var(--c);}
+.mla-post .grid{stroke: var(--grid); stroke-width: 1;}
+.mla-post .axis{stroke: var(--ink2); stroke-width: 1.4; opacity: .55;}
+.mla-post .faint{stroke: var(--grid); fill: none; stroke-width: 1.3;}
+.mla-post .dash{stroke: var(--ink2); stroke-dasharray: 6 6; stroke-width: 1.7; fill: none;}
+.mla-post .arc{stroke: var(--ink2); stroke-width: 2; fill: none; stroke-dasharray: 4 4;}
+.mla-post .box{fill: var(--panel); stroke: var(--line); stroke-width: 2;}
+.mla-post .node{fill: var(--bg); stroke: var(--blue); stroke-width: 2.4;}
+.mla-post .plus{stroke: var(--blue); stroke-width: 2.4; fill: none;}
+.mla-post .hubdisc{fill: color-mix(in srgb, var(--blue) 9%, transparent);}
+.mla-post .handle{fill: var(--purple); stroke: var(--bg); stroke-width: 3;}
+.mla-post math{font-size: 1.12em;}
+.mla-post math[display="block"]{margin: 1.1em 0;}
+.mla-post math .v,.mla-post mi.v{font-weight: 700;}
+.mla-post .eqrow{display: flex; flex-wrap: wrap; gap: 6px 26px; justify-content: center; margin: 1.1em 0 .4em;}
+.mla-post .eqrow math{margin: 0; math-style: normal; font-size: 1.2em;}
+.mla-post .ctrls{display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0;}
+.mla-post .btn,.mla-post .tab{font: 600 17px var(--sans); min-height: 44px; min-width: 88px; padding: 8px 18px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; cursor: pointer; touch-action: manipulation;}
+.mla-post .btn:hover,.mla-post .tab:hover{border-color: var(--blue);}
+.mla-post .btn:focus-visible,.mla-post .tab:focus-visible,.mla-post input:focus-visible{outline: 3px solid var(--blue); outline-offset: 2px;}
+.mla-post .tab{min-width: 0; flex: 1 1 14em; text-align: center;}
+.mla-post .tab[aria-selected="true"]{border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, var(--bg));}
+.mla-post .tabs{display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;}
+.mla-post .sl{display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 10px 0; font: 600 16px var(--sans);}
+.mla-post .sl .t{flex: 1 1 100%; display: flex; justify-content: space-between; gap: 10px;}
+.mla-post .sl input[type=range]{flex: 1 1 180px; min-height: 44px; margin: 0; accent-color: var(--purple);}
+.mla-post .chk{display: flex; align-items: center; gap: 10px; font: 600 16px var(--sans); min-height: 44px; margin: 6px 0;}
+.mla-post .chk input{width: 24px; height: 24px; accent-color: var(--blue);}
+.mla-post output{font-family: var(--mono);}
+.mla-post .readout{font: 500 16px/1.45 var(--sans); margin: 8px 0;}
+.mla-post .legend{display: flex; flex-wrap: wrap; gap: 4px 16px; font: 600 14px var(--sans); margin: 8px 0 0; color: var(--ink2);}
+.mla-post .chip{display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; background: var(--c);}
+.mla-post .sim{border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 14px; margin: 22px 0;}
+.mla-post .ctrlbar{display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 24px; align-items: center; margin-bottom: 12px;}
+.mla-post .ctrlbar .chk{grid-column: 1 / -1;}
+.mla-post .sim-grid{display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 18px; align-items: start;}
+.mla-post svg.plane{background: var(--bg); border-radius: 10px; border: 1px solid var(--line);}
+.mla-post .mini{display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;}
+.mla-post .mini figure{margin: 0;}
+.mla-post .mini svg{background: var(--bg); border-radius: 8px; border: 1px solid var(--line);}
+.mla-post table.scores{width: 100%; border-collapse: collapse; font: 500 15px var(--sans); table-layout: fixed; margin: 8px 0;}
+.mla-post table.scores th,.mla-post table.scores td{border-bottom: 1px solid var(--line); padding: 5px 4px; text-align: left;}
+.mla-post table.scores th[scope=row]{font-weight: 700;}
+.mla-post table.scores .num{text-align: right; font-family: var(--mono);}
+.mla-post table.scores td.pbar{width: 32%;}
+.mla-post table.scores tr.top{background: var(--amber);}
+.mla-post table.scores tr.tgt th{color: var(--green);}
+.mla-post td.pbar{position: relative;}
+.mla-post td.pbar span{position: absolute; left: 0; top: 4px; bottom: 4px; background: color-mix(in srgb, var(--green) 30%, transparent); border-radius: 3px;}
+.mla-post td.pbar b{position: relative; padding-left: 4px; font-family: var(--mono); font-weight: 600;}
+.mla-post .pull{font: 600 clamp(20px, 3vw, 24px)/1.35 var(--sans); border-left: 4px solid var(--purple); padding: 4px 0 4px 16px; margin: 1.4em 0;}
+.mla-post .foot{font: 14px/1.5 var(--sans); color: var(--ink2); margin-top: 3em; padding-bottom: 48px; border-top: 1px solid var(--line); padding-top: 14px;}
+.mla-post .bdg circle{fill: var(--blue); stroke: var(--bg); stroke-width: 2;}
+.mla-post .bdg text{fill: var(--bg); font: 700 13px var(--sans);}
+.mla-post .narrow{max-width: 36rem; margin-left: auto; margin-right: auto;}
+.mla-post [hidden]{display: none !important;}
+@media (max-width: 860px){.mla-post .sim-grid{grid-template-columns: minmax(0, 1fr);}
+.mla-post{font-size: 18px;}}
+@media (max-width: 640px){.mla-post .ctrlbar{grid-template-columns: minmax(0, 1fr);}}
+@media (max-width: 520px){.mla-post .lbl{font-size: 24px;}
+.mla-post .big{font-size: 27px;}
+.mla-post .cl{font-size: 16px;}}
+@media (max-width: 480px){.mla-post table.scores{font-size: 13px;}
+.mla-post table.scores th,.mla-post table.scores td{padding: 5px 2px;}
+.mla-post .sim{padding: 10px; border-radius: 12px;}
+.mla-post .mini{grid-template-columns: minmax(0, 1fr);}}
+@media (prefers-reduced-motion: reduce){.mla-post *{scroll-behavior: auto !important;}}
+.mla-post{--orange: #ea580c;}
+.mla-post .t-orange{fill: var(--orange);}
+.mla-post h3{font-family: var(--sans); font-size: clamp(19px, 2.6vw, 22px); line-height: 1.25; margin: 1.8em 0 .4em;}
+.mla-post .wip{font: 600 15px/1.45 var(--sans); color: var(--ink2); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px;}
+.mla-post .mla-flow{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 12px;}
+.mla-post .mla-card{border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 10px;}
+.mla-post .mla-card svg{display: block; width: 100%; height: auto; max-width: 200px; margin: 0 auto;}
+.mla-post .mla-head{font: 700 15px var(--sans); margin: 0 0 8px; display: flex; align-items: center; gap: 8px;}
+.mla-post .mla-n{display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--blue); color: var(--bg); font-size: 13px;}
+.mla-post .mla-note{font: 500 14px/1.4 var(--sans); color: var(--ink2); margin: 8px 0 0;}
+.mla-post .mla-zcell{fill: var(--orange); stroke: var(--orange); stroke-width: 1.5;}
+.mla-post .mla-znum{font: 700 17px var(--mono); fill: var(--ink);}
+.mla-post .mla-t{font: 700 20px var(--sans); fill: var(--ink);}
+.mla-post .mla-s{font: 500 18px var(--sans); fill: var(--ink2);}
+.mla-post .mla-sub{font-size: 18px;}
+.mla-post .mla-sub2{font-size: 18px;}
+.mla-post .mla-fwd-bar{fill: color-mix(in srgb, var(--blue) 22%, var(--bg)); stroke: var(--blue); stroke-width: 2;}
+.mla-post .mla-fwd-mat{fill: color-mix(in srgb, var(--blue) 10%, var(--bg)); stroke: var(--blue); stroke-width: 2;}
+.mla-post .mla-lat-bar{fill: color-mix(in srgb, var(--orange) 45%, var(--bg)); stroke: var(--orange); stroke-width: 2.4;}
+.mla-post .mla-cellline{stroke: var(--bg); stroke-width: 1; opacity: .7;}
+.mla-post .mla-loss{fill: color-mix(in srgb, var(--red) 10%, var(--bg)); stroke: var(--red); stroke-width: 2.4;}
+.mla-post .mla-cmp{fill: none; stroke: var(--ink2); stroke-width: 2.4;}
+.mla-post .mla-bwd{fill: none; stroke: var(--red); stroke-width: 2.6; stroke-dasharray: 8 6;}
+.mla-post .mla-bwd-a line{stroke-dasharray: 8 6;}
+.mla-post .mla-ae{max-width: 520px; margin: 0 auto;}
+.mla-post .mla-serif{font-family: var(--serif); font-size: 22px;}
+.mla-post .mla-sim .mla-plane,.mla-post .mla-sim .mla-strip{display: block; width: 100%; height: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 10px;}
+.mla-post .mla-sim .mla-plane,.mla-post .mla-sim .mla-strip{max-width: 600px; margin-left: auto; margin-right: auto;}
+.mla-post .mla-sim .mla-strip{margin-top: 10px;}
+.mla-post .mla-axis{stroke: var(--orange); stroke-width: 3;}
+.mla-post .mla-mean{fill: var(--ink);}
+.mla-post .mla-handle{fill: var(--orange); stroke: var(--bg); stroke-width: 3; pointer-events: none;}
+.mla-post .mla-hit{fill: transparent; cursor: grab; touch-action: none;}
+.mla-post .mla-err{stroke: var(--ink2); stroke-width: 1.4; stroke-dasharray: 4 4;}
+.mla-post .mla-rec{fill: var(--orange);}
+.mla-post .mla-pt{fill: var(--blue); stroke: var(--bg); stroke-width: 1.5;}
+.mla-post .mla-pt-A{stroke: var(--green); stroke-width: 3.5;}
+.mla-post .mla-pt-B{stroke: var(--purple); stroke-width: 3.5;}
+.mla-post .mla-tag{font: 700 20px var(--sans);}
+.mla-post .mla-cl{font: 500 17px var(--sans); fill: var(--ink2);}
+@media (max-width: 520px){.mla-post .mla-tag{font-size: 26px;}
+.mla-post .mla-cl{font-size: 24px;}}
+.mla-post .mla-tag-A{fill: var(--green);}
+.mla-post .mla-tag-B{fill: var(--purple);}
+.mla-post .mla-z{fill: var(--orange); fill-opacity: .8;}
+.mla-post .mla-z.mla-pt-A,.mla-post .mla-z.mla-pt-B{fill-opacity: 1;}
+.mla-post .mla-zline{stroke: var(--ink2); stroke-width: 2;}
+.mla-post .mla-sim .sl input[type=range]{accent-color: var(--orange);}
+.mla-post .mla-stats{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px 16px; font: 500 16px/1.4 var(--sans); margin: 10px 0 0;}
+.mla-post .mla-stats b{display: block; font: 700 20px var(--mono);}
+.mla-post .mla-stats .wide2{grid-column: 1 / -1;}
+.mla-post .mla-sim .btn.primary{border-color: var(--orange); background: color-mix(in srgb, var(--orange) 14%, var(--bg));}
+[data-theme="dark"] .mla-post{--bg: #1a1d27; --ink: #d0d0dc; --ink2: #a3a8ba; --line: #343a4d; --panel: #222636; --grid: #2a3042; --blue: #6aa6ff; --green: #4ade80; --gray: #9aa5b5; --purple: #c28bff; --red: #ff7b7b; --amber: #3a3413;}
+.mla-post{background: transparent; font-size: 17px; line-height: 1.6; margin: 0; overflow-x: visible;}
+.mla-post .prose, .mla-post .wide {max-width: none; padding: 0;}
+.mla-post .cover {padding: 0;}
+.mla-post a, .mla-post a:visited {color: var(--blue);}
+.mla-post a:hover {text-decoration: underline;}
+.mla-post h2 {font-weight: 700; padding: 0; line-height: 1.2;}
+.mla-post p {margin: .8em 0; line-height: 1.6;}
+.mla-post .sim-grid {grid-template-columns: minmax(0, 1fr);}
+.mla-post table.scores {margin: 8px 0;}
+.mla-post table.scores th, .mla-post table.scores td {line-height: 1.3;}
+[data-theme="dark"] .mla-post{--orange: #fb923c;}
+.mla-post h3 {font-weight: 700; padding: 0;}
+</style>
+
+
+<div class="mla-post">
+<main>
+<section class="mla-section" id="mla-latent">
+<div class="prose">
+<p class="wip" data-count="0">Work in progress: this section builds the idea of a latent.</p>
+
+<h2>But what is a latent?</h2>
+<p data-item="1">“Latent” means present but hidden. A latent representation is an internal description of something that we never observe directly; we only see what it produces. A latent does not have to be smaller than the input it describes, but it is often used to hold the same information in fewer numbers.</p>
+
+<h3>Faces instead of pixels</h3>
+<p data-item="2">Take a photograph of a face. A 64 × 64 grayscale photo is 4,096 pixel values. Yet a few characteristics, such as the shape of the face, skin tone, expression, orientation and lighting, would capture much of what you need to redraw it approximately. A learned latent does not come with those labels, though. It is not a subset of the pixels but a new set of numbers built by combining and transforming them, and one number usually mixes several characteristics.</p>
+</div>
+
+<div class="wide">
+<figure id="mla-fig-face">
+<div class="mla-flow">
+<div class="mla-card"><p class="mla-head"><span class="mla-n">1</span>the photo</p><svg viewBox="0 0 200 200" role="img" aria-label="A stylized drawing of a face" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" rx="14" fill="#dfe7f0"/><g><ellipse cx="100" cy="92" rx="66" ry="70" fill="#4a3426"/><rect x="34" y="92" width="12" height="58" fill="#4a3426"/><rect x="154" y="92" width="12" height="58" fill="#4a3426"/><ellipse cx="100" cy="108" rx="52" ry="64" fill="#e9b995"/><path d="M 42 78 Q 100 30 158 78 Q 130 62 100 66 Q 70 62 42 78 Z" fill="#4a3426"/><ellipse cx="80" cy="101" rx="10" ry="6.5" fill="#ffffff"/><circle cx="81" cy="101" r="4.2" fill="#2b2b2b"/><ellipse cx="80" cy="88" rx="11" ry="2.6" fill="#4a3426"/><ellipse cx="120" cy="101" rx="10" ry="6.5" fill="#ffffff"/><circle cx="121" cy="101" r="4.2" fill="#2b2b2b"/><ellipse cx="120" cy="88" rx="11" ry="2.6" fill="#4a3426"/><path d="M 100 104 L 96 122 L 103 123" fill="none" stroke="#b98a6a" stroke-width="2.4" stroke-linecap="round"/><polyline points="82,135.87 83,136.64 84,137.37 85,138.05 86,138.69 87,139.28 88,139.83 89,140.34 90,140.8 91,141.22 92,141.59 93,141.92 94,142.21 95,142.45 96,142.65 97,142.8 98,142.91 99,142.98 100,143 101,142.98 102,142.91 103,142.8 104,142.65 105,142.45 106,142.21 107,141.92 108,141.59 109,141.22 110,140.8 111,140.34 112,139.83 113,139.28 114,138.69 115,138.05 116,137.37 117,136.64 118,135.87" fill="none" stroke="#b5525a" stroke-width="5" stroke-linecap="round"/></g></svg><p class="mla-note">what we want to store</p></div>
+<div class="mla-card"><p class="mla-head"><span class="mla-n">2</span>as pixels</p><svg viewBox="0 0 200 200" role="img" aria-label="The same face as a grid of grey pixel values" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="60" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="70" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="80" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="90" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="100" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="110" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="120" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="130" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="140" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="150" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="0" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="60" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="70" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="80" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="90" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="100" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="110" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="120" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="130" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="140" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="150" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="10" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="60" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="70" y="20" width="9.4" height="9.4" fill="rgb(191,191,191)"/><rect x="80" y="20" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="90" y="20" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="100" y="20" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="110" y="20" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="120" y="20" width="9.4" height="9.4" fill="rgb(191,191,191)"/><rect x="130" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="140" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="150" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="20" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="30" width="9.4" height="9.4" fill="rgb(210,210,210)"/><rect x="60" y="30" width="9.4" height="9.4" fill="rgb(95,95,95)"/><rect x="70" y="30" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="80" y="30" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="90" y="30" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="100" y="30" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="110" y="30" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="120" y="30" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="130" y="30" width="9.4" height="9.4" fill="rgb(95,95,95)"/><rect x="140" y="30" width="9.4" height="9.4" fill="rgb(210,210,210)"/><rect x="150" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="30" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="40" width="9.4" height="9.4" fill="rgb(76,76,76)"/><rect x="60" y="40" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="70" y="40" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="80" y="40" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="90" y="40" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="100" y="40" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="110" y="40" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="120" y="40" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="130" y="40" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="140" y="40" width="9.4" height="9.4" fill="rgb(76,76,76)"/><rect x="150" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="40" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="50" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="50" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="50" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="50" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="50" width="9.4" height="9.4" fill="rgb(134,134,134)"/><rect x="50" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="60" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="70" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="80" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="90" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="100" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="110" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="120" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="130" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="140" y="50" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="150" y="50" width="9.4" height="9.4" fill="rgb(134,134,134)"/><rect x="160" y="50" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="50" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="50" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="50" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="60" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="60" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="60" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="60" width="9.4" height="9.4" fill="rgb(210,210,210)"/><rect x="40" y="60" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="50" y="60" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="60" y="60" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="70" y="60" width="9.4" height="9.4" fill="rgb(72,72,72)"/><rect x="80" y="60" width="9.4" height="9.4" fill="rgb(103,103,103)"/><rect x="90" y="60" width="9.4" height="9.4" fill="rgb(149,149,149)"/><rect x="100" y="60" width="9.4" height="9.4" fill="rgb(149,149,149)"/><rect x="110" y="60" width="9.4" height="9.4" fill="rgb(103,103,103)"/><rect x="120" y="60" width="9.4" height="9.4" fill="rgb(72,72,72)"/><rect x="130" y="60" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="140" y="60" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="150" y="60" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="160" y="60" width="9.4" height="9.4" fill="rgb(210,210,210)"/><rect x="170" y="60" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="60" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="60" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="70" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="70" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="70" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="70" width="9.4" height="9.4" fill="rgb(172,172,172)"/><rect x="40" y="70" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="50" y="70" width="9.4" height="9.4" fill="rgb(88,88,88)"/><rect x="60" y="70" width="9.4" height="9.4" fill="rgb(118,118,118)"/><rect x="70" y="70" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="80" y="70" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="90" y="70" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="100" y="70" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="110" y="70" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="120" y="70" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="130" y="70" width="9.4" height="9.4" fill="rgb(118,118,118)"/><rect x="140" y="70" width="9.4" height="9.4" fill="rgb(88,88,88)"/><rect x="150" y="70" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="160" y="70" width="9.4" height="9.4" fill="rgb(172,172,172)"/><rect x="170" y="70" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="70" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="70" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="80" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="80" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="80" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="80" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="40" y="80" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="50" y="80" width="9.4" height="9.4" fill="rgb(180,180,180)"/><rect x="60" y="80" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="70" y="80" width="9.4" height="9.4" fill="rgb(149,149,149)"/><rect x="80" y="80" width="9.4" height="9.4" fill="rgb(149,149,149)"/><rect x="90" y="80" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="100" y="80" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="110" y="80" width="9.4" height="9.4" fill="rgb(149,149,149)"/><rect x="120" y="80" width="9.4" height="9.4" fill="rgb(149,149,149)"/><rect x="130" y="80" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="140" y="80" width="9.4" height="9.4" fill="rgb(180,180,180)"/><rect x="150" y="80" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="160" y="80" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="170" y="80" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="80" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="80" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="90" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="90" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="90" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="90" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="40" y="90" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="50" y="90" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="60" y="90" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="70" y="90" width="9.4" height="9.4" fill="rgb(198,198,198)"/><rect x="80" y="90" width="9.4" height="9.4" fill="rgb(198,198,198)"/><rect x="90" y="90" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="100" y="90" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="110" y="90" width="9.4" height="9.4" fill="rgb(198,198,198)"/><rect x="120" y="90" width="9.4" height="9.4" fill="rgb(198,198,198)"/><rect x="130" y="90" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="140" y="90" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="150" y="90" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="160" y="90" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="170" y="90" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="90" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="90" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="100" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="100" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="100" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="100" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="40" y="100" width="9.4" height="9.4" fill="rgb(103,103,103)"/><rect x="50" y="100" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="60" y="100" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="70" y="100" width="9.4" height="9.4" fill="rgb(205,205,205)"/><rect x="80" y="100" width="9.4" height="9.4" fill="rgb(158,158,158)"/><rect x="90" y="100" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="100" y="100" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="110" y="100" width="9.4" height="9.4" fill="rgb(205,205,205)"/><rect x="120" y="100" width="9.4" height="9.4" fill="rgb(158,158,158)"/><rect x="130" y="100" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="140" y="100" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="150" y="100" width="9.4" height="9.4" fill="rgb(103,103,103)"/><rect x="160" y="100" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="170" y="100" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="100" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="100" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="110" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="110" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="110" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="110" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="40" y="110" width="9.4" height="9.4" fill="rgb(72,72,72)"/><rect x="50" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="60" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="70" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="80" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="90" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="100" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="110" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="120" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="130" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="140" y="110" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="150" y="110" width="9.4" height="9.4" fill="rgb(72,72,72)"/><rect x="160" y="110" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="170" y="110" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="110" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="110" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="120" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="120" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="120" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="120" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="40" y="120" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="50" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="60" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="70" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="80" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="90" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="100" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="110" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="120" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="130" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="140" y="120" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="150" y="120" width="9.4" height="9.4" fill="rgb(57,57,57)"/><rect x="160" y="120" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="170" y="120" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="120" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="120" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="130" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="130" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="130" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="130" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="40" y="130" width="9.4" height="9.4" fill="rgb(76,76,76)"/><rect x="50" y="130" width="9.4" height="9.4" fill="rgb(165,165,165)"/><rect x="60" y="130" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="70" y="130" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="80" y="130" width="9.4" height="9.4" fill="rgb(168,168,168)"/><rect x="90" y="130" width="9.4" height="9.4" fill="rgb(186,186,186)"/><rect x="100" y="130" width="9.4" height="9.4" fill="rgb(186,186,186)"/><rect x="110" y="130" width="9.4" height="9.4" fill="rgb(168,168,168)"/><rect x="120" y="130" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="130" y="130" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="140" y="130" width="9.4" height="9.4" fill="rgb(165,165,165)"/><rect x="150" y="130" width="9.4" height="9.4" fill="rgb(76,76,76)"/><rect x="160" y="130" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="170" y="130" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="130" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="130" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="140" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="140" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="140" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="140" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="40" y="140" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="50" y="140" width="9.4" height="9.4" fill="rgb(203,203,203)"/><rect x="60" y="140" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="70" y="140" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="80" y="140" width="9.4" height="9.4" fill="rgb(186,186,186)"/><rect x="90" y="140" width="9.4" height="9.4" fill="rgb(149,149,149)"/><rect x="100" y="140" width="9.4" height="9.4" fill="rgb(149,149,149)"/><rect x="110" y="140" width="9.4" height="9.4" fill="rgb(186,186,186)"/><rect x="120" y="140" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="130" y="140" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="140" y="140" width="9.4" height="9.4" fill="rgb(203,203,203)"/><rect x="150" y="140" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="160" y="140" width="9.4" height="9.4" fill="rgb(115,115,115)"/><rect x="170" y="140" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="140" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="140" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="60" y="150" width="9.4" height="9.4" fill="rgb(211,211,211)"/><rect x="70" y="150" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="80" y="150" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="90" y="150" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="100" y="150" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="110" y="150" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="120" y="150" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="130" y="150" width="9.4" height="9.4" fill="rgb(211,211,211)"/><rect x="140" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="150" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="150" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="60" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="70" y="160" width="9.4" height="9.4" fill="rgb(218,218,218)"/><rect x="80" y="160" width="9.4" height="9.4" fill="rgb(199,199,199)"/><rect x="90" y="160" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="100" y="160" width="9.4" height="9.4" fill="rgb(195,195,195)"/><rect x="110" y="160" width="9.4" height="9.4" fill="rgb(199,199,199)"/><rect x="120" y="160" width="9.4" height="9.4" fill="rgb(218,218,218)"/><rect x="130" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="140" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="150" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="160" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="60" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="70" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="80" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="90" y="170" width="9.4" height="9.4" fill="rgb(222,222,222)"/><rect x="100" y="170" width="9.4" height="9.4" fill="rgb(222,222,222)"/><rect x="110" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="120" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="130" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="140" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="150" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="170" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="60" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="70" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="80" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="90" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="100" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="110" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="120" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="130" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="140" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="150" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="180" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="0" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="10" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="20" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="30" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="40" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="50" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="60" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="70" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="80" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="90" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="100" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="110" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="120" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="130" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="140" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="150" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="160" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="170" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="180" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/><rect x="190" y="190" width="9.4" height="9.4" fill="rgb(230,230,230)"/></svg><p class="mla-note">64 × 64 pixels = 4,096 numbers (drawn coarser here so the cells show)</p></div>
+<div class="mla-card"><p class="mla-head"><span class="mla-n">3</span>encode: a latent</p><svg viewBox="0 0 200 200" role="img" aria-label="A latent vector of six numbers" xmlns="http://www.w3.org/2000/svg"><rect x="52" y="10" width="96" height="26" rx="5" class="mla-zcell" style="fill-opacity:0.64"/><text x="100" y="29" text-anchor="middle" class="mla-znum">+1.3</text><rect x="52" y="40" width="96" height="26" rx="5" class="mla-zcell" style="fill-opacity:0.37"/><text x="100" y="59" text-anchor="middle" class="mla-znum">-0.4</text><rect x="52" y="70" width="96" height="26" rx="5" class="mla-zcell" style="fill-opacity:0.49"/><text x="100" y="89" text-anchor="middle" class="mla-znum">+0.8</text><rect x="52" y="100" width="96" height="26" rx="5" class="mla-zcell" style="fill-opacity:0.82"/><text x="100" y="119" text-anchor="middle" class="mla-znum">-1.9</text><rect x="52" y="130" width="96" height="26" rx="5" class="mla-zcell" style="fill-opacity:0.31"/><text x="100" y="149" text-anchor="middle" class="mla-znum">+0.2</text><rect x="52" y="160" width="96" height="26" rx="5" class="mla-zcell" style="fill-opacity:0.43"/><text x="100" y="179" text-anchor="middle" class="mla-znum">+0.6</text></svg><p class="mla-note">6 numbers in this sketch; no single one is “the smile” or “the lighting”</p></div>
+<div class="mla-card"><p class="mla-head"><span class="mla-n">4</span>decode: rebuilt</p><svg viewBox="0 0 200 200" role="img" aria-label="A blurred, slightly different copy of the face" xmlns="http://www.w3.org/2000/svg"><defs><filter id="mla-f1-blur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.4"/></filter></defs><rect width="200" height="200" rx="14" fill="#dfe7f0"/><g filter="url(#mla-f1-blur)"><ellipse cx="100" cy="92" rx="66" ry="70" fill="#4a3426"/><rect x="34" y="92" width="12" height="58" fill="#4a3426"/><rect x="154" y="92" width="12" height="58" fill="#4a3426"/><ellipse cx="100" cy="108" rx="52" ry="64" fill="#e9b995"/><path d="M 42 78 Q 100 30 158 78 Q 130 62 100 66 Q 70 62 42 78 Z" fill="#4a3426"/><ellipse cx="80" cy="101" rx="10" ry="6.5" fill="#ffffff"/><circle cx="81" cy="101" r="3.6" fill="#2b2b2b"/><ellipse cx="80" cy="88" rx="11" ry="2.6" fill="#4a3426"/><ellipse cx="120" cy="101" rx="10" ry="6.5" fill="#ffffff"/><circle cx="121" cy="101" r="3.6" fill="#2b2b2b"/><ellipse cx="120" cy="88" rx="11" ry="2.6" fill="#4a3426"/><path d="M 100 104 L 96 122 L 103 123" fill="none" stroke="#b98a6a" stroke-width="2.4" stroke-linecap="round"/><polyline points="82,135.9 83,136.48 84,137.03 85,137.54 86,138.02 87,138.46 88,138.87 89,139.25 90,139.6 91,139.91 92,140.19 93,140.44 94,140.66 95,140.84 96,140.99 97,141.1 98,141.18 99,141.23 100,141.25 101,141.23 102,141.18 103,141.1 104,140.99 105,140.84 106,140.66 107,140.44 108,140.19 109,139.91 110,139.6 111,139.25 112,138.87 113,138.46 114,138.02 115,137.54 116,137.03 117,136.48 118,135.9" fill="none" stroke="#b5525a" stroke-width="5" stroke-linecap="round"/></g></svg><p class="mla-note">close to the original, not identical</p></div>
+</div>
+<figcaption>Figure 1. A stylized face (1) stored as 4,096 pixel values (2), encoded into a few latent numbers (3) and decoded into a reconstruction (4) that is close to the original but not identical.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<h3>PCA: a geometric picture of a latent</h3>
+<p data-item="3">Principal Component Analysis (PCA) is a classical machine learning technique for dimensionality reduction: describing data with fewer numbers per item. Each blue point below needs two coordinates, x and y, to be stored exactly, yet most of the variation runs along one diagonal. So draw an axis through the middle of the cloud and keep one number per point: how far along the axis it lands, a one-dimensional latent for a two-dimensional point.</p>
+<p data-item="3">Computing it is a dot product, the directional agreement from <a href="/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">my vector steering post</a>. Center each point x by subtracting the data's mean, and let u be a unit vector (length 1) along the axis. The down-projection is</p>
+$$z = u^\top x$$
+<p data-item="3">and the up-projection rebuilds an approximation (the orange point, after adding the mean back):</p>
+$$\hat{x} = u\,z$$
+<p data-item="3">The direction of u matters enormously. Turn the axis across the diagonal and distant points such as A and B land on almost the same z; their difference is gone. Align it with the diagonal and their spread survives. PCA picks the direction that maximizes the variance (spread) of z, which also minimizes the squared reconstruction error, the dashed lines, for this orthogonal linear projection. And high dimensionality does not imply high intrinsic dimensionality: these points live in two dimensions but vary mostly along one.</p>
+</div>
+
+<div class="wide">
+<figure class="sim mla-sim" id="mla-pca" aria-label="PCA simulator">
+<svg class="mla-plane" viewBox="0 0 600 440" role="img" aria-label="Blue data points, the orange projection axis through their mean, orange projected points and dashed reconstruction errors" xmlns="http://www.w3.org/2000/svg"></svg>
+<svg class="mla-strip" viewBox="0 0 600 116" role="img" aria-label="The latent coordinate z of every point on one line" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="sl"><label class="t" for="mla-angle"><span>Axis direction (or drag the orange handle)</span><output id="mla-angle-out">100.0°</output></label>
+<input type="range" id="mla-angle" min="0" max="180" step="0.1" value="100"></div>
+<div class="ctrls"><button type="button" class="btn primary" id="mla-opt">Find optimal PCA direction</button><button type="button" class="btn" id="mla-reset">Reset</button></div>
+<div class="mla-stats" aria-live="polite">
+<div>Mean squared reconstruction error<b id="mla-mse">0.000</b></div>
+<div>Variance preserved<b id="mla-pct">0.0%</b></div>
+<div class="wide2">Points A and B: <span id="mla-pair">-</span></div>
+</div>
+<figcaption>Simulator. 24 points from a fixed random seed. Every number is computed from the data: z is the dot product of each centered point with the axis direction, the dashed lines, at right angles to the axis, are the reconstruction errors, and the button computes the first principal component from the points' covariance.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<h3>Autoencoders</h3>
+<p data-item="4">An autoencoder is a neural network that learns this compression instead of computing it. An encoder (the down-projection) maps the input to a smaller latent vector, the bottleneck, and a decoder (the up-projection) maps it back. In the simplest linear form:</p>
+$$z = W_{\text{down}}\,x \qquad \hat{x} = W_{\text{up}}\,z$$
+<p data-item="4">With illustrative sizes, x has 4,096 numbers (the 64 × 64 photo), z has 512 and x̂ has 4,096. Real autoencoders can stack many nonlinear layers; the linear one keeps the picture clear. Like PCA it shrinks and rebuilds, but it learns its matrices by training and, with nonlinear layers, can capture curved relationships.</p>
+
+<h3>Reducing dimensionality alone is not enough</h3>
+<p data-item="5">Squeezing 4,096 numbers into 512 does not by itself keep what is useful. A randomly initialized W<sub>down</sub> behaves like a badly rotated axis: it keeps an arbitrary mix of directions and throws the rest away. The bottleneck creates pressure to compress, but the matrices must be learned to decide which information survives.</p>
+
+<h3>Learning the projections through reconstruction loss</h3>
+<p data-item="6">Training compares the reconstruction with the input using a squared reconstruction loss,</p>
+$$L = \lVert x - \hat{x} \rVert^2$$
+<p data-item="6">and substituting the two projections gives</p>
+$$L = \lVert x - W_{\text{up}}\, W_{\text{down}}\, x \rVert^2$$
+<p data-item="6">Backpropagation computes how L changes with every entry of both matrices, and gradient descent adjusts both over many examples. W<sub>down</sub> learns to encode what matters, and W<sub>up</sub> learns to rebuild the input from it. A neat connection: a purely linear, undercomplete autoencoder (its latent is smaller than its input) trained with mean squared error can learn the same principal subspace as PCA (the span of its top directions, though not the same individual axes), under suitable conditions. A nonlinear autoencoder, unlike PCA, is not limited to linear projections.</p>
+</div>
+
+<div class="wide">
+<figure id="mla-fig-ae" class="narrow">
+<svg class="mla-ae" viewBox="0 0 480 560" role="img" aria-label="A linear autoencoder: the input x with 4,096 numbers is multiplied by W down into a latent z with 512 numbers, then by W up into a reconstruction x hat with 4,096 numbers; the loss compares x and x hat, and gradients flow back to update both matrices" xmlns="http://www.w3.org/2000/svg">
+<text x="220" y="30" text-anchor="middle" class="mla-t t-blue">input x · 4,096 numbers</text>
+<rect x="55" y="42" width="330" height="30" rx="4" class="mla-fwd-bar"/><line x1="70" y1="45" x2="70" y2="69" class="mla-cellline"/><line x1="85" y1="45" x2="85" y2="69" class="mla-cellline"/><line x1="100" y1="45" x2="100" y2="69" class="mla-cellline"/><line x1="115" y1="45" x2="115" y2="69" class="mla-cellline"/><line x1="130" y1="45" x2="130" y2="69" class="mla-cellline"/><line x1="145" y1="45" x2="145" y2="69" class="mla-cellline"/><line x1="160" y1="45" x2="160" y2="69" class="mla-cellline"/><line x1="175" y1="45" x2="175" y2="69" class="mla-cellline"/><line x1="190" y1="45" x2="190" y2="69" class="mla-cellline"/><line x1="205" y1="45" x2="205" y2="69" class="mla-cellline"/><line x1="220" y1="45" x2="220" y2="69" class="mla-cellline"/><line x1="235" y1="45" x2="235" y2="69" class="mla-cellline"/><line x1="250" y1="45" x2="250" y2="69" class="mla-cellline"/><line x1="265" y1="45" x2="265" y2="69" class="mla-cellline"/><line x1="280" y1="45" x2="280" y2="69" class="mla-cellline"/><line x1="295" y1="45" x2="295" y2="69" class="mla-cellline"/><line x1="310" y1="45" x2="310" y2="69" class="mla-cellline"/><line x1="325" y1="45" x2="325" y2="69" class="mla-cellline"/><line x1="340" y1="45" x2="340" y2="69" class="mla-cellline"/><line x1="355" y1="45" x2="355" y2="69" class="mla-cellline"/><line x1="370" y1="45" x2="370" y2="69" class="mla-cellline"/>
+<polygon class="mla-fwd-mat" points="55,84 385,84 240.62,200 199.38,200"/>
+<text x="220" y="118" text-anchor="middle" class="mla-t">W<tspan class="mla-sub" dy="6">down</tspan></text>
+<text x="220" y="146" text-anchor="middle" class="mla-s">encoder, 512 × 4,096</text>
+<rect x="199.38" y="208" width="41.25" height="30" rx="4" class="mla-lat-bar"/><line x1="209.69" y1="211" x2="209.69" y2="235" class="mla-cellline"/><line x1="220" y1="211" x2="220" y2="235" class="mla-cellline"/><line x1="230.31" y1="211" x2="230.31" y2="235" class="mla-cellline"/>
+<text x="252.62" y="223" class="mla-t t-orange">latent z</text>
+<text x="252.62" y="243" class="mla-s t-orange">512 numbers</text>
+<text x="187.38" y="230" text-anchor="end" class="mla-s t-orange">bottleneck</text>
+<polygon class="mla-fwd-mat" points="199.38,246 240.62,246 385,362 55,362"/>
+<text x="220" y="312" text-anchor="middle" class="mla-t">W<tspan class="mla-sub" dy="6">up</tspan></text>
+<text x="220" y="342" text-anchor="middle" class="mla-s">decoder, 4,096 × 512</text>
+<rect x="55" y="370" width="330" height="30" rx="4" class="mla-fwd-bar"/><line x1="70" y1="373" x2="70" y2="397" class="mla-cellline"/><line x1="85" y1="373" x2="85" y2="397" class="mla-cellline"/><line x1="100" y1="373" x2="100" y2="397" class="mla-cellline"/><line x1="115" y1="373" x2="115" y2="397" class="mla-cellline"/><line x1="130" y1="373" x2="130" y2="397" class="mla-cellline"/><line x1="145" y1="373" x2="145" y2="397" class="mla-cellline"/><line x1="160" y1="373" x2="160" y2="397" class="mla-cellline"/><line x1="175" y1="373" x2="175" y2="397" class="mla-cellline"/><line x1="190" y1="373" x2="190" y2="397" class="mla-cellline"/><line x1="205" y1="373" x2="205" y2="397" class="mla-cellline"/><line x1="220" y1="373" x2="220" y2="397" class="mla-cellline"/><line x1="235" y1="373" x2="235" y2="397" class="mla-cellline"/><line x1="250" y1="373" x2="250" y2="397" class="mla-cellline"/><line x1="265" y1="373" x2="265" y2="397" class="mla-cellline"/><line x1="280" y1="373" x2="280" y2="397" class="mla-cellline"/><line x1="295" y1="373" x2="295" y2="397" class="mla-cellline"/><line x1="310" y1="373" x2="310" y2="397" class="mla-cellline"/><line x1="325" y1="373" x2="325" y2="397" class="mla-cellline"/><line x1="340" y1="373" x2="340" y2="397" class="mla-cellline"/><line x1="355" y1="373" x2="355" y2="397" class="mla-cellline"/><line x1="370" y1="373" x2="370" y2="397" class="mla-cellline"/>
+<text x="220" y="424" text-anchor="middle" class="mla-t t-blue">reconstruction x̂ · 4,096 numbers</text>
+<g style="--c:var(--ink2)" ><line x1="220" y1="432" x2="220" y2="456" class="a" stroke-width="2.4"/><polygon class="h" points="220,468 214,456 226,456"/></g>
+<rect x="128" y="470" width="184" height="52" rx="10" class="mla-loss"/>
+<text x="220" y="504" text-anchor="middle" class="mla-t mla-serif t-red">L = ‖x − x̂‖²</text>
+<polyline points="55,57 22,57 22,496" class="mla-cmp"/>
+<g style="--c:var(--ink2)" ><line x1="22" y1="496" x2="114" y2="496" class="a" stroke-width="2.4"/><polygon class="h" points="126,496 114,502 114,490"/></g>
+<text x="30" y="484" class="mla-s">compare</text>
+<polyline points="312,496 460,496 460,150" class="mla-bwd"/>
+<g style="--c:var(--red)" class="mla-bwd-a"><line x1="460" y1="150" x2="321.86" y2="150" class="a" stroke-width="2.6"/><polygon class="h" points="308.86,150 321.86,143.5 321.86,156.5"/></g>
+<g style="--c:var(--red)" class="mla-bwd-a"><line x1="460" y1="300" x2="326.83" y2="300" class="a" stroke-width="2.6"/><polygon class="h" points="313.83,300 326.83,293.5 326.83,306.5"/></g>
+<text x="395.43" y="178" text-anchor="middle" class="mla-s t-red">∂L/∂W<tspan dy="4" class="mla-sub2">down</tspan></text>
+<text x="389.92" y="290" text-anchor="middle" class="mla-s t-red">∂L/∂W<tspan dy="4" class="mla-sub2">up</tspan></text>
+<text x="454" y="484" text-anchor="end" class="mla-s t-red">backward</text>
+</svg>
+<div class="legend"><span><i class="chip" style="--c:var(--blue)"></i>forward computation</span><span><i class="chip" style="--c:var(--orange)"></i>latent</span><span><i class="chip" style="--c:var(--red)"></i>loss and backward gradients</span></div>
+<figcaption>Figure 2. A linear autoencoder. The bars are drawn at the true 8 : 1 ratio of 4,096 to 512. The loss compares x with x̂, and its gradients update both W<sub>down</sub> and W<sub>up</sub>.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p class="pull" data-item="7">The bottleneck creates the pressure to compress. The loss function determines what information is worth preserving. Backpropagation learns how to preserve it.</p>
+<p data-item="7">Multi-Headed Latent Attention applies a similar idea to keys and values, with language modeling, not reconstruction, as the objective.</p>
+</div>
+</section>
+</main>
+<script>
+// SPDX-License-Identifier: GPL-2.0
+// PCA simulator for the MLA post: project 2D points onto a rotatable axis through their mean.
+(function () {
+  'use strict';
+
+  const core = (() => {
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function gauss(rng) {
+      let u = 0;
+      while (u === 0) u = rng();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rng());
+    }
+
+    function makeData(seed, n) {
+      const rng = mulberry32(seed);
+      const dir = 33 * Math.PI / 180;
+      const ux = Math.cos(dir), uy = Math.sin(dir);
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        const a = 2.0 * gauss(rng), b = 0.45 * gauss(rng);
+        pts.push([1.2 + a * ux - b * uy, 0.8 + a * uy + b * ux]);
+      }
+      return pts;
+    }
+
+    function mean(pts) {
+      let sx = 0, sy = 0;
+      for (const p of pts) { sx += p[0]; sy += p[1]; }
+      return [sx / pts.length, sy / pts.length];
+    }
+
+    function unit(deg) {
+      const t = deg * Math.PI / 180;
+      return [Math.cos(t), Math.sin(t)];
+    }
+
+    // Down-project each centered point onto u, then up-project back; all metrics are averages over points.
+    function project(pts, deg) {
+      const c = mean(pts), u = unit(deg);
+      const z = [], rec = [];
+      let mse = 0, total = 0, kept = 0;
+      for (const p of pts) {
+        const dx = p[0] - c[0], dy = p[1] - c[1];
+        const zi = u[0] * dx + u[1] * dy;
+        const r = [c[0] + zi * u[0], c[1] + zi * u[1]];
+        z.push(zi);
+        rec.push(r);
+        mse += (p[0] - r[0]) ** 2 + (p[1] - r[1]) ** 2;
+        total += dx * dx + dy * dy;
+        kept += zi * zi;
+      }
+      const n = pts.length;
+      mse /= n; total /= n; kept /= n;
+      return { c, u, z, rec, mse, total, kept, pct: total > 0 ? 100 * kept / total : 0 };
+    }
+
+    // Angle in [0, 180) of the top eigenvector of the 2x2 covariance matrix.
+    function optimalAngle(pts) {
+      const c = mean(pts);
+      let sxx = 0, syy = 0, sxy = 0;
+      for (const p of pts) {
+        const dx = p[0] - c[0], dy = p[1] - c[1];
+        sxx += dx * dx; syy += dy * dy; sxy += dx * dy;
+      }
+      const deg = 0.5 * Math.atan2(2 * sxy, sxx - syy) * 180 / Math.PI;
+      return ((deg % 180) + 180) % 180;
+    }
+
+    // Two points far apart along the data's main direction but close across it: they collapse at a bad angle.
+    function pickPair(pts) {
+      const t = optimalAngle(pts), u = unit(t), v = unit(t + 90);
+      let best = null, score = -Infinity;
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const dx = pts[j][0] - pts[i][0], dy = pts[j][1] - pts[i][1];
+          const along = Math.abs(u[0] * dx + u[1] * dy), across = Math.abs(v[0] * dx + v[1] * dy);
+          const s = along - 6 * across;
+          if (s > score) { score = s; best = [i, j]; }
+        }
+      }
+      return best;
+    }
+
+    return { mulberry32, makeData, mean, unit, project, optimalAngle, pickPair };
+  })();
+
+  if (typeof module === 'object' && module.exports) {
+    module.exports = core;
+    return;
+  }
+
+  const SEED = 20261214, N = 24, START = 100;
+  const NS = 'http://www.w3.org/2000/svg';
+  const root = document.getElementById('mla-pca');
+  if (!root) return;
+  const plane = root.querySelector('.mla-plane');
+  const strip = root.querySelector('.mla-strip');
+  const slider = root.querySelector('#mla-angle');
+  const out = {
+    angle: root.querySelector('#mla-angle-out'),
+    mse: root.querySelector('#mla-mse'),
+    pct: root.querySelector('#mla-pct'),
+    pair: root.querySelector('#mla-pair')
+  };
+  const pts = core.makeData(SEED, N);
+  const pair = core.pickPair(pts);
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // data space -> plane pixels
+  const W = 600, H = 440, X0 = -3.8, X1 = 6.2, Y0 = -2.7, Y1 = 4.6;
+  const sx = W / (X1 - X0), sy = H / (Y1 - Y0);
+  const s = Math.min(sx, sy);
+  const ox = (W - s * (X1 - X0)) / 2, oy = (H - s * (Y1 - Y0)) / 2;
+  const PX = (p) => [ox + (p[0] - X0) * s, H - oy - (p[1] - Y0) * s];
+  const toData = (x, y) => [(x - ox) / s + X0, (H - oy - y) / s + Y0];
+
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  // static scaffolding: grid, axes through the origin
+  const gGrid = el('g', {}, plane);
+  for (let gx = Math.ceil(X0); gx <= X1; gx++) {
+    const a = PX([gx, Y0]), b = PX([gx, Y1]);
+    el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: gx === 0 ? 'axis' : 'grid' }, gGrid);
+  }
+  for (let gy = Math.ceil(Y0); gy <= Y1; gy++) {
+    const a = PX([X0, gy]), b = PX([X1, gy]);
+    el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: gy === 0 ? 'axis' : 'grid' }, gGrid);
+  }
+  const gErr = el('g', {}, plane);
+  const axisLine = el('line', { class: 'mla-axis' }, plane);
+  const gRec = el('g', {}, plane);
+  const gPts = el('g', {}, plane);
+  const meanDot = el('circle', { r: 6, class: 'mla-mean' }, plane);
+  const handle = el('circle', { r: 15, class: 'mla-handle', 'aria-hidden': 'true' }, plane);
+  const hit = el('circle', { r: 40, class: 'mla-hit', 'aria-hidden': 'true' }, plane);
+
+  const errLines = [], recDots = [];
+  pts.forEach((p, i) => {
+    errLines.push(el('line', { class: 'mla-err' }, gErr));
+    recDots.push(el('circle', { r: 5.5, class: 'mla-rec' }, gRec));
+    const q = PX(p);
+    const tag = i === pair[0] ? 'A' : i === pair[1] ? 'B' : '';
+    el('circle', { cx: q[0], cy: q[1], r: tag ? 8 : 6.5, class: tag ? 'mla-pt mla-pt-' + tag : 'mla-pt' }, gPts);
+    if (tag) {
+      const t = el('text', { x: q[0] + 11, y: q[1] - 9, class: 'mla-tag mla-tag-' + tag }, gPts);
+      t.textContent = tag;
+    }
+  });
+
+  // 1D strip of latent coordinates
+  const SW = 600, ZR = 4.6;
+  const ZX = (z) => SW / 2 + z * (SW / 2 - 24) / ZR;
+  el('line', { x1: 14, y1: 62, x2: SW - 14, y2: 62, class: 'mla-zline' }, strip);
+  el('line', { x1: ZX(0), y1: 50, x2: ZX(0), y2: 74, class: 'mla-zline' }, strip);
+  const z0 = el('text', { x: ZX(0), y: 104, class: 'mla-cl', 'text-anchor': 'middle' }, strip);
+  z0.textContent = 'z = 0 (the mean)';
+  const zlab = el('text', { x: 14, y: 28, class: 'mla-cl' }, strip);
+  zlab.textContent = 'latent z: one number per point';
+  const zDots = pts.map((p, i) => {
+    const tag = i === pair[0] ? 'A' : i === pair[1] ? 'B' : '';
+    return el('circle', { cy: 62, r: tag ? 8 : 6, class: tag ? 'mla-z mla-pt-' + tag : 'mla-z' }, strip);
+  });
+  const zTags = ['A', 'B'].map((t) => {
+    const e = el('text', { y: 46, class: 'mla-tag mla-tag-' + t, 'text-anchor': 'middle' }, strip);
+    e.textContent = t;
+    return e;
+  });
+
+  let theta = START, anim = 0;
+
+  function render() {
+    const r = core.project(pts, theta);
+    const c = PX(r.c), L = 14;
+    const a = PX([r.c[0] - L * r.u[0], r.c[1] - L * r.u[1]]), b = PX([r.c[0] + L * r.u[0], r.c[1] + L * r.u[1]]);
+    axisLine.setAttribute('x1', a[0]); axisLine.setAttribute('y1', a[1]);
+    axisLine.setAttribute('x2', b[0]); axisLine.setAttribute('y2', b[1]);
+    meanDot.setAttribute('cx', c[0]); meanDot.setAttribute('cy', c[1]);
+    const hp = PX([r.c[0] + 3.4 * r.u[0], r.c[1] + 3.4 * r.u[1]]);
+    handle.setAttribute('cx', hp[0]); handle.setAttribute('cy', hp[1]);
+    hit.setAttribute('cx', hp[0]); hit.setAttribute('cy', hp[1]);
+    pts.forEach((p, i) => {
+      const q = PX(p), h = PX(r.rec[i]);
+      const e = errLines[i];
+      e.setAttribute('x1', q[0]); e.setAttribute('y1', q[1]); e.setAttribute('x2', h[0]); e.setAttribute('y2', h[1]);
+      recDots[i].setAttribute('cx', h[0]); recDots[i].setAttribute('cy', h[1]);
+      zDots[i].setAttribute('cx', ZX(r.z[i]));
+    });
+    zTags[0].setAttribute('x', ZX(r.z[pair[0]]));
+    zTags[1].setAttribute('x', ZX(r.z[pair[1]]));
+    const d2 = Math.hypot(pts[pair[1]][0] - pts[pair[0]][0], pts[pair[1]][1] - pts[pair[0]][1]);
+    const d1 = Math.abs(r.z[pair[1]] - r.z[pair[0]]);
+    slider.value = theta.toFixed(1);
+    out.angle.textContent = theta.toFixed(1) + '°';
+    out.mse.textContent = r.mse.toFixed(3);
+    out.pct.textContent = r.pct.toFixed(1) + '%';
+    out.pair.textContent = d2.toFixed(2) + ' apart in 2D, ' + d1.toFixed(2) + ' apart in z';
+    root.dataset.theta = theta.toFixed(4);
+  }
+
+  function setTheta(t) {
+    theta = ((t % 180) + 180) % 180;
+    render();
+  }
+
+  function stop() {
+    if (anim) cancelAnimationFrame(anim);
+    anim = 0;
+  }
+
+  function animateTo(target) {
+    stop();
+    let d = target - theta;
+    if (d > 90) d -= 180;
+    if (d < -90) d += 180;
+    if (reduced || Math.abs(d) < 0.05) { setTheta(target); theta = target; render(); return; }
+    const from = theta, t0 = performance.now(), dur = 700;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      if (k < 1) { setTheta(from + d * e); anim = requestAnimationFrame(step); } else { anim = 0; theta = target; render(); }
+    };
+    anim = requestAnimationFrame(step);
+  }
+
+  slider.addEventListener('input', () => { stop(); setTheta(parseFloat(slider.value)); });
+  root.querySelector('#mla-opt').addEventListener('click', () => animateTo(core.optimalAngle(pts)));
+  root.querySelector('#mla-reset').addEventListener('click', () => { stop(); setTheta(START); });
+
+  function pointerAngle(ev) {
+    const box = plane.getBoundingClientRect();
+    const x = (ev.clientX - box.left) * W / box.width, y = (ev.clientY - box.top) * H / box.height;
+    const p = toData(x, y), c = core.mean(pts);
+    return Math.atan2(p[1] - c[1], p[0] - c[0]) * 180 / Math.PI;
+  }
+  let dragging = false;
+  hit.addEventListener('pointerdown', (ev) => {
+    dragging = true;
+    stop();
+    hit.setPointerCapture(ev.pointerId);
+    ev.preventDefault();
+  });
+  hit.addEventListener('pointermove', (ev) => { if (dragging) setTheta(pointerAngle(ev)); });
+  const end = () => { dragging = false; };
+  hit.addEventListener('pointerup', end);
+  hit.addEventListener('pointercancel', end);
+
+  render();
+})();
+
+</script>
+</div>
+
+
+</div>
+
+<p><a href="/">&laquo; Back to Home</a></p>
+
+<hr>
+<h2>Comments</h2>
+<script src="https://utteranc.es/client.js"
+        repo="joelagnel/joelfernandes.org"
+        issue-term="pathname"
+        theme="github-light"
+        crossorigin="anonymous"
+        async>
+</script>
+
+
+<div class="footer">
+<div class="contact">
+<p>© Joel Fernandes · <a href="https://twitter.com/joel_linux">Twitter</a> · <a href="https://www.linkedin.com/in/joelagnel">LinkedIn</a> · <a href="https://github.com/joelagnel">GitHub</a> · <a href="/about-site.html">About site</a></p>
+</div>
+</div>
+
+</div>
+
+</div>
+
+<button id="dark-mode-btn" onclick="toggleDark()" title="Toggle dark mode">🌙 Dark</button>
+
+<script>
+(function() {
+  var theme = localStorage.getItem('jf-theme') || 'light';
+  if (theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.addEventListener('DOMContentLoaded', function() {
+      var btn = document.getElementById('dark-mode-btn');
+      if (btn) btn.textContent = '☀️ Light';
+    });
+  }
+})();
+
+function toggleDark() {
+  var html = document.documentElement;
+  var btn = document.getElementById('dark-mode-btn');
+  if (html.getAttribute('data-theme') === 'dark') {
+    html.setAttribute('data-theme', '');
+    localStorage.setItem('jf-theme', 'light');
+    btn.textContent = '🌙 Dark';
+  } else {
+    html.setAttribute('data-theme', 'dark');
+    localStorage.setItem('jf-theme', 'dark');
+    btn.textContent = '☀️ Light';
+  }
+}
+</script>
+</body>
+</html>
