@@ -594,21 +594,17 @@ div.navmobile { display: none; }
 /*****************************************************************************/
 /* Multi-part series: collapsible entry on the home page, list at the top of each part */
 
-li.series { list-style: none; position: relative; margin: 12px 0; }
+li.series { position: relative; list-style: disc; }
+.js-series li.series::marker { content: "\25B8    "; font-size: 80%; }
+.js-series li.series.series-open::marker { content: "\25BE    "; font-size: 80%; }
 .series-toggle { display: none; }
 .js-series .series-toggle {
-  display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
-  width: 44px; height: 44px; padding: 0; margin: -12px 0 -12px -44px;
-  border: 0; background: none; cursor: pointer; color: inherit;
+  display: block; position: absolute; top: 0; left: -2.2em; width: 2.2em; height: 1.4em;
+  padding: 0; margin: 0; border: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.series-arrow {
-  width: 0; height: 0; border-style: solid;
-  border-width: 5px 0 5px 8px; border-color: transparent transparent transparent currentColor;
-  transition: transform .15s ease;
-}
-.series-open > .series-toggle .series-arrow { transform: rotate(90deg); }
-.series-toggle:focus-visible { outline: 2px solid #2a6cb0; outline-offset: -8px; border-radius: 6px; }
-.series-count { font-size: 85%; color: #666; border: 1px solid #ccc; border-radius: 999px; padding: 0 .5em; white-space: nowrap; }
+.series-toggle:focus-visible { outline: 2px solid #2a6cb0; outline-offset: -2px; border-radius: 4px; }
+.series-count { font-size: 85%; line-height: 1; color: #666; border: 1px solid #ccc; border-radius: 999px; padding: 0 .5em; white-space: nowrap; }
 .series-parts { margin-top: .25em; }
 .js-series .series-parts { display: none; }
 .js-series .series-open > .series-parts { display: block; }
