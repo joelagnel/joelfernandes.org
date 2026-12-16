@@ -454,7 +454,7 @@ $$\begin{aligned} (R_{m\theta}\,q)^{\boldsymbol{\mathsf{T}}}(R_{n\theta}\,k) &= 
 <hr class="mla-hr">
 <div class="mla-grid2"><div><p class="mla-k">river water</p><p class="mla-big" id="mla-r3-water">1.000</p></div><div><p class="mla-k">river filler</p><p class="mla-big" id="mla-r3-filler">0.000</p></div></div>
 <div class="mla-grid2"><div><p class="mla-k">bank · river</p><p class="mla-big" id="mla-r3-river" aria-live="polite">1.000</p></div><div><p class="mla-k">bank · cash</p><p class="mla-big" id="mla-r3-cash">1.000</p></div></div>
-<figcaption>In RoPE every pair turns at its own speed; here only pair 2 turns, so one question is easy to follow and bank · cash stays 1.</figcaption>
+<figcaption>In RoPE every pair turns at its own speed; here only pair 2 turns, so only the water question changes and bank · cash stays 1.</figcaption>
 </figure>
 </div>
 
@@ -505,7 +505,7 @@ $$\begin{aligned} (R_{m\theta}\,q)^{\boldsymbol{\mathsf{T}}}(R_{n\theta}\,k) &= 
 <div class="prose">
 <p data-s3="4">Within one plane, with \(\phi\) the angle from query to key before rotation:</p>
 $$q'\cdot k' = \lVert q\rVert \lVert k\rVert \cos(\phi + (n-m)\theta)$$
-<p data-s3="4">Rotation keeps each plane’s lengths and changes only the angle between query and key, by an amount set by distance. So each plane gives the model two things to learn: the lengths and the starting angle \(\phi\). A model trained without RoPE never learned that geometry, so adding RoPE afterwards would change its scores at every distance except 0.</p>
+<p data-s3="4">Rotation keeps each plane’s lengths and changes only the angle between query and key, by an amount set by distance. So each plane gives the model two things to learn: the lengths and the starting angle \(\phi\). A model trained without RoPE tuned its scores with no rotation, so adding RoPE afterwards would shift the score of every pair of tokens at different positions by amounts its weights never accounted for.</p>
 </div>
 </section>
 
@@ -574,7 +574,7 @@ $$q'\cdot k' = \lVert q\rVert \lVert k\rVert \cos(\phi + (n-m)\theta)$$
 </div>
 
 <div class="prose">
-<p data-s3="5">A position index stored next to each key would need its own machinery to affect scores. RoPE does two jobs at once: position goes into the key’s geometry, so the existing dot product carries it, while values stay in one shared coordinate space where averaging them makes sense.</p>
+<p data-s3="5">A position index stored next to each key would need a separate term added to each score. RoPE does two jobs at once: position goes into the query’s and key’s geometry, so the existing dot product carries it, while values stay in one shared coordinate space where averaging them makes sense.</p>
 <p data-s3="5">Two caveats. Separate \(W_K\) and \(W_V\) predate RoPE: what makes a token relevant differs from what it should hand over. And values can still carry position that earlier layers wrote into the residual stream.</p>
 </div>
 </section>
@@ -584,7 +584,7 @@ $$q'\cdot k' = \lVert q\rVert \lVert k\rVert \cos(\phi + (n-m)\theta)$$
 <h2>Wrapping up</h2>
 <p data-s3="6">Attention on its own has no sense of position: queries and keys come from the same projections wherever their tokens sit, and nothing in a query-key score measures how far apart the tokens are. RoPE adds position without changing those projections. \(W_Q\), \(W_K\) and \(W_V\) are the same at every position; after projecting, RoPE rotates each query and key by its own position, and leaves values alone.</p>
 <p data-s3="6">Only the angle between them matters, so rotating both is the same as turning only the key by \((n-m)\theta_i\) in each pair \(i\). Implementations still rotate each by its own position, because a key is rotated once, cached, and reused by every later query. The same hidden vector \(h\) at two positions therefore gets two different keys but one value.</p>
-<p data-s3="6">This is where RoPE meets MLA. <a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">Part 2</a> cached \(h\) and moved \(W_K\) onto the query. With RoPE, one plane’s score is \(q^{\boldsymbol{\mathsf{T}}} R_{(n-m)\theta} W_K h_n\): the rotation sits between the query and \(W_K\) and changes with each earlier token’s distance, so no single matrix folds into the query. Values still absorb. A later part shows how MLA works around this.</p>
+<p data-s3="6">This is where RoPE meets MLA. <a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">Part 2</a> cached \(h\) and moved \(W_K\) onto the query. With RoPE, one plane’s score against the cached \(h_n\) of the token at position \(n\) is \(q^{\boldsymbol{\mathsf{T}}} R_{(n-m)\theta} W_K h_n\): the rotation sits between the query and \(W_K\) and changes with each earlier token’s distance, so no single matrix folds into the query. Values still absorb. A later part shows how MLA works around this.</p>
 </div>
 </section>
 </main>
@@ -732,7 +732,7 @@ $$q'\cdot k' = \lVert q\rVert \lVert k\rVert \cos(\phi + (n-m)\theta)$$
     render();
   })();
 
-  // ---------------------------------------------------------------- widget 2: move the review along the stream
+  // ---------------------------------------------------------------- widget 2: move the review later in the context
   (function () {
     const root = document.getElementById('mla-rot2');
     if (!root) return;
