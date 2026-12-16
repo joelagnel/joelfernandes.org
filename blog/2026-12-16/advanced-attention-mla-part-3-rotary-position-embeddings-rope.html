@@ -1055,7 +1055,7 @@ $$q'\cdot k' = \lVert q\rVert \lVert k\rVert \cos(\phi + (n-m)\theta)$$
 <section class="mla-section" id="mla-rope-kv">
 <div class="prose">
 <h2>Why keys and values stay separate</h2>
-<p data-s3="5">RoPE gives one more reason to keep keys and values as separate vectors. A key is for matching: it decides where a query looks, so it carries position. A value is the content that gets handed over, so it stays unrotated.</p>
+<p data-s3="5">RoPE gives one more reason to keep keys and values as separate vectors. Queries and keys are for matching: together they decide which tokens attention reads from, so RoPE rotates both by their positions. A value is the content that gets handed over, so it stays unrotated.</p>
 </div>
 
 <div class="wide">
