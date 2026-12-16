@@ -518,7 +518,7 @@ $$\begin{aligned} (R_{m\theta}\,q)^{\boldsymbol{\mathsf{T}}}(R_{n\theta}\,k) &= 
 </div>
 
 <div class="prose">
-<p data-s3="4">Rotation can even help. Suppose a head wants to attend to the previous token, and one of its planes turns 45° per token (a toy speed; Llama 2’s pair 3 turns 43.0°). The head can learn keys that start 45° ahead of its queries. A key one token back has been turned 45° less than the query, which cancels that head start, so the two line up exactly and score highest.</p>
+<p data-s3="4">Rotation can even help. Suppose a head wants to attend to the previous token, and one of its planes turns 45° per token (a toy speed; Llama 2’s pair 3 turns 43.0°). Training can set the head’s \(W_Q\) and \(W_K\) so that, in this plane and before any rotation, its keys point 45° ahead of its queries. A key one token back has been turned 45° less than the query, which cancels that head start, so the two line up exactly and score highest.</p>
 </div>
 
 <div class="wide">
