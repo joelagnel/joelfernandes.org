@@ -756,6 +756,17 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 .mla-post .mla-flow-v{fill: none; stroke: var(--green); stroke-width: 2;}
 .mla-post .mla-flow-rope{fill: none; stroke: var(--red); stroke-width: 2.4;}
 .mla-post .mla-word.t-green{fill: var(--green);}
+.mla-post .mla-vec.t-gray{stroke: var(--gray);}
+.mla-post .mla-vech.t-gray{fill: var(--gray);}
+.mla-post .mla-vec.t-green{stroke: var(--green);}
+.mla-post .mla-vech.t-green{fill: var(--green);}
+.mla-post .mla-vec.mla-dash{stroke-width: 3; stroke-dasharray: 7 5;}
+.mla-post .mla-axis0{stroke: var(--ink2); stroke-width: 1.6;}
+.mla-post .mla-trail{fill: var(--blue); opacity: .35;}
+.mla-post .mla-it{font-family: var(--serif); font-style: italic;}
+.mla-post .mla-dot-g{background: var(--gray);}
+.mla-post .mla-dot-gr{background: var(--green);}
+.mla-post .mla-eq{font-size: 15px; font-variant-numeric: tabular-nums; margin: 0 0 4px;}
 .mla-post #mla-r2-not,.mla-post #mla-r2-slow{font-size: 15px; font-variant-numeric: tabular-nums;}
 .mla-post .mla-word .t-orange{fill: var(--orange);}
 .mla-post .mla-word .t-blue{fill: var(--blue);}
@@ -829,6 +840,25 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 <h2>How RoPE rotates</h2>
 <p data-s3="2">RoPE splits each head’s query and key, 128 numbers in Llama 2 7B (4,096 / 32 heads), into 64 pairs of coordinates. Each pair is a rotation plane: its two numbers are a 2D point, turned around the origin. Each pair has its own speed, the angle it turns per position. Pair 1 is the fastest at 1 radian (about 57°), and each next pair turns about 13% slower, so the speed drops tenfold every 16 pairs: 5.7° for pair 17, 0.57° for pair 33, 0.057° for pair 49, down to 0.0066° for pair 64. Pair 1 completes a full turn every 6.3 positions; pair 46 is the last to complete one within Llama 2’s 4,096-token context, and pairs 47 to 64 never do. A token at position \(m\) turns pair \(i\) by \(m\theta_i\), where \(\theta_i\) is that pair’s speed:</p>
 $$\begin{aligned} x' &= x\cos m\theta_i - y\sin m\theta_i \\ y' &= x\sin m\theta_i + y\cos m\theta_i \end{aligned}$$
+<p data-s3="2">Slide the position \(m\) below to watch one pair turn:</p>
+</div>
+
+<div class="wide">
+<figure class="sim mla-sim" id="mla-rot0" aria-label="Simulator: one pair turned by m theta">
+<div class="mla-btns" role="group" aria-label="Speed"><button type="button" class="btn mla-btn" id="mla-r0-s30" aria-pressed="true">30° (toy)</button><button type="button" class="btn mla-btn" id="mla-r0-s1" aria-pressed="false">57.3° (pair 1)</button><button type="button" class="btn mla-btn" id="mla-r0-s17" aria-pressed="false">5.7° (pair 17)</button></div>
+<svg class="mla-plane" viewBox="0 0 600 560" role="img" aria-label="A grid with the point (x, y) = (0.8, 0.6) in gray and its turned copy (x prime, y prime) in blue; a red arc marks the turn m theta; dashed green and orange arrows show the x part and the y part of the turned point, head to tail; faint dots mark earlier positions" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="mla-legend"><span><i class="mla-dot mla-dot-g"></i>(x, y)</span><span><i class="mla-dot mla-dot-b"></i>(x′, y′)</span><span><i class="mla-dot mla-dot-gr"></i>x part</span><span><i class="mla-dot mla-dot-o"></i>y part</span></div>
+<div class="mla-row"><label for="mla-r0-m">Position \(m\)</label><output id="mla-r0-m-out">0</output></div>
+<input type="range" id="mla-r0-m" class="mla-range" min="0" max="24" step="1" value="0">
+<hr class="mla-hr">
+<p class="mla-small mla-eq" id="mla-r0-ang"></p>
+<p class="mla-small mla-eq" id="mla-r0-x"></p>
+<p class="mla-small mla-eq" id="mla-r0-y"></p>
+<figcaption>One pair holding \((x, y) = (0.8, 0.6)\). The \(x\) part turns to \(x(\cos m\theta_i, \sin m\theta_i)\) and the \(y\) part to \(y(-\sin m\theta_i, \cos m\theta_i)\); added head to tail, they give \((x', y')\), the equation above. Faint dots mark earlier positions.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
 <p data-s3="2">An example at a toy 30° per position, counting words from 0: in review A, the key of “not” (position 3) turns 90° and the query of “slow” (position 8) turns 240°. Between them lies 150°: five positions times 30°.</p>
 </div>
 
@@ -1155,7 +1185,15 @@ $$q'\cdot k' = \lVert q\rVert \lVert k\rVert \cos(\phi + (n-m)\theta)$$
       return { gap, dot: cosd(gap) };
     }
 
-    return { TOY, Q0, REVIEWS, STEP, wrap, cosd, together, review, bankRiver, anticipate };
+    // widget 0: one pair holding (x, y) = (0.8, 0.6), turned by m theta for a chosen speed (degrees per position)
+    const P0 = [0.8, 0.6];
+    const SPEEDS0 = [30, 180 / Math.PI, 18 / Math.PI];      // toy, Llama 2 pair 1 (1 rad), pair 17 (0.1 rad)
+
+    function turn(x, y, a) {
+      return [x * cosd(a) - y * sind(a), x * sind(a) + y * cosd(a)];
+    }
+
+    return { TOY, Q0, REVIEWS, STEP, P0, SPEEDS0, wrap, cosd, together, review, bankRiver, anticipate, turn };
   })();
 
   if (typeof module === 'object' && module.exports) {
@@ -1164,6 +1202,7 @@ $$q'\cdot k' = \lVert q\rVert \lVert k\rVert \cos(\phi + (n-m)\theta)$$
   }
 
   const NS = 'http://www.w3.org/2000/svg', CX = 300, CY = 210, R = 160;
+  const cosd = core.cosd;
   const num = (v) => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3).replace('-', '−');
   const deg = (v) => String(Math.round(v)).replace('-', '−') + '°';
   const short = (v) => (num(v) === '0.000' ? '0' : num(v).replace(/0+$/, '').replace(/\.$/, ''));
@@ -1208,6 +1247,82 @@ $$q'\cdot k' = \lVert q\rVert \lVert k\rVert \cos(\phi + (n-m)\theta)$$
     const t = el('text', { x: lx, y: ly + 8, 'text-anchor': 'middle', class: 'mla-wl t-red' }, svg);
     t.textContent = deg(Math.abs(span));
   }
+
+  // ---------------------------------------------------------------- widget 0: one pair turned by m theta
+  (function () {
+    const root = document.getElementById('mla-rot0');
+    if (!root) return;
+    const svg = root.querySelector('svg'), slider = root.querySelector('#mla-r0-m');
+    const btns = ['s30', 's1', 's17'].map((id) => root.querySelector('#mla-r0-' + id));
+    const C = [300, 280], U = 190, [x0, y0] = core.P0;
+    let m = 0, k = 0;
+    const X = (x) => C[0] + U * x, Y = (y) => C[1] - U * y;
+    const one = (v) => (Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v) : v.toFixed(1));
+    const ang = (v) => Number(one(v)).toLocaleString('en-US', { maximumFractionDigits: 1 }) + '°';
+
+    function arrowXY(x1, y1, x2, y2, cls) {
+      const dx = x2 - x1, dy = y2 - y1, n = Math.hypot(dx, dy);
+      if (n < 2) return;
+      const ux = dx / n, uy = dy / n, h = Math.min(14, n * 0.6), bx = x2 - ux * h, by = y2 - uy * h;
+      el('line', { x1, y1, x2: bx, y2: by, class: 'mla-vec ' + cls }, svg);
+      el('polygon', { points: `${x2},${y2} ${bx - uy * 6.5},${by + ux * 6.5} ${bx + uy * 6.5},${by - ux * 6.5}`, class: 'mla-vech ' + cls }, svg);
+    }
+
+    function label(x, y, s, cls, anchor) {
+      const t = el('text', { x, y, 'text-anchor': anchor || 'middle', class: 'mla-wl ' + cls }, svg);
+      t.textContent = s;
+    }
+
+    function render() {
+      const sp = core.SPEEDS0[k], a = m * sp, [x1, y1] = core.turn(x0, y0, a), w = ((a % 360) + 360) % 360;
+      slider.value = m;
+      btns.forEach((b, i) => b.setAttribute('aria-pressed', String(i === k)));
+      root.querySelector('#mla-r0-m-out').textContent = String(m);
+      root.querySelector('#mla-r0-ang').textContent = `mθ = ${m} × ${ang(sp)} = ${ang(a)}` + (a >= 360 ? `, the same as ${ang(w)}` : '');
+      root.querySelector('#mla-r0-x').textContent = `x′ = 0.8 cos ${ang(a)} − 0.6 sin ${ang(a)} = ${num(x1)}`;
+      root.querySelector('#mla-r0-y').textContent = `y′ = 0.8 sin ${ang(a)} + 0.6 cos ${ang(a)} = ${num(y1)}`;
+      svg.textContent = '';
+      for (const g of [-1, -0.5, 0.5, 1]) {
+        el('line', { x1: X(g), y1: Y(-1.25), x2: X(g), y2: Y(1.25), class: 'mla-grid' }, svg);
+        el('line', { x1: X(-1.25), y1: Y(g), x2: X(1.25), y2: Y(g), class: 'mla-grid' }, svg);
+      }
+      el('line', { x1: X(-1.3), y1: Y(0), x2: X(1.3), y2: Y(0), class: 'mla-axis0' }, svg);
+      el('line', { x1: X(0), y1: Y(-1.3), x2: X(0), y2: Y(1.3), class: 'mla-axis0' }, svg);
+      label(X(1.36), Y(0) + 9, 'x', 'mla-wl3 mla-it', 'start');
+      label(X(0) + 14, Y(1.3) + 6, 'y', 'mla-wl3 mla-it', 'start');
+      label(X(1) - 4, Y(0) + 30, '1', 'mla-wl3', 'middle');
+      label(X(0) - 12, Y(1) + 9, '1', 'mla-wl3', 'end');
+      el('circle', { cx: C[0], cy: C[1], r: U, class: 'mla-dial-ref', fill: 'none' }, svg);
+      for (let j = 0; j < m; j++) {
+        const [tx, ty] = core.turn(x0, y0, j * sp);
+        el('circle', { cx: X(tx), cy: Y(ty), r: 5, class: 'mla-trail' }, svg);
+      }
+      // the turn itself, from (x, y) through m theta (shown modulo a full turn)
+      const a0 = Math.atan2(y0, x0) * 180 / Math.PI;
+      if (w > 0.5) {
+        const r = 56, s0 = a0, e0 = a0 + w;
+        const [ax, ay] = [C[0] + r * Math.cos(s0 * Math.PI / 180), C[1] - r * Math.sin(s0 * Math.PI / 180)];
+        const [bx, by] = [C[0] + r * Math.cos(e0 * Math.PI / 180), C[1] - r * Math.sin(e0 * Math.PI / 180)];
+        el('path', { d: `M${ax},${ay} A${r},${r} 0 ${w > 180 ? 1 : 0} 0 ${bx},${by}`, class: 'mla-gap' }, svg);
+        const mid = (s0 + e0) / 2 * Math.PI / 180;
+        label(C[0] + 88 * Math.cos(mid), C[1] - 88 * Math.sin(mid) + 9, 'mθ', 'mla-wl t-red mla-it');
+      }
+      // the equation's two parts, head to tail: x (cos, sin), then y (-sin, cos)
+      const px = x0 * cosd(a), py = x0 * Math.sin(a * Math.PI / 180);
+      arrowXY(X(0), Y(0), X(px), Y(py), 't-green mla-dash');
+      arrowXY(X(px), Y(py), X(x1), Y(y1), 't-orange mla-dash');
+      arrowXY(X(0), Y(0), X(x0), Y(y0), 't-gray');
+      arrowXY(X(0), Y(0), X(x1), Y(y1), 't-blue');
+      const near = Math.abs(core.wrap(w)) < 25;
+      label(X(x0) + 14, Y(y0) - 12, '(x, y)', 'mla-wl3', 'start');
+      const out = 1.17;
+      label(X(x1 * out), Y(y1 * out) + 9 + (near ? 34 : 0), '(x′, y′)', 'mla-wl t-blue', x1 > 0.3 ? 'start' : x1 < -0.3 ? 'end' : 'middle');
+    }
+
+    slider.addEventListener('input', () => { m = parseInt(slider.value, 10); render(); });
+    btns.forEach((b, i) => b.addEventListener('click', () => { k = i; render(); }));
+    render();
+  })();
 
   // ---------------------------------------------------------------- widget 1: rotate together or apart
   (function () {
