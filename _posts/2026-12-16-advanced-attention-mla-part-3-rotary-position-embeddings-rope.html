@@ -314,7 +314,7 @@ published: true
 <section class="mla-section" id="mla-rope-how">
 <div class="prose">
 <h2>How RoPE rotates</h2>
-<p data-s3="2">RoPE splits each 128-number query and key into 64 pairs of coordinates. Each pair is a rotation plane: its two numbers are a 2D point, turned around the origin. Pair \(i\) has its own speed, \(\theta_i = 10000^{-2(i-1)/128}\) radians per position: 1 radian (about 57°) for pair 1, down to about 0.0001 for pair 64. A token at position \(m\) turns pair \(i\) by \(m\theta_i\):</p>
+<p data-s3="2">RoPE splits each head’s query and key, 128 numbers in Llama 2 7B (4,096 / 32 heads), into 64 pairs of coordinates. Each pair is a rotation plane: its two numbers are a 2D point, turned around the origin. Pair \(i\) has its own speed, \(\theta_i = 10000^{-2(i-1)/128}\) radians per position, with the RoPE paper’s base 10000: 1 radian (about 57°) for pair 1, down to about 0.0001 for pair 64. A token at position \(m\) turns pair \(i\) by \(m\theta_i\):</p>
 $$\begin{aligned} x' &= x\cos m\theta_i - y\sin m\theta_i \\ y' &= x\sin m\theta_i + y\cos m\theta_i \end{aligned}$$
 <p data-s3="2">An example at a toy 30° per position, counting words from 0: in review A, the key of “not” (position 3) turns 90° and the query of “slow” (position 8) turns 240°. Between them lies 150°: five positions times 30°.</p>
 </div>
@@ -390,7 +390,7 @@ $$\begin{aligned} x' &= x\cos m\theta_i - y\sin m\theta_i \\ y' &= x\sin m\theta
 <section class="mla-section" id="mla-rope-meaning">
 <div class="prose">
 <h2>Doesn’t rotating a vector change its meaning?</h2>
-<p data-s3="3">Earlier posts treated the residual stream as where a token’s meaning lives: every layer reads it and adds to it (the <a href="/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">steering</a> and <a href="/blog/2026-11-21/why-attention-has-an-output-projection.html">output projection</a> posts, my <a href="/resources/attention-from-dot-products-to-sparse-part-1.html">attention slides</a>). RoPE never rotates the residual stream. It rotates only the query and the key, after \(W_Q\) and \(W_K\), and only to compute scores. Values are never rotated, so nothing attention writes back into the stream is rotated either.</p>
+<p data-s3="3">Earlier posts treated the residual stream as where a token’s meaning lives: every layer reads it and adds to it (the <a href="/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">steering</a> and <a href="/blog/2026-11-21/why-attention-has-an-output-projection.html">output projection</a> posts, my <a href="/resources/attention-from-dot-products-to-sparse-part-1.html">attention slides</a>). RoPE never rotates the residual stream. It rotates only the query and the key, after \(W_Q\) and \(W_K\), and only to compute scores. Values are never rotated, so nothing attention writes back into the residual stream is rotated either.</p>
 <p data-s3="3">Rotating one vector changes its dot product with another; rotating both by the same angle does not:</p>
 </div>
 
@@ -404,20 +404,20 @@ $$\begin{aligned} x' &= x\cos m\theta_i - y\sin m\theta_i \\ y' &= x\sin m\theta
 <div class="mla-row"><label for="mla-r1-k">Key rotation</label><output id="mla-r1-k-out">0°</output></div>
 <input type="range" id="mla-r1-k" class="mla-range" min="-180" max="180" step="1" value="0">
 <hr class="mla-hr">
-<div class="mla-grid2"><div><p class="mla-k">Angle between</p><p class="mla-big" id="mla-r1-gap">30°</p></div><div><p class="mla-k">Dot product</p><p class="mla-big" id="mla-r1-dot" aria-live="polite">0.866</p></div></div>
+<div class="mla-grid2"><div><p class="mla-k">Angle between</p><p class="mla-big" id="mla-r1-gap">30°</p></div><div><p class="mla-k">Score</p><p class="mla-big" id="mla-r1-dot" aria-live="polite">0.866</p></div></div>
 <div class="mla-btns"><button type="button" class="btn mla-btn" id="mla-r1-reset">Reset</button></div>
-<figcaption>Both are unit vectors, so the dot product is the cosine of the angle between them. Uncheck the box to turn them separately.</figcaption>
+<figcaption>Both are unit vectors, so the score, their dot product, is the cosine of the angle between them. The query starts 30° from the key. Uncheck the box to turn them separately.</figcaption>
 </figure>
 </div>
 
 <div class="prose">
-<p data-s3="3">The score depends on relative position, not absolute position. A query at position \(m\) turns by \(m\theta\) and a key at position \(n\) by \(n\theta\). Transposing a rotation undoes it, so the two absolute rotations cancel, leaving only the relative one:</p>
+<p data-s3="3">The score depends on relative position, not absolute position. Write \(R_\alpha\) for a turn by angle \(\alpha\), the formula above, and \(\theta\) for one plane’s speed. A query at position \(m\) turns by \(m\theta\) and a key at position \(n\) by \(n\theta\). Transposing a rotation undoes it, so the two absolute rotations cancel, leaving only the relative one:</p>
 $$\begin{aligned} (R_{m\theta}\,q)^{\boldsymbol{\mathsf{T}}}(R_{n\theta}\,k) &= q^{\boldsymbol{\mathsf{T}}} R_{m\theta}^{\boldsymbol{\mathsf{T}}} R_{n\theta}\,k \\ &= q^{\boldsymbol{\mathsf{T}}} R_{(n-m)\theta}\,k \end{aligned}$$
-<p data-s3="3">A query and a key are rotated relative to each other, not to where their sentence sits in the stream. Insert 100 tokens before review A: “slow” moves from 8 to 108 and “not” from 3 to 103. Both turn an extra \(100\theta\) together, so their score does not change; only their 5-word distance shows, as a 150° gap. Try it, then try review B:</p>
+<p data-s3="3">So the score sees how far the key is turned relative to the query, not where their sentence sits in the context. Insert 100 tokens before review A: “slow” moves from 8 to 108 and “not” from 3 to 103. Both turn an extra \(100\theta\) together, so their score does not change. Try it, then try review B:</p>
 </div>
 
 <div class="wide">
-<figure class="sim mla-sim" id="mla-rot2" aria-label="RoPE simulator: move review A or B along the stream">
+<figure class="sim mla-sim" id="mla-rot2" aria-label="RoPE simulator: move review A or B later in the context">
 <div class="mla-btns" role="group" aria-label="Review"><button type="button" class="btn mla-btn" id="mla-r2-a" aria-pressed="true">Review A</button><button type="button" class="btn mla-btn" id="mla-r2-b" aria-pressed="false">Review B</button></div>
 <div class="mla-toks" id="mla-r2-words"></div>
 <svg class="mla-plane" viewBox="0 0 600 420" role="img" aria-label="One rotation plane: the key of not (orange) and the query of slow (blue) as arrows, each turned 30 degrees per position; a red arc marks the angle between them" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -426,14 +426,14 @@ $$\begin{aligned} (R_{m\theta}\,q)^{\boldsymbol{\mathsf{T}}}(R_{n\theta}\,k) &= 
 <hr class="mla-hr">
 <p class="mla-small" id="mla-r2-not"></p>
 <p class="mla-small" id="mla-r2-slow"></p>
-<div class="mla-grid2"><div><p class="mla-k">Angle between</p><p class="mla-big" id="mla-r2-gap">150°</p></div><div><p class="mla-k">Dot product</p><p class="mla-big" id="mla-r2-dot" aria-live="polite">−0.866</p></div></div>
+<div class="mla-grid2"><div><p class="mla-k">Angle between</p><p class="mla-big" id="mla-r2-gap">150°</p></div><div><p class="mla-k">Score</p><p class="mla-big" id="mla-r2-dot" aria-live="polite">−0.866</p></div></div>
 <div class="mla-btns"><button type="button" class="btn mla-btn" id="mla-r2-reset">Reset</button></div>
 <figcaption>One plane at a toy 30° per position; the query and key both start along the horizontal axis, as Figure 2 draws them.</figcaption>
 </figure>
 </div>
 
 <div class="prose">
-<p data-s3="3">The relative rotation does change the score, on purpose: it is the position signal. \(W_Q\) and \(W_K\) are trained with it, so they learn queries and keys that agree at the distances that matter.</p>
+<p data-s3="3">The relative rotation does change the score, on purpose: it is the position signal.</p>
 <p data-s3="3">This matters for MLA. Values are never rotated, so their projection can still be absorbed, as in <a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">part 2</a>. Keys are rotated between \(W_K h\) and the dot product: the complication part 2 set aside.</p>
 </div>
 </section>
@@ -441,8 +441,8 @@ $$\begin{aligned} (R_{m\theta}\,q)^{\boldsymbol{\mathsf{T}}}(R_{n\theta}\,k) &= 
 <section class="mla-section" id="mla-rope-channels">
 <div class="prose">
 <h2>Doesn’t rotation scramble what each channel asks?</h2>
-<p data-s3="4">In my <a href="/resources/attention-from-dot-products-to-sparse-part-1.pdf#page=110">slides</a>, each query channel asks a question, such as how much I want watery neighbors, and the matching key channel answers it: how watery I am. RoPE mixes the two channels of each pair. Doesn’t that scramble the questions? It does, and “rotation preserves lengths” does not answer that.</p>
-<p data-s3="4">Take four channels: place, money, water, filler. “bank” asks about money and water, \(q = (0, 1, 1, 0)\); “river” offers water, \(k = (0, 0, 1, 0)\); “cash” offers money, \(k = (0, 1, 0, 0)\). Both score 1. Pair (place, money) and (water, filler). Rotating both vectors is the same as leaving the query alone and turning only the key by \((n-m)\theta\), an amount set by their distance. Turn river’s second pair 90°: water moves entirely into filler, and the score drops to 0. At 180°, water counts against it: −1.</p>
+<p data-s3="4">In my <a href="/resources/attention-from-dot-products-to-sparse-part-1.pdf#page=113">slides</a>, each query channel asks a question, such as how much I want watery neighbors, and the matching key channel answers it: how watery I am. RoPE mixes the two channels of each pair. Doesn’t that scramble the questions? It does.</p>
+<p data-s3="4">Take four channels: place, money, water, filler. “bank” asks about money and water, \(q = (0, 1, 1, 0)\); “river” offers water, \(k = (0, 0, 1, 0)\); “cash” offers money, \(k = (0, 1, 0, 0)\). Both score 1. Pair (place, money) and (water, filler). Rotating both vectors is the same as leaving the query alone and turning only the key by \((n-m)\theta_i\) in each pair \(i\), an amount set by their distance. Turn river’s second pair 90°: water moves entirely into filler, and the score drops to 0. At 180°, water counts against it: −1.</p>
 </div>
 
 <div class="wide">
@@ -454,12 +454,12 @@ $$\begin{aligned} (R_{m\theta}\,q)^{\boldsymbol{\mathsf{T}}}(R_{n\theta}\,k) &= 
 <hr class="mla-hr">
 <div class="mla-grid2"><div><p class="mla-k">river water</p><p class="mla-big" id="mla-r3-water">1.000</p></div><div><p class="mla-k">river filler</p><p class="mla-big" id="mla-r3-filler">0.000</p></div></div>
 <div class="mla-grid2"><div><p class="mla-k">bank · river</p><p class="mla-big" id="mla-r3-river" aria-live="polite">1.000</p></div><div><p class="mla-k">bank · cash</p><p class="mla-big" id="mla-r3-cash">1.000</p></div></div>
-<figcaption>Only pair 2 turns here; pair 1 is held still, so bank · cash stays 1.</figcaption>
+<figcaption>In RoPE every pair turns at its own speed; here only pair 2 turns, so one question is easy to follow and bank · cash stays 1.</figcaption>
 </figure>
 </div>
 
 <div class="prose">
-<p data-s3="4">So a channel’s meaning depends on position. What saves it is training: RoPE is there from the first training step, so \(W_Q\) and \(W_K\) learn features already arranged around the rotation. A feature stored in slow planes keeps agreeing over long distances; fast planes suit nearby structure. <a href="https://arxiv.org/abs/2410.06205">Barbero et al.</a> found that Gemma 7B builds positional patterns with its fastest planes and leans on its slowest planes, which they argue act as semantic channels.</p>
+<p data-s3="4">So a channel’s meaning depends on position. What saves it is training: RoPE is there from the first training step, so \(W_Q\) and \(W_K\) learn features already arranged around the rotation. A feature stored in slow planes keeps agreeing over long distances; fast planes suit nearby structure. <a href="https://arxiv.org/abs/2410.06205">Barbero et al.</a> found that Gemma 7B builds positional patterns with its fastest planes and leans on its slowest planes, which they suspect carry semantic information.</p>
 </div>
 
 <div class="wide">
@@ -488,7 +488,7 @@ $$\begin{aligned} (R_{m\theta}\,q)^{\boldsymbol{\mathsf{T}}}(R_{n\theta}\,k) &= 
 </div>
 
 <div class="prose">
-<p data-s3="4">Rotation can even help. A head that wants the previous token can learn, in a plane turning 45° per token, a key 45° ahead of its query; RoPE lines them up exactly one token apart.</p>
+<p data-s3="4">Rotation can even help. A head that wants the previous token can learn, in a plane turning 45° per token (a toy speed; Llama 2’s pair 3 turns 43.0°), a key 45° ahead of its query; RoPE lines them up exactly one token apart.</p>
 </div>
 
 <div class="wide">
@@ -505,7 +505,7 @@ $$\begin{aligned} (R_{m\theta}\,q)^{\boldsymbol{\mathsf{T}}}(R_{n\theta}\,k) &= 
 <div class="prose">
 <p data-s3="4">Within one plane, with \(\phi\) the angle from query to key before rotation:</p>
 $$q'\cdot k' = \lVert q\rVert \lVert k\rVert \cos(\phi + (n-m)\theta)$$
-<p data-s3="4">Lengths survive; only the phase moves. Each plane is a position-sensitive matching space with two knobs, magnitude and phase. The model does not learn meaning despite RoPE; it learns a matching geometry with RoPE built in. Add RoPE to a model trained without it, and its matching would likely break.</p>
+<p data-s3="4">Rotation keeps each plane’s lengths and changes only the angle between query and key, by an amount set by distance. So each plane gives the model two things to learn: the lengths and the starting angle \(\phi\). A model trained without RoPE never learned that geometry, so adding RoPE afterwards would change its scores at every distance except 0.</p>
 </div>
 </section>
 
@@ -569,28 +569,29 @@ $$q'\cdot k' = \lVert q\rVert \lVert k\rVert \cos(\phi + (n-m)\theta)$$
 <circle cx="360" cy="250" r="4" class="mla-dotop"/>
 <text x="420" y="300" text-anchor="middle" class="mla-word mla-wordb t-red">average length 0.64</text>
 </svg>
-<figcaption>Figure 5. Three similar unit values at positions 0, 1 and 2, added head to tail; the dashed arrow is their sum. Rotated at Llama 2’s pair 1 speed, 57.3° per position, their equal-weight average shrinks.</figcaption>
+<figcaption>Figure 5. Three similar unit values at positions 0, 1 and 2, added head to tail; the dashed arrow is their sum, and the labels give its length divided by three, their equal-weight average. Rotated at Llama 2’s pair 1 speed, 57.3° per position, the average shrinks.</figcaption>
 </figure>
 </div>
 
 <div class="prose">
-<p data-s3="5">Instead of storing a position index next to each key, RoPE does two jobs at once. Position goes into the key’s geometry and enters the existing dot product, with no separate positional score, while values stay in one shared coordinate space where averaging them makes sense.</p>
-<p data-s3="5">Two caveats. Separate \(W_K\) and \(W_V\) predate RoPE: what makes a token relevant differs from what it should hand over. And values can still carry position that earlier layers wrote into the residual stream. The key is shaped for matching, the value for communicating, and RoPE bends only the matching.</p>
+<p data-s3="5">A position index stored next to each key would need its own machinery to affect scores. RoPE does two jobs at once: position goes into the key’s geometry, so the existing dot product carries it, while values stay in one shared coordinate space where averaging them makes sense.</p>
+<p data-s3="5">Two caveats. Separate \(W_K\) and \(W_V\) predate RoPE: what makes a token relevant differs from what it should hand over. And values can still carry position that earlier layers wrote into the residual stream.</p>
 </div>
 </section>
 
 <section class="mla-section" id="mla-rope-wrap">
 <div class="prose">
 <h2>Wrapping up</h2>
-<p data-s3="6">Attention on its own has no sense of position: queries and keys come from the same projections wherever their tokens sit, so a near pair and a far pair look alike. RoPE adds position without changing those projections. \(W_Q\), \(W_K\) and \(W_V\) are the same at every position; after projecting, RoPE rotates each query and key by its own position, and leaves values alone.</p>
-<p data-s3="6">Only the angle between them matters, so rotating both is the same as turning only the key by \((n-m)\theta\). Implementations still rotate each by its own position, because a key is rotated once, cached, and reused by every later query. The same token at two positions therefore gets the same projection but two different keys, while its value stays the same.</p>
-<p data-s3="6">That cached, already rotated key is what gets in the way of MLA’s absorption trick. A later part shows how MLA works around it.</p>
+<p data-s3="6">Attention on its own has no sense of position: queries and keys come from the same projections wherever their tokens sit, and nothing in a query-key score measures how far apart the tokens are. RoPE adds position without changing those projections. \(W_Q\), \(W_K\) and \(W_V\) are the same at every position; after projecting, RoPE rotates each query and key by its own position, and leaves values alone.</p>
+<p data-s3="6">Only the angle between them matters, so rotating both is the same as turning only the key by \((n-m)\theta_i\) in each pair \(i\). Implementations still rotate each by its own position, because a key is rotated once, cached, and reused by every later query. The same hidden vector \(h\) at two positions therefore gets two different keys but one value.</p>
+<p data-s3="6">This is where RoPE meets MLA. <a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">Part 2</a> cached \(h\) and moved \(W_K\) onto the query. With RoPE, one plane’s score is \(q^{\boldsymbol{\mathsf{T}}} R_{(n-m)\theta} W_K h_n\): the rotation sits between the query and \(W_K\) and changes with each earlier token’s distance, so no single matrix folds into the query. Values still absorb. A later part shows how MLA works around this.</p>
 </div>
 </section>
 </main>
 <script>
 // SPDX-License-Identifier: GPL-2.0
-// RoPE widgets for part 3: (1) rotate a query and a key together or apart; (2) move review A or B along the stream.
+// RoPE widgets for part 3: (1) rotate a query and a key together or apart; (2) move review A or B later in the context;
+// (3) turn river's (water, filler) pair against bank's query; (4) a key learned 45 degrees ahead of its query.
 (function () {
   'use strict';
 
