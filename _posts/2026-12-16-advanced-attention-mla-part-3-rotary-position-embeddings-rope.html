@@ -314,7 +314,7 @@ published: true
 <section class="mla-section" id="mla-rope-how">
 <div class="prose">
 <h2>How RoPE rotates</h2>
-<p data-s3="2">RoPE splits each head’s query and key, 128 numbers in Llama 2 7B (4,096 / 32 heads), into 64 pairs of coordinates. Each pair is a rotation plane: its two numbers are a 2D point, turned around the origin. Pair \(i\) has its own speed, \(\theta_i = 10000^{-2(i-1)/128}\) radians per position, with the RoPE paper’s base 10000: 1 radian (about 57°) for pair 1, down to about 0.0001 for pair 64. A token at position \(m\) turns pair \(i\) by \(m\theta_i\):</p>
+<p data-s3="2">RoPE splits each head’s query and key, 128 numbers in Llama 2 7B (4,096 / 32 heads), into 64 pairs of coordinates. Each pair is a rotation plane: its two numbers are a 2D point, turned around the origin. Each pair has its own speed, the angle it turns per position. Pair 1 is the fastest at 1 radian (about 57°), and each next pair turns about 13% slower, so the speed drops tenfold every 16 pairs: 5.7° for pair 17, 0.57° for pair 33, 0.057° for pair 49, down to 0.0066° for pair 64. Pair 1 completes a full turn every 6.3 positions; pair 46 is the last to complete one within Llama 2’s 4,096-token context, and pairs 47 to 64 never do. A token at position \(m\) turns pair \(i\) by \(m\theta_i\), where \(\theta_i\) is that pair’s speed:</p>
 $$\begin{aligned} x' &= x\cos m\theta_i - y\sin m\theta_i \\ y' &= x\sin m\theta_i + y\cos m\theta_i \end{aligned}$$
 <p data-s3="2">An example at a toy 30° per position, counting words from 0: in review A, the key of “not” (position 3) turns 90° and the query of “slow” (position 8) turns 240°. Between them lies 150°: five positions times 30°.</p>
 </div>
