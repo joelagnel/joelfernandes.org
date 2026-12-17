@@ -33,3 +33,6 @@
     - url: /blog/2026-12-16/advanced-attention-mla-part-3-rotary-position-embeddings-rope.html
       name: "Rotary position embeddings (RoPE)"
       blurb: "Attention has no sense of position; RoPE rotates queries and keys by position, leaves values alone, and why that matters for MLA."
+    - url: /blog/2026-12-16/advanced-attention-mla-part-4-decoupled-rope.html
+      name: "Decoupled RoPE"
+      blurb: "Work in progress: how DeepSeek-V2 keeps RoPE and matrix absorption together."
