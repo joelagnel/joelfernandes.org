@@ -1117,6 +1117,7 @@ $$q'\cdot k' = \lVert q\rVert \lVert k\rVert \cos(\phi + (n-m)\theta)$$
 </div>
 
 <div class="prose">
+<p data-s3="5">Rotating values would not make sense anyway. \(W_O\) reads values in one fixed set of channels, so the same content would land in different channels at different positions, and because the weighted sum mixes values from many positions, no single \(W_O\) could undo their rotations.</p>
 <p data-s3="5">A position index stored next to each key would need a separate term added to each score. RoPE does two jobs at once: position goes into the query’s and key’s geometry, so the existing dot product carries it, while values stay in one shared coordinate space where averaging them makes sense.</p>
 <p data-s3="5">Two caveats. Separate \(W_K\) and \(W_V\) predate RoPE: what makes a token relevant differs from what it should hand over. And values can still carry position that earlier layers wrote into the residual stream.</p>
 </div>
