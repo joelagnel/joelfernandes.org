@@ -915,7 +915,7 @@ $$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= (W_{UK}^{(j){\boldsym
 <h2>We still have an issue: rotations are gone</h2>
 <p data-l3="3">Llama 2 caches the rotated keys: RoPE turns each key by its position \(i\) before storing it, and the query by the current position \(t\). Its values are never rotated, so rebuilding them from \(c\) is fine. But \(c_i\) comes from \(h_i\) before any rotation, so a key rebuilt from it was never rotated. Rotating it after rebuilding puts a rotation between the query and \(W_{UK}\):</p>
 $$\begin{aligned} &(R_t\,q_j)^{\boldsymbol{\mathsf{T}}}(R_i\,W_{UK}^{(j)}\,c_i) \\ &\quad = q_j^{\boldsymbol{\mathsf{T}}}\,R_{i-t}\,W_{UK}^{(j)}\,c_i \end{aligned}$$
-<p data-l3="3">Absorption folded \(W_{UK}^{(j)}\) into the query once per step. Now the matrix in the middle, \(R_{i-t} W_{UK}^{(j)}\), changes with every earlier token, so it cannot be folded once. The fallback rebuilds every key: 32 × 128 × 512 ≈ 2.1M MACs per earlier token, or 8.6 billion per step at 4,096 tokens, the recomputation the cache was meant to avoid.</p>
+<p data-l3="3">Absorption folded \(W_{UK}^{(j)}\) into the query once per step. Now the matrix in the middle, \(R_{i-t} W_{UK}^{(j)}\), changes with every earlier token, so it cannot be folded in. Computing these scores would mean rebuilding every earlier token’s key at every step, the very recomputation the cache exists to avoid. So a latent cannot be used with RoPE as it is; RoPE needs fixing first.</p>
 </div>
 
 <div class="wide">
