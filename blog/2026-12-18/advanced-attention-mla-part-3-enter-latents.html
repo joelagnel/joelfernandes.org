@@ -749,7 +749,7 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 <div class="prose">
 <h2>What caching h costs</h2>
 <p data-l3="1"><a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">Part 2</a> cached Llama 2 7B’s hidden representation \(h\) instead of keys and values, halving the cache, and used absorption to move each head’s \(W_K\) onto its query. Throughout, a step means one decoding step: the model generates one new token, and at every layer that token’s query scores all earlier tokens in the cache. The sizes: the residual stream, and so \(h\), has 4,096 dimensions, and attention splits them into 32 heads of 128 dimensions each (32 × 128 = 4,096). Each head \(j\) up-projects its 128-number query once per step:</p>
-$$q'_j = W_K^{(j){\boldsymbol{\mathsf{T}}}}\, q_j$$
+$$q'_j = W_{K,j}^{\boldsymbol{\mathsf{T}}}\, q_j$$
 <p data-l3="1">Across 32 heads that is 16.8M multiply-accumulates (MACs), the same as projecting the new token’s key, which this cache skips. The arithmetic grows next. \(q'_j\) has 4,096 numbers, 32 times wider than its own key, and it is dotted with every cached \(h\). A head’s key is only 128 numbers, yet the head pays for all 4,096 on every earlier token, and averaging values widens the same way:</p>
 </div>
 
@@ -809,9 +809,9 @@ $$q'_j = W_K^{(j){\boldsymbol{\mathsf{T}}}}\, q_j$$
 <div class="prose">
 <h2>Enter latents</h2>
 <p data-l3="2">What if we cached something much smaller than \(h\)? As <a href="/blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html">Part 1</a> showed, a latent extracts the features of a larger vector that matter, in fewer numbers. MLA compresses \(h\) into a latent \(c_i\) per token \(i\) with a learned down-projection, and each head \(j\) rebuilds its key and value from it:</p>
-$$\begin{aligned} c_i &= W_{DKV}\,h_i \\ k_{j,i} &= W_{UK}^{(j)}\,c_i \qquad v_{j,i} = W_{UV}^{(j)}\,c_i \end{aligned}$$
+$$\begin{aligned} c_i &= W_{DKV}\, h_i \\[4pt] k_{j,i} &= W_{UK,j}\, c_i \qquad v_{j,i} = W_{UV,j}\, c_i \end{aligned}$$
 <p data-l3="2">Only \(c\) is cached. <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2</a> uses 512 numbers for \(c\) (plus a small slice for position, part 5), four times a head’s 128, and trains all three matrices with the rest of the model. Unlike Part 1’s autoencoder, no loss asks \(c\) to rebuild \(h\); it only has to serve attention. Absorption still works, with \(W_{UK}\) and \(W_{UV}\) in place of \(W_K\) and \(W_V\), and \(c_i\) in place of \(h_i\):</p>
-$$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= (W_{UK}^{(j){\boldsymbol{\mathsf{T}}}} q_j)^{\boldsymbol{\mathsf{T}}} c_i \\ \sum_i a_{j,i}\,v_{j,i} &= W_{UV}^{(j)} \sum_i a_{j,i}\,c_i \end{aligned}$$
+$$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}}\, k_{j,i} &= \bigl(W_{UK,j}^{\boldsymbol{\mathsf{T}}}\, q_j\bigr)^{\boldsymbol{\mathsf{T}}}\, c_i \\[6pt] \sum_i a_{j,i}\, v_{j,i} &= W_{UV,j} \sum_i a_{j,i}\, c_i \end{aligned}$$
 <p data-l3="2">The query now lands in 512 numbers, not 4,096, so its up-projection costs 8 times less: 2.1M MACs across 32 heads. Each score within a head is a 512-long dot product, 4 times ordinary attention’s 128 but 8 times less than with \(h\). The cache is 16 times smaller than ordinary attention’s.</p>
 </div>
 
@@ -914,8 +914,8 @@ $$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= (W_{UK}^{(j){\boldsym
 <div class="prose">
 <h2>We still have an issue: rotations are gone</h2>
 <p data-l3="3">Llama 2 caches the rotated keys: RoPE turns each key by its position \(i\) before storing it, and the query by the current position \(t\). Its values are never rotated, so rebuilding them from \(c\) is fine. But \(c_i\) comes from \(h_i\) before any rotation, so a key rebuilt from it was never rotated. Rotating it after rebuilding puts a rotation between the query and \(W_{UK}\):</p>
-$$\begin{aligned} &(R_t\,q_j)^{\boldsymbol{\mathsf{T}}}(R_i\,W_{UK}^{(j)}\,c_i) \\ &\quad = q_j^{\boldsymbol{\mathsf{T}}}\,R_{i-t}\,W_{UK}^{(j)}\,c_i \end{aligned}$$
-<p data-l3="3">Absorption folded \(W_{UK}^{(j)}\) into the query once per step. Now the matrix in the middle, \(R_{i-t} W_{UK}^{(j)}\), changes with every earlier token, so it cannot be folded in. Computing these scores would mean rebuilding every earlier token’s key at every step, the very recomputation the cache exists to avoid. So a latent cannot be used with RoPE as it is; RoPE needs fixing first.</p>
+$$\begin{aligned} &(R_t\, q_j)^{\boldsymbol{\mathsf{T}}}\, (R_i\, W_{UK,j}\, c_i) \\[6pt] &\quad = q_j^{\boldsymbol{\mathsf{T}}}\, R_{i-t}\, W_{UK,j}\, c_i \end{aligned}$$
+<p data-l3="3">Absorption folded \(W_{UK,j}\) into the query once per step. Now the matrix in the middle, \(R_{i-t} W_{UK,j}\), changes with every earlier token, so it cannot be folded in. Computing these scores would mean rebuilding every earlier token’s key at every step, the very recomputation the cache exists to avoid. So a latent cannot be used with RoPE as it is; RoPE needs fixing first.</p>
 </div>
 
 <div class="wide">
