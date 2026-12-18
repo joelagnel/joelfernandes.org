@@ -59,14 +59,21 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 
 
 
-<li class="recent">2026-12-16 &raquo;<br><a href="/blog/2026-12-16/advanced-attention-mla-part-4-decoupled-rope.html">[wip] Advanced Attention: MLA, part 4: Decoupled RoPE</a></li>
+<li class="recent">2026-12-18 &raquo;<br><a href="/blog/2026-12-18/advanced-attention-mla-part-3-enter-latents.html">[wip] Advanced Attention: MLA, part 3: Enter latents</a></li>
 
 
 
 
 
 
-<li class="recent">2026-12-16 &raquo;<br><a href="/blog/2026-12-16/advanced-attention-mla-part-3-rotary-position-embeddings-rope.html">[wip] Advanced Attention: MLA, part 3: Rotary position embeddings (RoPE)</a></li>
+<li class="recent">2026-12-16 &raquo;<br><a href="/blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html">[wip] Advanced Attention: MLA, part 5: Decoupled RoPE</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-16 &raquo;<br><a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html">[wip] Advanced Attention: MLA, part 4: Rotary position embeddings (RoPE)</a></li>
 
 
 
@@ -120,9 +127,6 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 
 
 
-
-
-<li class="recent">2026-12-03 &raquo;<br><a href="/blog/2026-12-03/two-speed-columns.html">Why logistical regression is broken with dependent features</a></li>
 
 
 
@@ -425,6 +429,8 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 
 
 
+
+
 <li class="recent">2026-03-20 &raquo;<br><a href="/blog/2026-03-20/waymo-san-francisco.html">My First Waymo Ride in San Francisco</a></li>
 
 
@@ -527,8 +533,8 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 
 <div class="post">
 <nav class="series-box" aria-label="Posts in this series">
-<p class="series-box-title">[wip] Advanced Attention: Multi-Headed Latent Attention (MLA): a 4-part series</p>
-<ol><li class="series-current" aria-current="page"><strong>But what is a latent?</strong> <span class="series-here">(this post)</span> An autoencoder, PCA as a dot product with an interactive simulator, and projections learned from a reconstruction loss.</li><li><a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html"><strong>What if we just cached the hidden representation?</strong></a> Caching Llama 2 7B's attention input instead of its keys and values: half the storage, 32 times the score arithmetic.</li><li><a href="/blog/2026-12-16/advanced-attention-mla-part-3-rotary-position-embeddings-rope.html"><strong>Rotary position embeddings (RoPE)</strong></a> Attention has no sense of position; RoPE rotates queries and keys by position, leaves values alone, and why that matters for MLA.</li><li><a href="/blog/2026-12-16/advanced-attention-mla-part-4-decoupled-rope.html"><strong>Decoupled RoPE</strong></a> Work in progress: how DeepSeek-V2 keeps RoPE and matrix absorption together.</li></ol>
+<p class="series-box-title">[wip] Advanced Attention: Multi-Headed Latent Attention (MLA): a 5-part series</p>
+<ol><li class="series-current" aria-current="page"><strong>But what is a latent?</strong> <span class="series-here">(this post)</span> An autoencoder, PCA as a dot product with an interactive simulator, and projections learned from a reconstruction loss.</li><li><a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html"><strong>What if we just cached the hidden representation?</strong></a> Caching Llama 2 7B's attention input instead of its keys and values: half the storage, 32 times the score arithmetic.</li><li><a href="/blog/2026-12-18/advanced-attention-mla-part-3-enter-latents.html"><strong>Enter latents</strong></a> Caching h costs 11.3 times the arithmetic; a small learned latent fixes the cost and still absorbs, until RoPE gets in the way.</li><li><a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html"><strong>Rotary position embeddings (RoPE)</strong></a> Attention has no sense of position; RoPE rotates queries and keys by position, leaves values alone, and why that matters for MLA.</li><li><a href="/blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html"><strong>Decoupled RoPE</strong></a> Work in progress: how DeepSeek-V2 keeps RoPE and matrix absorption together.</li></ol>
 </nav><style>
 .mla-post{--bg: #fbfbfd; --ink: #1f2937; --ink2: #4b5563; --line: #d7dce3; --panel: #f3f5f9; --grid: #e3e7ee;
   --blue: #2563eb; --green: #15803d; --gray: #6b7280; --purple: #9333ea; --red: #dc2626; --amber: #fff3c4;

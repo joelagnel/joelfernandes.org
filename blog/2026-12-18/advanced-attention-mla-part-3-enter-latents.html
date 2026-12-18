@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html data-theme="">
+<head>
+<title>[wip] Advanced Attention: MLA, part 3: Enter latents - Joel Fernandes</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="author" content="Joel Fernandes">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="/page.css">
+<link rel="stylesheet" href="/css/syntax.css">
+<link rel="stylesheet" href="/css/main.css">
+
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['$', '$'], ['\\(', '\\)']],
+    displayMath: [['$$', '$$'], ['\\[', '\\]']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+mjx-container[jax="CHTML"] { color: inherit; }
+mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; overflow-y: hidden; }
+</style>
+
+</head>
+<body>
+
+<div class="page">
+
+<div class="navmobile">
+<b>Joel's site:</b>
+<a href="/">Home</a> <span class="navsep">&middot;</span>
+<a href="/joel/">Resume</a> <span class="navsep">&middot;</span>
+<a href="/technical.html">Technical Posts</a> <span class="navsep">&middot;</span>
+<a href="/personal.html">Personal Posts</a> <span class="navsep">&middot;</span>
+<a href="/how.html">How!</a> <span class="navsep">&middot;</span>
+<a href="/simulators.html">Simulators</a>
+</div>
+
+<div class="nav">
+<p class="navhdr">Joel's site:</p>
+<a href="/">Home</a><br>
+<a href="/joel/">Resume</a><br>
+<a href="/technical.html">Technical Posts</a><br>
+<a href="/personal.html">Personal Posts</a><br>
+<a href="/how.html">How!</a><br>
+<a href="/simulators.html">Simulators</a><br>
+</div>
+
+<div class="recent">
+<p class="navhdr">Recent technical posts:</p>
+<ul>
+
+
+
+
+<li class="recent">2026-12-18 &raquo;<br><a href="/blog/2026-12-18/advanced-attention-mla-part-3-enter-latents.html">[wip] Advanced Attention: MLA, part 3: Enter latents</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-16 &raquo;<br><a href="/blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html">[wip] Advanced Attention: MLA, part 5: Decoupled RoPE</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-16 &raquo;<br><a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html">[wip] Advanced Attention: MLA, part 4: Rotary position embeddings (RoPE)</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-15 &raquo;<br><a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">[wip] Advanced Attention: MLA, part 2: What if we just cached the hidden representation?</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-14 &raquo;<br><a href="/blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html">[wip] Advanced Attention: MLA, part 1: But what is a latent?</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-14 &raquo;<br><a href="/blog/2026-12-14/weight-tying-in-llms-why-embedding-and-unembedding-can-share-the-same-matrix.html">Weight tying, part 4: why embedding and unembedding can share the same matrix</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/information-is-surprise-loss-is-surprise.html">Information is surprise. Loss is how surprised, so information is loss.</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/speculative-decode-probabilities-and-rejection-sampling.html">Speculative Decode: How Probabilities Are Adjusted and Rejection Sampling</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/how-speculative-decoding-verifies-multiple-tokens.html">How Speculative Decoding Verifies Multiple Tokens in One Forward Pass</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">A Transformer is a giant vector steering machine</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</ul>
+
+<hr>
+
+<p class="navhdr">Recent personal posts:</p>
+<ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<li class="recent">2026-03-20 &raquo;<br><a href="/blog/2026-03-20/waymo-san-francisco.html">My First Waymo Ride in San Francisco</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+<li class="recent">2026-02-24 &raquo;<br><a href="/blog/2026-02-24/happy-accidents.html">Happy Accidents</a></li>
+
+
+
+
+
+
+<li class="recent">2026-02-10 &raquo;<br><a href="/blog/2026-02-10/new-york-trip.html">New York Trip - Celebrating 40</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</ul>
+
+<hr>
+
+<p><a href="/technical.html">All technical posts</a><br>
+<a href="/personal.html">All personal posts</a></p>
+</div>
+
+<div class="site">
+
+<p><a href="/">&laquo; Back to Home</a></p>
+
+<h1 class="title">[wip] Advanced Attention: MLA, part 3: Enter latents</h1>
+<p class="meta">18 Dec 2026</p>
+
+
+<p class="post-tags"><a class="tag" href="/categories.html#artificial-intelligence">Artificial intelligence</a><a class="tag" href="/categories.html#machine-learning">Machine learning</a><a class="tag" href="/categories.html#neural-networks">Neural networks</a><a class="tag" href="/categories.html#transformers">Transformers</a><a class="tag" href="/categories.html#attention">Attention</a><a class="tag" href="/categories.html#backpropagation">Backpropagation</a><a class="tag" href="/categories.html#pca">PCA</a><a class="tag" href="/categories.html#dimensionality-reduction">Dimensionality reduction</a><a class="tag" href="/categories.html#latents">Latents</a><a class="tag" href="/categories.html#autoencoder">Autoencoder</a></p>
+
+
+<div class="post">
+<nav class="series-box" aria-label="Posts in this series">
+<p class="series-box-title">[wip] Advanced Attention: Multi-Headed Latent Attention (MLA): a 5-part series</p>
+<ol><li><a href="/blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html"><strong>But what is a latent?</strong></a> An autoencoder, PCA as a dot product with an interactive simulator, and projections learned from a reconstruction loss.</li><li><a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html"><strong>What if we just cached the hidden representation?</strong></a> Caching Llama 2 7B's attention input instead of its keys and values: half the storage, 32 times the score arithmetic.</li><li class="series-current" aria-current="page"><strong>Enter latents</strong> <span class="series-here">(this post)</span> Caching h costs 11.3 times the arithmetic; a small learned latent fixes the cost and still absorbs, until RoPE gets in the way.</li><li><a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html"><strong>Rotary position embeddings (RoPE)</strong></a> Attention has no sense of position; RoPE rotates queries and keys by position, leaves values alone, and why that matters for MLA.</li><li><a href="/blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html"><strong>Decoupled RoPE</strong></a> Work in progress: how DeepSeek-V2 keeps RoPE and matrix absorption together.</li></ol>
+</nav><style>
+.mla-post{--bg: #fbfbfd; --ink: #1f2937; --ink2: #4b5563; --line: #d7dce3; --panel: #f3f5f9; --grid: #e3e7ee;
+  --blue: #2563eb; --green: #15803d; --gray: #6b7280; --purple: #9333ea; --red: #dc2626; --amber: #fff3c4;
+  --sans: "Helvetica Neue", Helvetica, Arial, "Segoe UI", system-ui, sans-serif;
+  --serif: Charter, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;}
+.mla-post *{box-sizing: border-box;}
+.mla-post{-webkit-text-size-adjust: 100%;}
+.mla-post{margin: 0; background: var(--bg); color: var(--ink); font-family: var(--serif); font-size: 19px; line-height: 1.62; overflow-x: hidden;}
+.mla-post a{color: var(--blue);}
+.mla-post .prose,.mla-post .wide{margin: 0 auto; padding: 0 16px;}
+.mla-post .prose{max-width: 42rem;}
+.mla-post .wide{max-width: 62rem;}
+.mla-post header.prose{padding-top: 34px;}
+.mla-post h1{font-family: var(--sans); font-size: clamp(28px, 5.2vw, 44px); line-height: 1.12; margin: 0 0 8px; letter-spacing: -0.01em;}
+.mla-post .by{font-family: var(--sans); color: var(--ink2); font-size: 16px; margin: 0 0 4px;}
+.mla-post h2{font-family: var(--sans); font-size: clamp(22px, 3.4vw, 28px); line-height: 1.2; margin: 2.1em 0 .5em; letter-spacing: -0.005em;}
+.mla-post p{margin: .8em 0;}
+.mla-post .cover{margin: 10px auto 6px; max-width: 520px; padding: 0 16px;}
+.mla-post .cover svg{display: block; width: 100%; height: auto;}
+.mla-post figure{margin: 26px 0;}
+.mla-post figure svg{display: block; width: 100%; height: auto;}
+.mla-post figcaption,.mla-post .cap{font-family: var(--sans); font-size: 15px; line-height: 1.45; color: var(--ink2); margin: 8px 0 0;}
+.mla-post .cap{margin: 6px 0;}
+.mla-post .fig-row{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; align-items: end;}
+.mla-post .fig-pair{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 22px; align-items: start;}
+.mla-post .card{border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 12px;}
+.mla-post svg text{font-family: var(--sans);}
+.mla-post .lbl{font: 600 19px var(--sans); fill: var(--ink);}
+.mla-post .big{font-size: 22px;}
+.mla-post .num{font-family: var(--mono); font-weight: 600;}
+.mla-post .cl{font: 500 13px var(--sans); fill: var(--ink2);}
+.mla-post .t-blue{fill: var(--blue);}
+.mla-post .t-green{fill: var(--green);}
+.mla-post .t-gray{fill: var(--gray);}
+.mla-post .t-purple{fill: var(--purple);}
+.mla-post .t-red{fill: var(--red);}
+.mla-post .a{stroke: var(--c); stroke-linecap: round; fill: none;}
+.mla-post .h{fill: var(--c);}
+.mla-post .grid{stroke: var(--grid); stroke-width: 1;}
+.mla-post .axis{stroke: var(--ink2); stroke-width: 1.4; opacity: .55;}
+.mla-post .faint{stroke: var(--grid); fill: none; stroke-width: 1.3;}
+.mla-post .dash{stroke: var(--ink2); stroke-dasharray: 6 6; stroke-width: 1.7; fill: none;}
+.mla-post .arc{stroke: var(--ink2); stroke-width: 2; fill: none; stroke-dasharray: 4 4;}
+.mla-post .box{fill: var(--panel); stroke: var(--line); stroke-width: 2;}
+.mla-post .node{fill: var(--bg); stroke: var(--blue); stroke-width: 2.4;}
+.mla-post .plus{stroke: var(--blue); stroke-width: 2.4; fill: none;}
+.mla-post .hubdisc{fill: color-mix(in srgb, var(--blue) 9%, transparent);}
+.mla-post .handle{fill: var(--purple); stroke: var(--bg); stroke-width: 3;}
+.mla-post math{font-size: 1.12em;}
+.mla-post math[display="block"]{margin: 1.1em 0;}
+.mla-post math .v,.mla-post mi.v{font-weight: 700;}
+.mla-post .eqrow{display: flex; flex-wrap: wrap; gap: 6px 26px; justify-content: center; margin: 1.1em 0 .4em;}
+.mla-post .eqrow math{margin: 0; math-style: normal; font-size: 1.2em;}
+.mla-post .ctrls{display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0;}
+.mla-post .btn,.mla-post .tab{font: 600 17px var(--sans); min-height: 44px; min-width: 88px; padding: 8px 18px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; cursor: pointer; touch-action: manipulation;}
+.mla-post .btn:hover,.mla-post .tab:hover{border-color: var(--blue);}
+.mla-post .btn:focus-visible,.mla-post .tab:focus-visible,.mla-post input:focus-visible{outline: 3px solid var(--blue); outline-offset: 2px;}
+.mla-post .tab{min-width: 0; flex: 1 1 14em; text-align: center;}
+.mla-post .tab[aria-selected="true"]{border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, var(--bg));}
+.mla-post .tabs{display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;}
+.mla-post .sl{display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 10px 0; font: 600 16px var(--sans);}
+.mla-post .sl .t{flex: 1 1 100%; display: flex; justify-content: space-between; gap: 10px;}
+.mla-post .sl input[type=range]{flex: 1 1 180px; min-height: 44px; margin: 0; accent-color: var(--purple);}
+.mla-post .chk{display: flex; align-items: center; gap: 10px; font: 600 16px var(--sans); min-height: 44px; margin: 6px 0;}
+.mla-post .chk input{width: 24px; height: 24px; accent-color: var(--blue);}
+.mla-post output{font-family: var(--mono);}
+.mla-post .readout{font: 500 16px/1.45 var(--sans); margin: 8px 0;}
+.mla-post .legend{display: flex; flex-wrap: wrap; gap: 4px 16px; font: 600 14px var(--sans); margin: 8px 0 0; color: var(--ink2);}
+.mla-post .chip{display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; background: var(--c);}
+.mla-post .sim{border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 14px; margin: 22px 0;}
+.mla-post .ctrlbar{display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 24px; align-items: center; margin-bottom: 12px;}
+.mla-post .ctrlbar .chk{grid-column: 1 / -1;}
+.mla-post .sim-grid{display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 18px; align-items: start;}
+.mla-post svg.plane{background: var(--bg); border-radius: 10px; border: 1px solid var(--line);}
+.mla-post .mini{display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;}
+.mla-post .mini figure{margin: 0;}
+.mla-post .mini svg{background: var(--bg); border-radius: 8px; border: 1px solid var(--line);}
+.mla-post table.scores{width: 100%; border-collapse: collapse; font: 500 15px var(--sans); table-layout: fixed; margin: 8px 0;}
+.mla-post table.scores th,.mla-post table.scores td{border-bottom: 1px solid var(--line); padding: 5px 4px; text-align: left;}
+.mla-post table.scores th[scope=row]{font-weight: 700;}
+.mla-post table.scores .num{text-align: right; font-family: var(--mono);}
+.mla-post table.scores td.pbar{width: 32%;}
+.mla-post table.scores tr.top{background: var(--amber);}
+.mla-post table.scores tr.tgt th{color: var(--green);}
+.mla-post td.pbar{position: relative;}
+.mla-post td.pbar span{position: absolute; left: 0; top: 4px; bottom: 4px; background: color-mix(in srgb, var(--green) 30%, transparent); border-radius: 3px;}
+.mla-post td.pbar b{position: relative; padding-left: 4px; font-family: var(--mono); font-weight: 600;}
+.mla-post .pull{font: 600 clamp(20px, 3vw, 24px)/1.35 var(--sans); border-left: 4px solid var(--purple); padding: 4px 0 4px 16px; margin: 1.4em 0;}
+.mla-post .foot{font: 14px/1.5 var(--sans); color: var(--ink2); margin-top: 3em; padding-bottom: 48px; border-top: 1px solid var(--line); padding-top: 14px;}
+.mla-post .bdg circle{fill: var(--blue); stroke: var(--bg); stroke-width: 2;}
+.mla-post .bdg text{fill: var(--bg); font: 700 13px var(--sans);}
+.mla-post .narrow{max-width: 36rem; margin-left: auto; margin-right: auto;}
+.mla-post [hidden]{display: none !important;}
+@media (max-width: 860px){.mla-post .sim-grid{grid-template-columns: minmax(0, 1fr);}
+.mla-post{font-size: 18px;}}
+@media (max-width: 640px){.mla-post .ctrlbar{grid-template-columns: minmax(0, 1fr);}}
+@media (max-width: 520px){.mla-post .lbl{font-size: 24px;}
+.mla-post .big{font-size: 27px;}
+.mla-post .cl{font-size: 16px;}}
+@media (max-width: 480px){.mla-post table.scores{font-size: 13px;}
+.mla-post table.scores th,.mla-post table.scores td{padding: 5px 2px;}
+.mla-post .sim{padding: 10px; border-radius: 12px;}
+.mla-post .mini{grid-template-columns: minmax(0, 1fr);}}
+@media (prefers-reduced-motion: reduce){.mla-post *{scroll-behavior: auto !important;}}
+.mla-post{--orange: #ea580c;}
+.mla-post .t-orange{fill: var(--orange);}
+.mla-post h3{font-family: var(--sans); font-size: clamp(19px, 2.6vw, 22px); line-height: 1.25; margin: 1.8em 0 .4em;}
+.mla-post .wip{font: 600 15px/1.45 var(--sans); color: var(--ink2); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px;}
+.mla-post .mla-net{display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto;}
+.mla-post .mla-nt{font: 700 24px var(--sans); fill: var(--ink);}
+.mla-post .mla-nd{font: 500 22px var(--sans); fill: var(--ink2);}
+.mla-post .mla-nsym{font: italic 500 28px var(--serif); fill: var(--ink);}
+.mla-post .mla-nw{font-family: var(--serif); font-style: italic; fill: var(--ink);}
+.mla-post .mla-nsub{font-size: 18px; font-style: normal;}
+.mla-post .mla-edge{stroke: var(--gray); stroke-width: 1.2; opacity: .5;}
+.mla-post .mla-latbox{fill: color-mix(in srgb, var(--orange) 10%, var(--panel)); stroke: var(--orange); stroke-width: 2; stroke-dasharray: 7 6;}
+.mla-post .mla-nin{fill: var(--blue);}
+.mla-post .mla-nlat{fill: var(--orange);}
+@media (max-width: 480px){.mla-post .mla-nt{font-size: 26px;}
+.mla-post .mla-nd{font-size: 26px;}
+.mla-post .mla-nsym{font-size: 32px;}
+.mla-post .mla-nsub{font-size: 21px;}}
+.mla-post .mla-t{font: 700 20px var(--sans); fill: var(--ink);}
+.mla-post .mla-s{font: 500 18px var(--sans); fill: var(--ink2);}
+.mla-post .mla-sub{font-size: 18px;}
+.mla-post .mla-sub2{font-size: 18px;}
+.mla-post .mla-fwd-bar{fill: color-mix(in srgb, var(--blue) 22%, var(--bg)); stroke: var(--blue); stroke-width: 2;}
+.mla-post .mla-fwd-mat{fill: color-mix(in srgb, var(--blue) 10%, var(--bg)); stroke: var(--blue); stroke-width: 2;}
+.mla-post .mla-lat-bar{fill: color-mix(in srgb, var(--orange) 45%, var(--bg)); stroke: var(--orange); stroke-width: 2.4;}
+.mla-post .mla-cellline{stroke: var(--bg); stroke-width: 1; opacity: .7;}
+.mla-post .mla-loss{fill: color-mix(in srgb, var(--red) 10%, var(--bg)); stroke: var(--red); stroke-width: 2.4;}
+.mla-post .mla-cmp{fill: none; stroke: var(--gray); stroke-width: 2.4;}
+.mla-post .mla-bar{stroke: var(--red); stroke-width: 2;}
+.mla-post .mla-bwd{fill: none; stroke: var(--red); stroke-width: 2.6; stroke-dasharray: 8 6;}
+.mla-post .mla-bwd-a line{stroke-dasharray: 8 6;}
+.mla-post .mla-ae{max-width: 520px; margin: 0 auto;}
+.mla-post .mla-serif{font-family: var(--serif); font-size: 22px;}
+.mla-post .mla-sim{max-width: 640px; margin-left: auto; margin-right: auto; padding: 18px;}
+.mla-post .mla-sim .mla-plane{display: block; width: 100%; height: auto;}
+.mla-post .mla-ax{stroke: var(--ink2); stroke-width: 1.3; opacity: .6;}
+.mla-post .mla-axis{stroke: var(--orange); stroke-width: 4; stroke-linecap: round;}
+.mla-post .mla-pt{fill: var(--blue);}
+.mla-post .mla-rec{fill: var(--orange);}
+.mla-post .mla-mean{fill: var(--gray); stroke: var(--panel); stroke-width: 2;}
+.mla-post .mla-sim figcaption{font: 500 14px var(--sans); color: var(--ink2); margin: 8px 0 0;}
+.mla-post .mla-legend{display: flex; flex-wrap: wrap; gap: 4px 22px; font: 500 17px var(--sans); color: var(--ink2); margin: 8px 0 14px;}
+.mla-post .mla-dot{display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 8px; vertical-align: -1px;}
+.mla-post .mla-dot-b{background: var(--blue);}
+.mla-post .mla-dot-o{background: var(--orange);}
+.mla-post .mla-row{display: flex; justify-content: space-between; align-items: baseline; font: 600 19px var(--sans); color: var(--ink2);}
+.mla-post .mla-row output{font: 700 21px var(--sans); color: var(--ink);}
+.mla-post .mla-range{width: 100%; min-height: 44px; margin: 6px 0; accent-color: var(--orange);}
+.mla-post .mla-hr{border: 0; border-top: 1px solid var(--line); margin: 12px 0 14px;}
+.mla-post .mla-k{font: 500 17px var(--sans); color: var(--ink2); margin: 0;}
+.mla-post .mla-big{font: 700 34px/1.2 var(--sans); color: var(--green); margin: 4px 0 8px; font-variant-numeric: tabular-nums;}
+.mla-post .mla-hint{font: 500 16px/1.45 var(--sans); color: var(--ink2); margin: 0 0 12px;}
+.mla-post .mla-small{font: 500 14px var(--sans); color: var(--ink2); margin: 0 0 8px;}
+.mla-post .mla-btns{display: flex; flex-wrap: wrap; gap: 8px;}
+.mla-post .mla-sim .mla-btn{font-size: 14px; min-height: 44px; min-width: 0; padding: 6px 12px; color: var(--ink2);}
+@media (max-width: 480px){.mla-post .mla-sim{padding: 8px;}}
+.mla-post .mla-ex-wrap{overflow-x: auto; margin: .6em 0 1em;}
+.mla-post .mla-ex{width: 100%; border-collapse: collapse; font: 500 16px var(--sans);}
+.mla-post .mla-ex th,.mla-post .mla-ex td{border-bottom: 1px solid var(--line); padding: 6px 6px; text-align: left; vertical-align: top;}
+.mla-post .mla-ex thead th{font-weight: 700;}
+.mla-post .mla-ex thead th:nth-child(2){color: var(--green);}
+.mla-post .mla-ex thead th:nth-child(3){color: var(--red);}
+.mla-post .mla-ex tbody th{font-weight: 600; color: var(--ink2);}
+@media (max-width: 480px){.mla-post .mla-ex{font-size: 14px;}
+.mla-post .mla-ex th,.mla-post .mla-ex td{padding: 5px 3px;}
+.mla-post .mla-ex mjx-container{font-size: 88% !important;}}
+@media (max-width: 360px){.mla-post .mla-ex{font-size: 13px;}
+.mla-post .mla-ex th,.mla-post .mla-ex td{padding: 4px 2px;}
+.mla-post .mla-ex mjx-container{font-size: 80% !important;}}
+.mla-post .mla-kvfig{display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto;}
+.mla-post .mla-cache-bar{fill: color-mix(in srgb, var(--green) 24%, var(--bg)); stroke: var(--green); stroke-width: 2;}
+.mla-post .mla-cache-box{fill: none; stroke: var(--green); stroke-width: 2.4; stroke-dasharray: 8 6;}
+.mla-post .mla-ghost{fill: none; stroke: var(--green); stroke-width: 2; stroke-dasharray: 6 6;}
+.mla-post .mla-base{stroke: var(--line); stroke-width: 2;}
+.mla-post .mla-dotop{fill: var(--red);}
+.mla-post .mla-sup{font-weight: 700;}
+.mla-post .mla-muted{font-size: 20px;}
+.mla-post .mla-onbar{fill: var(--ink);}
+.mla-post .mla-kvt thead th:nth-child(n){color: var(--ink); font-weight: 700;}
+.mla-post .mla-kvt td:nth-child(n+2){font-variant-numeric: tabular-nums;}
+@media (max-width: 480px){.mla-post .mla-muted{font-size: 24px;}}
+.mla-post .mla-lat-c{stroke-width: 2.4;}
+.mla-post .mla-ls-bar{opacity: .8;}
+.mla-post .mla-rot-mat{fill: color-mix(in srgb, var(--red) 12%, var(--bg)); stroke: var(--red); stroke-width: 2.4;}
+.mla-post .mla-brace{fill: none; stroke: currentColor; stroke-width: 2.4;}
+.mla-post .mla-brace.t-blue{color: var(--blue);}
+.mla-post .mla-brace.t-red{color: var(--red);}
+[data-theme="dark"] .mla-post{--bg: #1a1d27; --ink: #d0d0dc; --ink2: #a3a8ba; --line: #343a4d; --panel: #222636; --grid: #2a3042; --blue: #6aa6ff; --green: #4ade80; --gray: #9aa5b5; --purple: #c28bff; --red: #ff7b7b; --amber: #3a3413;}
+.mla-post{background: transparent; font-size: 17px; line-height: 1.6; margin: 0; overflow-x: visible;}
+.mla-post .prose, .mla-post .wide {max-width: none; padding: 0;}
+.mla-post .cover {padding: 0;}
+.mla-post a, .mla-post a:visited {color: var(--blue);}
+.mla-post a:hover {text-decoration: underline;}
+.mla-post h2 {font-weight: 700; padding: 0; line-height: 1.2;}
+.mla-post p {margin: .8em 0; line-height: 1.6;}
+.mla-post .sim-grid {grid-template-columns: minmax(0, 1fr);}
+.mla-post table.scores {margin: 8px 0;}
+.mla-post table.scores th, .mla-post table.scores td {line-height: 1.3;}
+[data-theme="dark"] .mla-post{--orange: #fb923c;}
+.mla-post h3 {font-weight: 700; padding: 0;}
+</style>
+
+
+<div class="mla-post">
+<main>
+<section class="mla-section" id="mla-lat-cost">
+<div class="prose">
+<h2>What caching h costs</h2>
+<p data-l3="1"><a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">Part 2</a> cached Llama 2 7B’s hidden representation \(h\) instead of keys and values, halving the cache, and used absorption to move each head’s \(W_K\) onto its query. Each head \(j\) up-projects its 128-number query once per step:</p>
+$$q'_j = W_K^{(j){\boldsymbol{\mathsf{T}}}}\, q_j$$
+<p data-l3="1">Across 32 heads that is 16.8M multiply-accumulates (MACs), the same as projecting the new token’s key, which this cache skips. The real cost comes next. \(q'_j\) has 4,096 numbers, 32 times wider than its own key, and it is dotted with every cached \(h\). A head’s key is only 4,096 / 32 = 128 numbers, yet the head pays for all 4,096 on every earlier token, and averaging values widens the same way. One layer, one decoding step, 4,096 tokens of context:</p>
+<div class="mla-ex-wrap"><table class="mla-ex mla-kvt" id="mla-lat-ta">
+<thead><tr><th scope="col">one layer, one step, 4,096 tokens</th><th scope="col">cache \(k\), \(v\)</th><th scope="col">cache \(h\)</th></tr></thead>
+<tbody>
+<tr><th scope="row">cached numbers per token</th><td>8,192</td><td>4,096</td></tr>
+<tr><th scope="row">\(W_K\) MACs (new key, or \(q'\))</th><td>16.8M</td><td>16.8M</td></tr>
+<tr><th scope="row">score MACs per earlier token</th><td>4,096</td><td>131,072</td></tr>
+<tr><th scope="row">scores and averaging, all tokens</th><td>33.6M</td><td>1,073.7M</td></tr>
+<tr><th scope="row">whole layer, all projections</th><td>100.7M</td><td>1,140.9M</td></tr>
+<tr><th scope="row">cache read per step</th><td>64 MiB</td><td>32 MiB</td></tr>
+</tbody></table></div>
+<p data-l3="1">The layer does 11.3 times the arithmetic of ordinary attention while reading half the bytes, and the gap grows with context, because the 32-times-wider work repeats for every earlier token.</p>
+</div>
+</section>
+
+<section class="mla-section" id="mla-lat-enter">
+<div class="prose">
+<h2>Enter latents</h2>
+<p data-l3="2">What if we cached something much smaller than \(h\)? As <a href="/blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html">Part 1</a> showed, a latent extracts the features of a larger vector that matter, in fewer numbers. MLA compresses \(h\) into a latent \(c\) with a learned down-projection, and each head rebuilds its key and value from \(c\):</p>
+$$\begin{aligned} c &= W_{DKV}\,h \\ k_j &= W_{UK}^{(j)}\,c \qquad v_j = W_{UV}^{(j)}\,c \end{aligned}$$
+<p data-l3="2">Only \(c\) is cached. <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2</a> uses 512 numbers, four times a head’s 128, and trains all three matrices with the rest of the model. Unlike Part 1’s autoencoder, no loss asks \(c\) to rebuild \(h\); it only has to serve attention. Absorption still works, with \(W_{UK}\) and \(W_{UV}\) in place of \(W_K\) and \(W_V\), and \(c_i\) in place of \(h_i\):</p>
+$$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= (W_{UK}^{(j){\boldsymbol{\mathsf{T}}}} q_j)^{\boldsymbol{\mathsf{T}}} c_i \\ \sum_i a_i\,v_{j,i} &= W_{UV}^{(j)} \sum_i a_i\,c_i \end{aligned}$$
+<p data-l3="2">The query now lands in 512 numbers, not 4,096, so its up-projection costs 8 times less: 2.1M MACs across 32 heads. Each score is a 512-long dot product, 4 times ordinary attention’s 128 but 8 times less than with \(h\). The cache is 16 times smaller than ordinary attention’s.</p>
+</div>
+
+<div class="wide">
+<figure id="mla-fig-caches" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 480" role="img" aria-label="Bars to scale, cached numbers per token per layer: keys and values 8,192, the hidden representation h 4,096, a latent c 512, 16 times fewer than keys and values" xmlns="http://www.w3.org/2000/svg">
+<text x="105" y="36" text-anchor="middle" class="mla-nt">keys and</text>
+<text x="105" y="66" text-anchor="middle" class="mla-nd">values</text>
+<rect x="40" y="80" width="130" height="320" rx="4" class="mla-cache-bar"/>
+<text x="105" y="438" text-anchor="middle" class="mla-nt">8,192</text>
+<text x="300" y="36" text-anchor="middle" class="mla-nt">cache <tspan class="mla-nw">h</tspan></text>
+<text x="300" y="66" text-anchor="middle" class="mla-nd">part 2</text>
+<rect x="235" y="240" width="130" height="160" rx="4" class="mla-cache-bar"/>
+<text x="300" y="438" text-anchor="middle" class="mla-nt">4,096</text>
+<text x="495" y="36" text-anchor="middle" class="mla-nt">latent <tspan class="mla-nw">c</tspan></text>
+<text x="495" y="66" text-anchor="middle" class="mla-nd">MLA</text>
+<rect x="430" y="380" width="130" height="20" rx="4" class="mla-cache-bar"/>
+<text x="495" y="438" text-anchor="middle" class="mla-nt">512</text>
+<text x="495" y="364" text-anchor="middle" class="mla-nt t-green">16× fewer</text>
+<line x1="20" y1="400" x2="580" y2="400" class="mla-base"/>
+<text x="300" y="474" text-anchor="middle" class="mla-nd">numbers per token per layer</text>
+</svg>
+<figcaption>Figure 1. Cached numbers per token per layer, drawn to scale, with Llama 2 7B’s sizes and DeepSeek-V2’s 512-number latent. Llama 2 itself has no latent; this is a thought experiment.</figcaption>
+</figure>
+</div>
+
+<div class="wide">
+<figure id="mla-fig-latflow" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 520" role="img" aria-label="Top: each token's h of 4,096 numbers goes through W DKV to a latent c of 512 numbers, which is cached. Middle: once per step, each head turns its 128-number query through W UK transposed into 512 numbers and dots it with every cached c i, 512 MACs each. Bottom: the weighted sum of the cached latents goes through W UV once per step to give the head's 128-number output" xmlns="http://www.w3.org/2000/svg">
+<text x="20" y="34" text-anchor="start" class="mla-nt">Each token, once</text>
+<rect x="20" y="60" width="200" height="28" rx="4" class="mla-fwd-bar"/><line x1="32.5" y1="63" x2="32.5" y2="85" class="mla-cellline"/><line x1="45" y1="63" x2="45" y2="85" class="mla-cellline"/><line x1="57.5" y1="63" x2="57.5" y2="85" class="mla-cellline"/><line x1="70" y1="63" x2="70" y2="85" class="mla-cellline"/><line x1="82.5" y1="63" x2="82.5" y2="85" class="mla-cellline"/><line x1="95" y1="63" x2="95" y2="85" class="mla-cellline"/><line x1="107.5" y1="63" x2="107.5" y2="85" class="mla-cellline"/><line x1="120" y1="63" x2="120" y2="85" class="mla-cellline"/><line x1="132.5" y1="63" x2="132.5" y2="85" class="mla-cellline"/><line x1="145" y1="63" x2="145" y2="85" class="mla-cellline"/><line x1="157.5" y1="63" x2="157.5" y2="85" class="mla-cellline"/><line x1="170" y1="63" x2="170" y2="85" class="mla-cellline"/><line x1="182.5" y1="63" x2="182.5" y2="85" class="mla-cellline"/><line x1="195" y1="63" x2="195" y2="85" class="mla-cellline"/><line x1="207.5" y1="63" x2="207.5" y2="85" class="mla-cellline"/>
+<text x="120" y="116" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">h</tspan> · 4,096</text>
+<g style="--c:var(--blue)" ><line x1="224" y1="74" x2="252" y2="74" class="a" stroke-width="2.4"/><polygon class="h" points="262,74 252,79 252,69"/></g>
+<rect x="264" y="54" width="100" height="40" rx="6" class="mla-fwd-mat"/><text x="314" y="82" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">DKV</tspan></text>
+<g style="--c:var(--blue)" ><line x1="366" y1="74" x2="396" y2="74" class="a" stroke-width="2.4"/><polygon class="h" points="406,74 396,79 396,69"/></g>
+<rect x="410" y="60" width="80" height="28" rx="4" class="mla-cache-bar mla-lat-c"/>
+<text x="450" y="116" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">c</tspan> · 512</text>
+<text x="510" y="82" text-anchor="start" class="mla-nd t-green">cached</text>
+<line x1="20" y1="146" x2="580" y2="146" class="mla-base"/>
+<text x="20" y="184" text-anchor="start" class="mla-nt">Each head, each step</text>
+<rect x="20" y="206" width="40" height="28" rx="4" class="mla-fwd-bar"/>
+<text x="40" y="262" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">j</tspan></text>
+<g style="--c:var(--blue)" ><line x1="64" y1="220" x2="92" y2="220" class="a" stroke-width="2.4"/><polygon class="h" points="102,220 92,225 92,215"/></g>
+<rect x="106" y="200" width="108" height="40" rx="6" class="mla-fwd-mat"/><text x="160" y="228" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">UK</tspan><tspan class="mla-nsub mla-sup" dy="-17">T</tspan></text>
+<g style="--c:var(--blue)" ><line x1="216" y1="220" x2="244" y2="220" class="a" stroke-width="2.4"/><polygon class="h" points="254,220 244,225 244,215"/></g>
+<rect x="258" y="206" width="80" height="28" rx="4" class="mla-fwd-bar"/>
+<text x="298" y="262" text-anchor="middle" class="mla-nd">512</text>
+<text x="160" y="262" text-anchor="middle" class="mla-nd t-blue">once per step</text>
+<circle cx="372" cy="220" r="6" class="mla-dotop"/>
+<rect x="406" y="206" width="80" height="28" rx="4" class="mla-cache-bar mla-lat-c"/>
+<text x="446" y="262" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">c</tspan><tspan class="mla-nsub" dy="7">i</tspan></text>
+<text x="372" y="302" text-anchor="middle" class="mla-nd t-red">512 MACs per earlier token</text>
+<rect x="20" y="360" width="80" height="28" rx="4" class="mla-cache-bar mla-lat-c"/>
+<text x="60" y="416" text-anchor="middle" class="mla-nd">Σ <tspan class="mla-nw">a</tspan><tspan class="mla-nsub" dy="7">i</tspan><tspan dy="-7"> </tspan><tspan class="mla-nw">c</tspan><tspan class="mla-nsub" dy="7">i</tspan></text>
+<g style="--c:var(--green)" ><line x1="104" y1="374" x2="132" y2="374" class="a" stroke-width="2.4"/><polygon class="h" points="142,374 132,379 132,369"/></g>
+<rect x="146" y="354" width="100" height="40" rx="6" class="mla-fwd-mat"/><text x="196" y="382" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">UV</tspan></text>
+<g style="--c:var(--green)" ><line x1="248" y1="374" x2="276" y2="374" class="a" stroke-width="2.4"/><polygon class="h" points="286,374 276,379 276,369"/></g>
+<rect x="290" y="360" width="40" height="28" rx="4" class="mla-fwd-bar"/>
+<text x="310" y="416" text-anchor="middle" class="mla-nd">128</text>
+<text x="196" y="416" text-anchor="middle" class="mla-nd t-blue">once per step</text>
+<text x="300" y="470" text-anchor="middle" class="mla-nd">the head reads 512 numbers per earlier token,</text>
+<text x="300" y="502" text-anchor="middle" class="mla-nd">not 4,096 as when caching <tspan class="mla-nw">h</tspan></text>
+</svg>
+<div class="legend"><span><i class="chip" style="--c:var(--green)"></i>cached</span><span><i class="chip" style="--c:var(--blue)"></i>query and projections</span><span><i class="chip" style="--c:var(--red)"></i>score dot product</span></div>
+<figcaption>Figure 2. One head with a latent. \(W_{DKV}\) runs once per token; \(W_{UK}^{\boldsymbol{\mathsf{T}}}\) and \(W_{UV}\) run once per step, and every earlier token costs a 512-long dot product.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<div class="mla-ex-wrap"><table class="mla-ex mla-kvt" id="mla-lat-tb">
+<thead><tr><th scope="col">one layer, one step, 4,096 tokens</th><th scope="col">cache \(k\), \(v\)</th><th scope="col">cache \(h\)</th><th scope="col">latent \(c\)</th></tr></thead>
+<tbody>
+<tr><th scope="row">cached numbers per token</th><td>8,192</td><td>4,096</td><td>512</td></tr>
+<tr><th scope="row">bytes per token</th><td>16 KiB</td><td>8 KiB</td><td>1 KiB</td></tr>
+<tr><th scope="row">query up-projection</th><td>none</td><td>16.8M</td><td>2.1M</td></tr>
+<tr><th scope="row">dot-product length</th><td>128</td><td>4,096</td><td>512</td></tr>
+<tr><th scope="row">score MACs per earlier token</th><td>4,096</td><td>131,072</td><td>16,384</td></tr>
+<tr><th scope="row">whole layer, all projections</th><td>100.7M</td><td>1,140.9M</td><td>174.1M</td></tr>
+<tr><th scope="row">cache read per step</th><td>64 MiB</td><td>32 MiB</td><td>4 MiB</td></tr>
+</tbody></table></div>
+<p data-l3="2">The layer does 1.7 times ordinary attention’s arithmetic and reads 16 times fewer bytes. Decoding is usually limited by memory bandwidth, so that trade tends to pay. Try other context lengths and latent sizes:</p>
+</div>
+
+<div class="wide">
+<figure class="sim mla-sim" id="mla-latsim" aria-label="Simulator: cost of one layer per decoding step, caching keys and values, h, or a latent">
+<svg class="mla-plane" viewBox="0 0 600 440" role="img" aria-label="Two groups of bars: MACs per step and cache bytes read per step, for caching keys and values, h, and a latent c" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="mla-row"><label for="mla-ls-t">Context length (tokens)</label><output id="mla-ls-t-out">4,096</output></div>
+<input type="range" id="mla-ls-t" class="mla-range" min="0" max="7" step="1" value="4">
+<div class="mla-row"><label for="mla-ls-dc">Latent size \(d_c\)</label><output id="mla-ls-dc-out">512</output></div>
+<input type="range" id="mla-ls-dc" class="mla-range" min="0" max="5" step="1" value="2">
+<hr class="mla-hr">
+<p class="mla-small mla-eq" id="mla-ls-macs"></p>
+<p class="mla-small mla-eq" id="mla-ls-bytes"></p>
+<figcaption>One layer of Llama 2 7B, one decoding step. MACs include every projection: \(W_Q\) and \(W_O\) in all three, plus the new token’s keys and values, \(q'\) and the value projection, or \(W_{DKV}\), \(W_{UK}^{\boldsymbol{\mathsf{T}}}\) and \(W_{UV}\).</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="mla-section" id="mla-lat-rope">
+<div class="prose">
+<h2>We still have an issue: rotations are gone</h2>
+<p data-l3="3">Llama 2 caches the rotated keys: RoPE turns each key by its position \(i\) before storing it, and the query by the current position \(t\). Its values are never rotated, so rebuilding them from \(c\) is fine. A key rebuilt from \(c_i\), though, has lost its rotation. Rotating it after rebuilding puts a rotation between the query and \(W_{UK}\):</p>
+$$\begin{aligned} &(R_t\,q_j)^{\boldsymbol{\mathsf{T}}}(R_i\,W_{UK}^{(j)}\,c_i) \\ &\quad = q_j^{\boldsymbol{\mathsf{T}}}\,R_{i-t}\,W_{UK}^{(j)}\,c_i \end{aligned}$$
+<p data-l3="3">Absorption folded \(W_{UK}^{(j)}\) into the query once per step. Now the matrix in the middle, \(R_{i-t} W_{UK}^{(j)}\), changes with every earlier token, so it cannot be folded once. The fallback rebuilds every key: 32 × 128 × 512 ≈ 2.1M MACs per earlier token, or 8.6 billion per step at 4,096 tokens, the recomputation the cache was meant to avoid.</p>
+</div>
+
+<div class="wide">
+<figure id="mla-fig-clash" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 420" role="img" aria-label="Without RoPE, one head's score is q j transposed, then W UK, then c i; q j transposed times W UK is one fixed matrix product, absorbed once per step. With RoPE it is q j transposed, R i minus t, W UK, c i; R i minus t times W UK changes with each earlier token i, so it cannot be absorbed once" xmlns="http://www.w3.org/2000/svg">
+<text x="20" y="34" text-anchor="start" class="mla-nt">Without RoPE</text>
+<rect x="40" y="56" width="80" height="44" rx="6" class="mla-fwd-mat"/>
+<text x="80" y="86" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">j</tspan><tspan class="mla-nsub mla-sup" dy="-17">T</tspan></text>
+<rect x="180" y="56" width="110" height="44" rx="6" class="mla-fwd-mat"/>
+<text x="235" y="86" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">UK</tspan></text>
+<rect x="480" y="56" width="80" height="44" rx="6" class="mla-cache-bar"/>
+<text x="520" y="86" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">c</tspan><tspan class="mla-nsub" dy="7">i</tspan></text>
+<path d="M 40 116 v 10 h 250 v -10" class="mla-brace t-blue"/>
+<text x="300" y="156" text-anchor="middle" class="mla-nd t-blue">fixed: absorbed once per step</text>
+<line x1="20" y1="196" x2="580" y2="196" class="mla-base"/>
+<text x="20" y="236" text-anchor="start" class="mla-nt">With RoPE</text>
+<rect x="40" y="258" width="80" height="44" rx="6" class="mla-fwd-mat"/>
+<text x="80" y="288" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">j</tspan><tspan class="mla-nsub mla-sup" dy="-17">T</tspan></text>
+<rect x="160" y="258" width="110" height="44" rx="6" class="mla-rot-mat"/>
+<text x="215" y="288" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">R</tspan><tspan class="mla-nsub" dy="7">i−t</tspan></text>
+<rect x="300" y="258" width="110" height="44" rx="6" class="mla-fwd-mat"/>
+<text x="355" y="288" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">UK</tspan></text>
+<rect x="480" y="258" width="80" height="44" rx="6" class="mla-cache-bar"/>
+<text x="520" y="288" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">c</tspan><tspan class="mla-nsub" dy="7">i</tspan></text>
+<path d="M 160 318 v 10 h 250 v -10" class="mla-brace t-red"/>
+<text x="285" y="358" text-anchor="middle" class="mla-nd t-red">changes with each earlier token</text>
+<text x="285" y="392" text-anchor="middle" class="mla-nd">so no single matrix folds into the query</text>
+</svg>
+<figcaption>Figure 3. One head scoring earlier token \(i\) from position \(t\). RoPE’s rotation lands between the query and \(W_{UK}\), and it differs for every earlier token.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p data-l3="3">To get around this we first have to understand how RoPE rotates, which <a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html">part 4</a> covers.</p>
+</div>
+</section>
+</main>
+<script>
+// SPDX-License-Identifier: GPL-2.0
+// Part 3 cost simulator: one layer of Llama 2 7B, one decoding step, caching keys and values, h, or a latent c.
+(function () {
+  'use strict';
+
+  const core = (() => {
+    const HID = 4096, NH = 32, HD = 128, FP16 = 2;
+    const TOKENS = [256, 512, 1024, 2048, 4096, 8192, 16384, 32768];
+    const LATENTS = [128, 256, 512, 1024, 2048, 4096];
+
+    // multiply-accumulates (MACs) and cache bytes read for one layer, one step, t earlier tokens, a latent of dc numbers
+    function costs(t, dc) {
+      return {
+        // W_Q, W_K, W_V, W_O on the new token; 128-long scores and averaging per head per earlier token
+        std: { macs: 4 * HID * HID + 2 * NH * HD * t, bytes: FP16 * 2 * NH * HD * t },
+        // W_Q, W_K^T on each query, W_V after averaging, W_O; 4,096-long scores and averaging
+        h: { macs: 2 * HID * HID + 2 * NH * HD * HID + 2 * NH * HID * t, bytes: FP16 * HID * t },
+        // W_Q, W_DKV on the new token, W_UK^T on each query, W_UV after averaging, W_O; dc-long scores and averaging
+        lat: { macs: 2 * HID * HID + dc * HID + 2 * NH * HD * dc + 2 * NH * dc * t, bytes: FP16 * dc * t },
+      };
+    }
+
+    return { TOKENS, LATENTS, costs };
+  })();
+
+  if (typeof module === 'object' && module.exports) {
+    module.exports = core;
+    return;
+  }
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const ROWS = [['std', 'cache k, v', 't-blue'], ['h', 'cache h', 't-red'], ['lat', 'latent c', 't-green']];
+  const macs = (v) => (v / 1e6).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 'M';
+  const bytes = (v) => (v < 1024 * 1024 ? (v / 1024).toLocaleString('en-US') + ' KiB' : (v / 1024 / 1024).toLocaleString('en-US') + ' MiB');
+  const times = (v) => v.toFixed(1) + '×';
+
+  function el(tag, attrs, parent, body) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (body !== undefined) e.textContent = body;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  const root = document.getElementById('mla-latsim');
+  if (!root) return;
+  const svg = root.querySelector('svg'), ts = root.querySelector('#mla-ls-t'), ds = root.querySelector('#mla-ls-dc');
+
+  // one group of three bars, each scaled to the group's largest
+  function group(y, title, r, key, fmt) {
+    el('text', { x: 20, y, class: 'mla-nt' }, svg, title);
+    const max = Math.max(...ROWS.map(([k]) => r[k][key]));
+    ROWS.forEach(([k, label, cls], i) => {
+      const by = y + 20 + 52 * i, w = Math.max(2, 250 * r[k][key] / max);
+      el('text', { x: 20, y: by + 28, class: 'mla-nd' }, svg, label);
+      el('rect', { x: 170, y: by + 4, width: w, height: 32, rx: 4, class: 'mla-ls-bar ' + cls }, svg);
+      el('text', { x: 180 + w, y: by + 28, class: 'mla-nd mla-onbar' }, svg, fmt(r[k][key]));
+    });
+  }
+
+  function render() {
+    const t = core.TOKENS[+ts.value], dc = core.LATENTS[+ds.value], r = core.costs(t, dc);
+    root.querySelector('#mla-ls-t-out').textContent = t.toLocaleString('en-US');
+    root.querySelector('#mla-ls-dc-out').textContent = dc.toLocaleString('en-US');
+    svg.textContent = '';
+    group(34, 'MACs per step', r, 'macs', macs);
+    group(254, 'cache read per step', r, 'bytes', bytes);
+    root.querySelector('#mla-ls-macs').textContent = 'MACs: cache k, v ' + macs(r.std.macs) + ' · cache h ' + macs(r.h.macs) + ' (' +
+      times(r.h.macs / r.std.macs) + ') · latent ' + macs(r.lat.macs) + ' (' + times(r.lat.macs / r.std.macs) + ')';
+    root.querySelector('#mla-ls-bytes').textContent = 'Cache read: ' + bytes(r.std.bytes) + ' · ' + bytes(r.h.bytes) + ' · ' + bytes(r.lat.bytes) +
+      ' (' + (r.std.bytes / r.lat.bytes).toLocaleString('en-US') + '× less than k, v)';
+  }
+
+  ts.addEventListener('input', render);
+  ds.addEventListener('input', render);
+  render();
+})();
+
+</script>
+</div>
+
+
+</div>
+
+<p><a href="/">&laquo; Back to Home</a></p>
+
+<hr>
+<h2>Comments</h2>
+<script src="https://utteranc.es/client.js"
+        repo="joelagnel/joelfernandes.org"
+        issue-term="pathname"
+        theme="github-light"
+        crossorigin="anonymous"
+        async>
+</script>
+
+
+<div class="footer">
+<div class="contact">
+<p>© Joel Fernandes · <a href="https://twitter.com/joel_linux">Twitter</a> · <a href="https://www.linkedin.com/in/joelagnel">LinkedIn</a> · <a href="https://github.com/joelagnel">GitHub</a> · <a href="/about-site.html">About site</a></p>
+</div>
+</div>
+
+</div>
+
+</div>
+
+<button id="dark-mode-btn" onclick="toggleDark()" title="Toggle dark mode">🌙 Dark</button>
+
+<script>
+(function() {
+  var theme = localStorage.getItem('jf-theme') || 'light';
+  if (theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.addEventListener('DOMContentLoaded', function() {
+      var btn = document.getElementById('dark-mode-btn');
+      if (btn) btn.textContent = '☀️ Light';
+    });
+  }
+})();
+
+function toggleDark() {
+  var html = document.documentElement;
+  var btn = document.getElementById('dark-mode-btn');
+  if (html.getAttribute('data-theme') === 'dark') {
+    html.setAttribute('data-theme', '');
+    localStorage.setItem('jf-theme', 'light');
+    btn.textContent = '🌙 Dark';
+  } else {
+    html.setAttribute('data-theme', 'dark');
+    localStorage.setItem('jf-theme', 'dark');
+    btn.textContent = '☀️ Light';
+  }
+}
+</script>
+</body>
+</html>

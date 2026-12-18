@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html data-theme="">
+<head>
+<title>[wip] Advanced Attention: MLA, part 4: Rotary position embeddings (RoPE) - Joel Fernandes</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="author" content="Joel Fernandes">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="/page.css">
+<link rel="stylesheet" href="/css/syntax.css">
+<link rel="stylesheet" href="/css/main.css">
+
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['$', '$'], ['\\(', '\\)']],
+    displayMath: [['$$', '$$'], ['\\[', '\\]']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+mjx-container[jax="CHTML"] { color: inherit; }
+mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; overflow-y: hidden; }
+</style>
+
+</head>
+<body>
+
+<div class="page">
+
+<div class="navmobile">
+<b>Joel's site:</b>
+<a href="/">Home</a> <span class="navsep">&middot;</span>
+<a href="/joel/">Resume</a> <span class="navsep">&middot;</span>
+<a href="/technical.html">Technical Posts</a> <span class="navsep">&middot;</span>
+<a href="/personal.html">Personal Posts</a> <span class="navsep">&middot;</span>
+<a href="/how.html">How!</a> <span class="navsep">&middot;</span>
+<a href="/simulators.html">Simulators</a>
+</div>
+
+<div class="nav">
+<p class="navhdr">Joel's site:</p>
+<a href="/">Home</a><br>
+<a href="/joel/">Resume</a><br>
+<a href="/technical.html">Technical Posts</a><br>
+<a href="/personal.html">Personal Posts</a><br>
+<a href="/how.html">How!</a><br>
+<a href="/simulators.html">Simulators</a><br>
+</div>
+
+<div class="recent">
+<p class="navhdr">Recent technical posts:</p>
+<ul>
+
+
+
+
+<li class="recent">2026-12-18 &raquo;<br><a href="/blog/2026-12-18/advanced-attention-mla-part-3-enter-latents.html">[wip] Advanced Attention: MLA, part 3: Enter latents</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-16 &raquo;<br><a href="/blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html">[wip] Advanced Attention: MLA, part 5: Decoupled RoPE</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-16 &raquo;<br><a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html">[wip] Advanced Attention: MLA, part 4: Rotary position embeddings (RoPE)</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-15 &raquo;<br><a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">[wip] Advanced Attention: MLA, part 2: What if we just cached the hidden representation?</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-14 &raquo;<br><a href="/blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html">[wip] Advanced Attention: MLA, part 1: But what is a latent?</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-14 &raquo;<br><a href="/blog/2026-12-14/weight-tying-in-llms-why-embedding-and-unembedding-can-share-the-same-matrix.html">Weight tying, part 4: why embedding and unembedding can share the same matrix</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/information-is-surprise-loss-is-surprise.html">Information is surprise. Loss is how surprised, so information is loss.</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/speculative-decode-probabilities-and-rejection-sampling.html">Speculative Decode: How Probabilities Are Adjusted and Rejection Sampling</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/how-speculative-decoding-verifies-multiple-tokens.html">How Speculative Decoding Verifies Multiple Tokens in One Forward Pass</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">A Transformer is a giant vector steering machine</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</ul>
+
+<hr>
+
+<p class="navhdr">Recent personal posts:</p>
+<ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<li class="recent">2026-03-20 &raquo;<br><a href="/blog/2026-03-20/waymo-san-francisco.html">My First Waymo Ride in San Francisco</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+<li class="recent">2026-02-24 &raquo;<br><a href="/blog/2026-02-24/happy-accidents.html">Happy Accidents</a></li>
+
+
+
+
+
+
+<li class="recent">2026-02-10 &raquo;<br><a href="/blog/2026-02-10/new-york-trip.html">New York Trip - Celebrating 40</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</ul>
+
+<hr>
+
+<p><a href="/technical.html">All technical posts</a><br>
+<a href="/personal.html">All personal posts</a></p>
+</div>
+
+<div class="site">
+
+<p><a href="/">&laquo; Back to Home</a></p>
+
+<h1 class="title">[wip] Advanced Attention: MLA, part 4: Rotary position embeddings (RoPE)</h1>
+<p class="meta">16 Dec 2026</p>
+
+
+<p class="post-tags"><a class="tag" href="/categories.html#artificial-intelligence">Artificial intelligence</a><a class="tag" href="/categories.html#machine-learning">Machine learning</a><a class="tag" href="/categories.html#neural-networks">Neural networks</a><a class="tag" href="/categories.html#transformers">Transformers</a><a class="tag" href="/categories.html#attention">Attention</a><a class="tag" href="/categories.html#backpropagation">Backpropagation</a><a class="tag" href="/categories.html#pca">PCA</a><a class="tag" href="/categories.html#dimensionality-reduction">Dimensionality reduction</a><a class="tag" href="/categories.html#latents">Latents</a><a class="tag" href="/categories.html#autoencoder">Autoencoder</a></p>
+
+
+<div class="post">
+<nav class="series-box" aria-label="Posts in this series">
+<p class="series-box-title">[wip] Advanced Attention: Multi-Headed Latent Attention (MLA): a 5-part series</p>
+<ol><li><a href="/blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html"><strong>But what is a latent?</strong></a> An autoencoder, PCA as a dot product with an interactive simulator, and projections learned from a reconstruction loss.</li><li><a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html"><strong>What if we just cached the hidden representation?</strong></a> Caching Llama 2 7B's attention input instead of its keys and values: half the storage, 32 times the score arithmetic.</li><li><a href="/blog/2026-12-18/advanced-attention-mla-part-3-enter-latents.html"><strong>Enter latents</strong></a> Caching h costs 11.3 times the arithmetic; a small learned latent fixes the cost and still absorbs, until RoPE gets in the way.</li><li class="series-current" aria-current="page"><strong>Rotary position embeddings (RoPE)</strong> <span class="series-here">(this post)</span> Attention has no sense of position; RoPE rotates queries and keys by position, leaves values alone, and why that matters for MLA.</li><li><a href="/blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html"><strong>Decoupled RoPE</strong></a> Work in progress: how DeepSeek-V2 keeps RoPE and matrix absorption together.</li></ol>
+</nav><style>
+.mla-post{--bg: #fbfbfd; --ink: #1f2937; --ink2: #4b5563; --line: #d7dce3; --panel: #f3f5f9; --grid: #e3e7ee;
+  --blue: #2563eb; --green: #15803d; --gray: #6b7280; --purple: #9333ea; --red: #dc2626; --amber: #fff3c4;
+  --sans: "Helvetica Neue", Helvetica, Arial, "Segoe UI", system-ui, sans-serif;
+  --serif: Charter, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;}
+.mla-post *{box-sizing: border-box;}
+.mla-post{-webkit-text-size-adjust: 100%;}
+.mla-post{margin: 0; background: var(--bg); color: var(--ink); font-family: var(--serif); font-size: 19px; line-height: 1.62; overflow-x: hidden;}
+.mla-post a{color: var(--blue);}
+.mla-post .prose,.mla-post .wide{margin: 0 auto; padding: 0 16px;}
+.mla-post .prose{max-width: 42rem;}
+.mla-post .wide{max-width: 62rem;}
+.mla-post header.prose{padding-top: 34px;}
+.mla-post h1{font-family: var(--sans); font-size: clamp(28px, 5.2vw, 44px); line-height: 1.12; margin: 0 0 8px; letter-spacing: -0.01em;}
+.mla-post .by{font-family: var(--sans); color: var(--ink2); font-size: 16px; margin: 0 0 4px;}
+.mla-post h2{font-family: var(--sans); font-size: clamp(22px, 3.4vw, 28px); line-height: 1.2; margin: 2.1em 0 .5em; letter-spacing: -0.005em;}
+.mla-post p{margin: .8em 0;}
+.mla-post .cover{margin: 10px auto 6px; max-width: 520px; padding: 0 16px;}
+.mla-post .cover svg{display: block; width: 100%; height: auto;}
+.mla-post figure{margin: 26px 0;}
+.mla-post figure svg{display: block; width: 100%; height: auto;}
+.mla-post figcaption,.mla-post .cap{font-family: var(--sans); font-size: 15px; line-height: 1.45; color: var(--ink2); margin: 8px 0 0;}
+.mla-post .cap{margin: 6px 0;}
+.mla-post .fig-row{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; align-items: end;}
+.mla-post .fig-pair{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 22px; align-items: start;}
+.mla-post .card{border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 12px;}
+.mla-post svg text{font-family: var(--sans);}
+.mla-post .lbl{font: 600 19px var(--sans); fill: var(--ink);}
+.mla-post .big{font-size: 22px;}
+.mla-post .num{font-family: var(--mono); font-weight: 600;}
+.mla-post .cl{font: 500 13px var(--sans); fill: var(--ink2);}
+.mla-post .t-blue{fill: var(--blue);}
+.mla-post .t-green{fill: var(--green);}
+.mla-post .t-gray{fill: var(--gray);}
+.mla-post .t-purple{fill: var(--purple);}
+.mla-post .t-red{fill: var(--red);}
+.mla-post .a{stroke: var(--c); stroke-linecap: round; fill: none;}
+.mla-post .h{fill: var(--c);}
+.mla-post .grid{stroke: var(--grid); stroke-width: 1;}
+.mla-post .axis{stroke: var(--ink2); stroke-width: 1.4; opacity: .55;}
+.mla-post .faint{stroke: var(--grid); fill: none; stroke-width: 1.3;}
+.mla-post .dash{stroke: var(--ink2); stroke-dasharray: 6 6; stroke-width: 1.7; fill: none;}
+.mla-post .arc{stroke: var(--ink2); stroke-width: 2; fill: none; stroke-dasharray: 4 4;}
+.mla-post .box{fill: var(--panel); stroke: var(--line); stroke-width: 2;}
+.mla-post .node{fill: var(--bg); stroke: var(--blue); stroke-width: 2.4;}
+.mla-post .plus{stroke: var(--blue); stroke-width: 2.4; fill: none;}
+.mla-post .hubdisc{fill: color-mix(in srgb, var(--blue) 9%, transparent);}
+.mla-post .handle{fill: var(--purple); stroke: var(--bg); stroke-width: 3;}
+.mla-post math{font-size: 1.12em;}
+.mla-post math[display="block"]{margin: 1.1em 0;}
+.mla-post math .v,.mla-post mi.v{font-weight: 700;}
+.mla-post .eqrow{display: flex; flex-wrap: wrap; gap: 6px 26px; justify-content: center; margin: 1.1em 0 .4em;}
+.mla-post .eqrow math{margin: 0; math-style: normal; font-size: 1.2em;}
+.mla-post .ctrls{display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0;}
+.mla-post .btn,.mla-post .tab{font: 600 17px var(--sans); min-height: 44px; min-width: 88px; padding: 8px 18px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; cursor: pointer; touch-action: manipulation;}
+.mla-post .btn:hover,.mla-post .tab:hover{border-color: var(--blue);}
+.mla-post .btn:focus-visible,.mla-post .tab:focus-visible,.mla-post input:focus-visible{outline: 3px solid var(--blue); outline-offset: 2px;}
+.mla-post .tab{min-width: 0; flex: 1 1 14em; text-align: center;}
+.mla-post .tab[aria-selected="true"]{border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, var(--bg));}
+.mla-post .tabs{display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;}
+.mla-post .sl{display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 10px 0; font: 600 16px var(--sans);}
+.mla-post .sl .t{flex: 1 1 100%; display: flex; justify-content: space-between; gap: 10px;}
+.mla-post .sl input[type=range]{flex: 1 1 180px; min-height: 44px; margin: 0; accent-color: var(--purple);}
+.mla-post .chk{display: flex; align-items: center; gap: 10px; font: 600 16px var(--sans); min-height: 44px; margin: 6px 0;}
+.mla-post .chk input{width: 24px; height: 24px; accent-color: var(--blue);}
+.mla-post output{font-family: var(--mono);}
+.mla-post .readout{font: 500 16px/1.45 var(--sans); margin: 8px 0;}
+.mla-post .legend{display: flex; flex-wrap: wrap; gap: 4px 16px; font: 600 14px var(--sans); margin: 8px 0 0; color: var(--ink2);}
+.mla-post .chip{display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; background: var(--c);}
+.mla-post .sim{border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 14px; margin: 22px 0;}
+.mla-post .ctrlbar{display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 24px; align-items: center; margin-bottom: 12px;}
+.mla-post .ctrlbar .chk{grid-column: 1 / -1;}
+.mla-post .sim-grid{display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 18px; align-items: start;}
+.mla-post svg.plane{background: var(--bg); border-radius: 10px; border: 1px solid var(--line);}
+.mla-post .mini{display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;}
+.mla-post .mini figure{margin: 0;}
+.mla-post .mini svg{background: var(--bg); border-radius: 8px; border: 1px solid var(--line);}
+.mla-post table.scores{width: 100%; border-collapse: collapse; font: 500 15px var(--sans); table-layout: fixed; margin: 8px 0;}
+.mla-post table.scores th,.mla-post table.scores td{border-bottom: 1px solid var(--line); padding: 5px 4px; text-align: left;}
+.mla-post table.scores th[scope=row]{font-weight: 700;}
+.mla-post table.scores .num{text-align: right; font-family: var(--mono);}
+.mla-post table.scores td.pbar{width: 32%;}
+.mla-post table.scores tr.top{background: var(--amber);}
+.mla-post table.scores tr.tgt th{color: var(--green);}
+.mla-post td.pbar{position: relative;}
+.mla-post td.pbar span{position: absolute; left: 0; top: 4px; bottom: 4px; background: color-mix(in srgb, var(--green) 30%, transparent); border-radius: 3px;}
+.mla-post td.pbar b{position: relative; padding-left: 4px; font-family: var(--mono); font-weight: 600;}
+.mla-post .pull{font: 600 clamp(20px, 3vw, 24px)/1.35 var(--sans); border-left: 4px solid var(--purple); padding: 4px 0 4px 16px; margin: 1.4em 0;}
+.mla-post .foot{font: 14px/1.5 var(--sans); color: var(--ink2); margin-top: 3em; padding-bottom: 48px; border-top: 1px solid var(--line); padding-top: 14px;}
+.mla-post .bdg circle{fill: var(--blue); stroke: var(--bg); stroke-width: 2;}
+.mla-post .bdg text{fill: var(--bg); font: 700 13px var(--sans);}
+.mla-post .narrow{max-width: 36rem; margin-left: auto; margin-right: auto;}
+.mla-post [hidden]{display: none !important;}
+@media (max-width: 860px){.mla-post .sim-grid{grid-template-columns: minmax(0, 1fr);}
+.mla-post{font-size: 18px;}}
+@media (max-width: 640px){.mla-post .ctrlbar{grid-template-columns: minmax(0, 1fr);}}
+@media (max-width: 520px){.mla-post .lbl{font-size: 24px;}
+.mla-post .big{font-size: 27px;}
+.mla-post .cl{font-size: 16px;}}
+@media (max-width: 480px){.mla-post table.scores{font-size: 13px;}
+.mla-post table.scores th,.mla-post table.scores td{padding: 5px 2px;}
+.mla-post .sim{padding: 10px; border-radius: 12px;}
+.mla-post .mini{grid-template-columns: minmax(0, 1fr);}}
+@media (prefers-reduced-motion: reduce){.mla-post *{scroll-behavior: auto !important;}}
+.mla-post{--orange: #ea580c;}
+.mla-post .t-orange{fill: var(--orange);}
+.mla-post h3{font-family: var(--sans); font-size: clamp(19px, 2.6vw, 22px); line-height: 1.25; margin: 1.8em 0 .4em;}
+.mla-post .wip{font: 600 15px/1.45 var(--sans); color: var(--ink2); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px;}
+.mla-post .mla-net{display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto;}
+.mla-post .mla-nt{font: 700 24px var(--sans); fill: var(--ink);}
+.mla-post .mla-nd{font: 500 22px var(--sans); fill: var(--ink2);}
+.mla-post .mla-nsym{font: italic 500 28px var(--serif); fill: var(--ink);}
+.mla-post .mla-nw{font-family: var(--serif); font-style: italic; fill: var(--ink);}
+.mla-post .mla-nsub{font-size: 18px; font-style: normal;}
+.mla-post .mla-edge{stroke: var(--gray); stroke-width: 1.2; opacity: .5;}
+.mla-post .mla-latbox{fill: color-mix(in srgb, var(--orange) 10%, var(--panel)); stroke: var(--orange); stroke-width: 2; stroke-dasharray: 7 6;}
+.mla-post .mla-nin{fill: var(--blue);}
+.mla-post .mla-nlat{fill: var(--orange);}
+@media (max-width: 480px){.mla-post .mla-nt{font-size: 26px;}
+.mla-post .mla-nd{font-size: 26px;}
+.mla-post .mla-nsym{font-size: 32px;}
+.mla-post .mla-nsub{font-size: 21px;}}
+.mla-post .mla-t{font: 700 20px var(--sans); fill: var(--ink);}
+.mla-post .mla-s{font: 500 18px var(--sans); fill: var(--ink2);}
+.mla-post .mla-sub{font-size: 18px;}
+.mla-post .mla-sub2{font-size: 18px;}
+.mla-post .mla-fwd-bar{fill: color-mix(in srgb, var(--blue) 22%, var(--bg)); stroke: var(--blue); stroke-width: 2;}
+.mla-post .mla-fwd-mat{fill: color-mix(in srgb, var(--blue) 10%, var(--bg)); stroke: var(--blue); stroke-width: 2;}
+.mla-post .mla-lat-bar{fill: color-mix(in srgb, var(--orange) 45%, var(--bg)); stroke: var(--orange); stroke-width: 2.4;}
+.mla-post .mla-cellline{stroke: var(--bg); stroke-width: 1; opacity: .7;}
+.mla-post .mla-loss{fill: color-mix(in srgb, var(--red) 10%, var(--bg)); stroke: var(--red); stroke-width: 2.4;}
+.mla-post .mla-cmp{fill: none; stroke: var(--gray); stroke-width: 2.4;}
+.mla-post .mla-bar{stroke: var(--red); stroke-width: 2;}
+.mla-post .mla-bwd{fill: none; stroke: var(--red); stroke-width: 2.6; stroke-dasharray: 8 6;}
+.mla-post .mla-bwd-a line{stroke-dasharray: 8 6;}
+.mla-post .mla-ae{max-width: 520px; margin: 0 auto;}
+.mla-post .mla-serif{font-family: var(--serif); font-size: 22px;}
+.mla-post .mla-sim{max-width: 640px; margin-left: auto; margin-right: auto; padding: 18px;}
+.mla-post .mla-sim .mla-plane{display: block; width: 100%; height: auto;}
+.mla-post .mla-ax{stroke: var(--ink2); stroke-width: 1.3; opacity: .6;}
+.mla-post .mla-axis{stroke: var(--orange); stroke-width: 4; stroke-linecap: round;}
+.mla-post .mla-pt{fill: var(--blue);}
+.mla-post .mla-rec{fill: var(--orange);}
+.mla-post .mla-mean{fill: var(--gray); stroke: var(--panel); stroke-width: 2;}
+.mla-post .mla-sim figcaption{font: 500 14px var(--sans); color: var(--ink2); margin: 8px 0 0;}
+.mla-post .mla-legend{display: flex; flex-wrap: wrap; gap: 4px 22px; font: 500 17px var(--sans); color: var(--ink2); margin: 8px 0 14px;}
+.mla-post .mla-dot{display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 8px; vertical-align: -1px;}
+.mla-post .mla-dot-b{background: var(--blue);}
+.mla-post .mla-dot-o{background: var(--orange);}
+.mla-post .mla-row{display: flex; justify-content: space-between; align-items: baseline; font: 600 19px var(--sans); color: var(--ink2);}
+.mla-post .mla-row output{font: 700 21px var(--sans); color: var(--ink);}
+.mla-post .mla-range{width: 100%; min-height: 44px; margin: 6px 0; accent-color: var(--orange);}
+.mla-post .mla-hr{border: 0; border-top: 1px solid var(--line); margin: 12px 0 14px;}
+.mla-post .mla-k{font: 500 17px var(--sans); color: var(--ink2); margin: 0;}
+.mla-post .mla-big{font: 700 34px/1.2 var(--sans); color: var(--green); margin: 4px 0 8px; font-variant-numeric: tabular-nums;}
+.mla-post .mla-hint{font: 500 16px/1.45 var(--sans); color: var(--ink2); margin: 0 0 12px;}
+.mla-post .mla-small{font: 500 14px var(--sans); color: var(--ink2); margin: 0 0 8px;}
+.mla-post .mla-btns{display: flex; flex-wrap: wrap; gap: 8px;}
+.mla-post .mla-sim .mla-btn{font-size: 14px; min-height: 44px; min-width: 0; padding: 6px 12px; color: var(--ink2);}
+@media (max-width: 480px){.mla-post .mla-sim{padding: 8px;}}
+.mla-post .mla-ex-wrap{overflow-x: auto; margin: .6em 0 1em;}
+.mla-post .mla-ex{width: 100%; border-collapse: collapse; font: 500 16px var(--sans);}
+.mla-post .mla-ex th,.mla-post .mla-ex td{border-bottom: 1px solid var(--line); padding: 6px 6px; text-align: left; vertical-align: top;}
+.mla-post .mla-ex thead th{font-weight: 700;}
+.mla-post .mla-ex thead th:nth-child(2){color: var(--green);}
+.mla-post .mla-ex thead th:nth-child(3){color: var(--red);}
+.mla-post .mla-ex tbody th{font-weight: 600; color: var(--ink2);}
+@media (max-width: 480px){.mla-post .mla-ex{font-size: 14px;}
+.mla-post .mla-ex th,.mla-post .mla-ex td{padding: 5px 3px;}
+.mla-post .mla-ex mjx-container{font-size: 88% !important;}}
+@media (max-width: 360px){.mla-post .mla-ex{font-size: 13px;}
+.mla-post .mla-ex th,.mla-post .mla-ex td{padding: 4px 2px;}
+.mla-post .mla-ex mjx-container{font-size: 80% !important;}}
+.mla-post .mla-kvfig{display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto;}
+.mla-post .mla-cache-bar{fill: color-mix(in srgb, var(--green) 24%, var(--bg)); stroke: var(--green); stroke-width: 2;}
+.mla-post .mla-cache-box{fill: none; stroke: var(--green); stroke-width: 2.4; stroke-dasharray: 8 6;}
+.mla-post .mla-ghost{fill: none; stroke: var(--green); stroke-width: 2; stroke-dasharray: 6 6;}
+.mla-post .mla-base{stroke: var(--line); stroke-width: 2;}
+.mla-post .mla-dotop{fill: var(--red);}
+.mla-post .mla-sup{font-weight: 700;}
+.mla-post .mla-muted{font-size: 20px;}
+.mla-post .mla-onbar{fill: var(--ink);}
+.mla-post .mla-kvt thead th:nth-child(n){color: var(--ink); font-weight: 700;}
+.mla-post .mla-kvt td:nth-child(n+2){font-variant-numeric: tabular-nums;}
+@media (max-width: 480px){.mla-post .mla-muted{font-size: 24px;}}
+.mla-post .mla-word{font: 400 22px var(--sans); fill: var(--ink2);}
+.mla-post .mla-wordb{font-weight: 700; fill: var(--ink);}
+.mla-post .mla-word.t-orange{fill: var(--orange);}
+.mla-post .mla-word.t-blue{fill: var(--blue);}
+.mla-post .mla-arc{fill: none; stroke: var(--c); stroke-width: 2.4;}
+.mla-post .mla-neg{stroke: var(--red); stroke-width: 3; stroke-linecap: round;}
+.mla-post .mla-brace{fill: none; stroke: var(--ink2); stroke-width: 1.6;}
+.mla-post .mla-dial{fill: none; stroke: var(--line); stroke-width: 2;}
+.mla-post .mla-dial-ref{stroke: var(--ink2); stroke-width: 1.4; stroke-dasharray: 4 4;}
+.mla-post .mla-dial-hand{stroke: var(--red); stroke-width: 3; stroke-linecap: round;}
+.mla-post .mla-dial-arc{fill: none; stroke: var(--red); stroke-width: 2;}
+.mla-post .mla-gap{fill: none; stroke: var(--red); stroke-width: 3;}
+.mla-post .mla-vec{stroke-width: 4; stroke-linecap: round;}
+.mla-post .mla-vec.t-blue{stroke: var(--blue);}
+.mla-post .mla-vec.t-orange{stroke: var(--orange);}
+.mla-post .mla-vech.t-blue{fill: var(--blue);}
+.mla-post .mla-vech.t-orange{fill: var(--orange);}
+.mla-post .mla-wl{font: 700 27px var(--sans); fill: var(--ink);}
+.mla-post .mla-wl.t-blue{fill: var(--blue);}
+.mla-post .mla-wl.t-orange{fill: var(--orange);}
+.mla-post .mla-wl.t-red{fill: var(--red);}
+.mla-post .mla-chk{display: flex; align-items: center; gap: 10px; min-height: 44px; font: 600 18px var(--sans); color: var(--ink); cursor: pointer;}
+.mla-post .mla-chk input{width: 22px; height: 22px; accent-color: var(--orange); margin: 0;}
+.mla-post .mla-grid2{display: grid; grid-template-columns: 1fr 1fr; gap: 12px;}
+.mla-post .mla-sim .mla-btn[aria-pressed="true"]{color: var(--ink); border-color: var(--orange); font-weight: 700;}
+.mla-post .mla-toks{display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px;}
+.mla-post .mla-tok{display: inline-flex; flex-direction: column; align-items: center; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; font-family: var(--sans); line-height: 1.2;}
+.mla-post .mla-tok b{font-weight: 500; font-size: 16px; color: var(--ink2);}
+.mla-post .mla-tok small{font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums;}
+.mla-post .mla-tok-not{border-color: var(--orange);}
+.mla-post .mla-tok-not b,.mla-post .mla-c-not{color: var(--orange); font-weight: 700;}
+.mla-post .mla-tok-slow{border-color: var(--blue);}
+.mla-post .mla-tok-slow b,.mla-post .mla-c-slow{color: var(--blue); font-weight: 700;}
+.mla-post .mla-tok-pre{border-style: dashed;}
+.mla-post .mla-wl3{font: 500 25px var(--sans); fill: var(--ink2);}
+.mla-post .mla-vbar.t-blue{fill: var(--blue);}
+.mla-post .mla-vbar.t-orange{fill: var(--orange);}
+.mla-post .mla-vbar-off{fill: var(--gray); opacity: .45;}
+.mla-post .mla-curve{fill: none; stroke: var(--c); stroke-width: 2.6; stroke-linejoin: round;}
+.mla-post .mla-curve[data-pair="1"]{stroke-width: 1.8;}
+.mla-post .mla-grid{stroke: var(--line); stroke-width: 1.4;}
+.mla-post .mla-flow-box{fill: var(--panel); stroke: var(--ink2); stroke-width: 1.6;}
+.mla-post .mla-flow-q{fill: none; stroke: var(--blue); stroke-width: 2;}
+.mla-post .mla-flow-k{fill: none; stroke: var(--orange); stroke-width: 2;}
+.mla-post .mla-flow-v{fill: none; stroke: var(--green); stroke-width: 2;}
+.mla-post .mla-flow-rope{fill: none; stroke: var(--red); stroke-width: 2.4;}
+.mla-post .mla-word.t-green{fill: var(--green);}
+.mla-post .mla-vec.t-gray{stroke: var(--gray);}
+.mla-post .mla-vech.t-gray{fill: var(--gray);}
+.mla-post .mla-vec.t-green{stroke: var(--green);}
+.mla-post .mla-vech.t-green{fill: var(--green);}
+.mla-post .mla-vec.mla-dash{stroke-width: 3; stroke-dasharray: 7 5;}
+.mla-post .mla-axis0{stroke: var(--ink2); stroke-width: 1.6;}
+.mla-post .mla-trail{fill: var(--blue); opacity: .35;}
+.mla-post .mla-it{font-family: var(--serif); font-style: italic;}
+.mla-post .mla-dot-g{background: var(--gray);}
+.mla-post .mla-dot-gr{background: var(--green);}
+.mla-post .mla-eq{font-size: 15px; font-variant-numeric: tabular-nums; margin: 0 0 4px;}
+.mla-post #mla-r2-not,.mla-post #mla-r2-slow{font-size: 15px; font-variant-numeric: tabular-nums;}
+.mla-post .mla-word .t-orange{fill: var(--orange);}
+.mla-post .mla-word .t-blue{fill: var(--blue);}
+.mla-post .mla-word.t-red{fill: var(--red);}
+[data-theme="dark"] .mla-post{--bg: #1a1d27; --ink: #d0d0dc; --ink2: #a3a8ba; --line: #343a4d; --panel: #222636; --grid: #2a3042; --blue: #6aa6ff; --green: #4ade80; --gray: #9aa5b5; --purple: #c28bff; --red: #ff7b7b; --amber: #3a3413;}
+.mla-post{background: transparent; font-size: 17px; line-height: 1.6; margin: 0; overflow-x: visible;}
+.mla-post .prose, .mla-post .wide {max-width: none; padding: 0;}
+.mla-post .cover {padding: 0;}
+.mla-post a, .mla-post a:visited {color: var(--blue);}
+.mla-post a:hover {text-decoration: underline;}
+.mla-post h2 {font-weight: 700; padding: 0; line-height: 1.2;}
+.mla-post p {margin: .8em 0; line-height: 1.6;}
+.mla-post .sim-grid {grid-template-columns: minmax(0, 1fr);}
+.mla-post table.scores {margin: 8px 0;}
+.mla-post table.scores th, .mla-post table.scores td {line-height: 1.3;}
+[data-theme="dark"] .mla-post{--orange: #fb923c;}
+.mla-post h3 {font-weight: 700; padding: 0;}
+</style>
+
+
+<div class="mla-post">
+<main>
+<section class="mla-section" id="mla-rope-why">
+<div class="prose">
+<h2>Attention has no sense of position</h2>
+<p data-s3="1">Two reviews, made of exactly the same words:</p>
+</div>
+
+<div class="wide">
+<figure id="mla-fig-order" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 384" role="img" aria-label="Two reviews made of the same words. A: The food was not good, the service was slow. Not negates good, a complaint; slow is 5 words after not. B: The food was good, the service was not slow. Not negates slow, praise; slow is 1 word after not." xmlns="http://www.w3.org/2000/svg">
+<text x="74.23" y="30" class="mla-word"><tspan class="mla-wordb">A</tspan>  “not” negates “good”: a complaint</text>
+<text x="74.23" y="150" class="mla-word">The</text>
+<text x="118.24" y="150" class="mla-word">food</text>
+<text x="167.16" y="150" class="mla-word">was</text>
+<text x="212.4" y="150" class="mla-word mla-wordb t-orange">not</text>
+<text x="252.71" y="150" class="mla-word">good,</text>
+<text x="313.87" y="150" class="mla-word">the</text>
+<text x="350.55" y="150" class="mla-word">service</text>
+<text x="426.35" y="150" class="mla-word">was</text>
+<text x="471.59" y="150" class="mla-word mla-wordb t-blue">slow.</text>
+<path d="M496.03,126 Q362.77,46 238.93,120.34" class="mla-arc" style="--c:var(--blue)"/><polygon points="229.5,126 236.1,115.62 241.76,125.05" style="fill:var(--blue)"/>
+<text x="362.77" y="78" text-anchor="middle" class="mla-word t-blue">5 words back</text>
+<line x1="212.4" y1="160" x2="301.65" y2="160" class="mla-neg"/>
+<text x="74.23" y="226" class="mla-word"><tspan class="mla-wordb">B</tspan>  “not” negates “slow”: praise</text>
+<text x="74.23" y="346" class="mla-word">The</text>
+<text x="118.24" y="346" class="mla-word">food</text>
+<text x="167.16" y="346" class="mla-word">was</text>
+<text x="212.4" y="346" class="mla-word">good,</text>
+<text x="273.55" y="346" class="mla-word">the</text>
+<text x="310.24" y="346" class="mla-word">service</text>
+<text x="386.04" y="346" class="mla-word">was</text>
+<text x="431.27" y="346" class="mla-word mla-wordb t-orange">not</text>
+<text x="471.59" y="346" class="mla-word mla-wordb t-blue">slow.</text>
+<path d="M496.03,322 Q472.2,278 453.61,312.33" class="mla-arc" style="--c:var(--blue)"/><polygon points="448.38,322 448.78,309.71 458.45,314.95" style="fill:var(--blue)"/>
+<text x="472.2" y="292" text-anchor="middle" class="mla-word t-blue">1 word back</text>
+<line x1="431.27" y1="356" x2="520.48" y2="356" class="mla-neg"/>
+</svg>
+<figcaption>Figure 1. The same words in a different order. The blue arc runs from “slow” back to “not”, the earlier token it attends to; the red line marks what “not” negates.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p data-s3="1">In A, “not” negates “good”; in B, it negates “slow”. The reviews are opposites, yet only word order differs: “not” sits five words before “slow” in A and right before it in B.</p>
+<p data-s3="1">Attention scores a pair of tokens with a query-key dot product, \(q^{\boldsymbol{\mathsf{T}}} k\) (<a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">part 2</a>). In the first layer, both come from the words’ embeddings alone, which record nothing about where a word sits. So “slow” scores “not” identically in A and B. It also sees the same earlier words in both, so its entire attention output is identical. Something has to tell attention where each token is.</p>
+</div>
+</section>
+
+<section class="mla-section" id="mla-rope-how">
+<div class="prose">
+<h2>How RoPE rotates</h2>
+<p data-s3="2">RoPE splits each head’s query and key, 128 numbers in Llama 2 7B (4,096 / 32 heads), into 64 pairs of coordinates. Each pair is a rotation plane: its two numbers are a 2D point, turned around the origin. Each pair has its own speed, the angle it turns per position. Pair 1 is the fastest at 1 radian (about 57°), and each next pair turns about 13% slower, so the speed drops tenfold every 16 pairs: 5.7° for pair 17, 0.57° for pair 33, 0.057° for pair 49, down to 0.0066° for pair 64. Pair 1 completes a full turn every 6.3 positions; pair 46 is the last to complete one within Llama 2’s 4,096-token context, and pairs 47 to 64 never do. A token at position \(m\) turns pair \(i\) by \(m\theta_i\), where \(\theta_i\) is that pair’s speed:</p>
+$$\begin{aligned} x' &= x\cos m\theta_i - y\sin m\theta_i \\ y' &= x\sin m\theta_i + y\cos m\theta_i \end{aligned}$$
+<p data-s3="2">Slide the position \(m\) below to watch one pair turn:</p>
+</div>
+
+<div class="wide">
+<figure class="sim mla-sim" id="mla-rot0" aria-label="Simulator: one pair turned by m theta">
+<div class="mla-btns" role="group" aria-label="Speed"><button type="button" class="btn mla-btn" id="mla-r0-s30" aria-pressed="true">30° (toy)</button><button type="button" class="btn mla-btn" id="mla-r0-s1" aria-pressed="false">57.3° (pair 1)</button><button type="button" class="btn mla-btn" id="mla-r0-s17" aria-pressed="false">5.7° (pair 17)</button></div>
+<svg class="mla-plane" viewBox="0 0 600 560" role="img" aria-label="A grid with the point (x, y) = (0.8, 0.6) in gray and its turned copy (x prime, y prime) in blue; a red arc marks the turn m theta; dashed green and orange arrows show the x part and the y part of the turned point, head to tail; faint dots mark earlier positions" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="mla-legend"><span><i class="mla-dot mla-dot-g"></i>(x, y)</span><span><i class="mla-dot mla-dot-b"></i>(x′, y′)</span><span><i class="mla-dot mla-dot-gr"></i>x part</span><span><i class="mla-dot mla-dot-o"></i>y part</span></div>
+<div class="mla-row"><label for="mla-r0-m">Position \(m\)</label><output id="mla-r0-m-out">0</output></div>
+<input type="range" id="mla-r0-m" class="mla-range" min="0" max="24" step="1" value="0">
+<hr class="mla-hr">
+<p class="mla-small mla-eq" id="mla-r0-ang"></p>
+<p class="mla-small mla-eq" id="mla-r0-x"></p>
+<p class="mla-small mla-eq" id="mla-r0-y"></p>
+<figcaption>One pair holding \((x, y) = (0.8, 0.6)\). The \(x\) part turns to \(x(\cos m\theta_i, \sin m\theta_i)\) and the \(y\) part to \(y(-\sin m\theta_i, \cos m\theta_i)\); added head to tail, they give \((x', y')\), the equation above. Faint dots mark earlier positions.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p data-s3="2">An example at a toy 30° per position, counting words from 0: in review A, the key of “not” (position 3) turns 90° and the query of “slow” (position 8) turns 240°. Between them lies 150°: five positions times 30°.</p>
+</div>
+
+<div class="wide">
+<figure id="mla-fig-planes" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 620" role="img" aria-label="Top: one head's 128-number query or key split into 64 pairs of coordinates, each a rotation plane. Pair 1 turns 57.3 degrees per position, pair 2 49.6, pair 3 43.0, pair 64 only 0.0066. Bottom: one plane at a toy 30 degrees per position. In review A the key of not, position 3, turns 90 degrees; the query of slow, position 8, turns 240; the angle between them is 150 degrees" xmlns="http://www.w3.org/2000/svg">
+<text x="300.0" y="28" text-anchor="middle" class="mla-word mla-wordb">query or key of one head · 128 numbers</text>
+<rect x="26" y="46" width="52" height="40" rx="4" class="mla-fwd-mat"/>
+<text x="48.0" y="73" text-anchor="middle" class="mla-word"><tspan class="mla-nw">x</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
+<rect x="78" y="46" width="52" height="40" rx="4" class="mla-fwd-mat"/>
+<text x="100.0" y="73" text-anchor="middle" class="mla-word"><tspan class="mla-nw">x</tspan><tspan class="mla-nsub" dy="7">2</tspan></text>
+<path d="M30,96 v6 h96 v-6" class="mla-brace"/>
+<text x="78" y="128" text-anchor="middle" class="mla-word mla-wordb">pair 1</text>
+<circle cx="78" cy="180" r="30" class="mla-dial"/>
+<line x1="78" y1="180" x2="108" y2="180" class="mla-dial-ref"/>
+<path d="M94,180 A16,16 0 0 0 86.64,166.54" class="mla-dial-arc"/>
+<line x1="78" y1="180" x2="94.21" y2="154.76" class="mla-dial-hand"/>
+<text x="78" y="238" text-anchor="middle" class="mla-word t-red">57.3°</text>
+<rect x="148" y="46" width="52" height="40" rx="4" class="mla-fwd-mat"/>
+<text x="170.0" y="73" text-anchor="middle" class="mla-word"><tspan class="mla-nw">x</tspan><tspan class="mla-nsub" dy="7">3</tspan></text>
+<rect x="200" y="46" width="52" height="40" rx="4" class="mla-fwd-mat"/>
+<text x="222.0" y="73" text-anchor="middle" class="mla-word"><tspan class="mla-nw">x</tspan><tspan class="mla-nsub" dy="7">4</tspan></text>
+<path d="M152,96 v6 h96 v-6" class="mla-brace"/>
+<text x="200" y="128" text-anchor="middle" class="mla-word mla-wordb">pair 2</text>
+<circle cx="200" cy="180" r="30" class="mla-dial"/>
+<line x1="200" y1="180" x2="230" y2="180" class="mla-dial-ref"/>
+<path d="M216,180 A16,16 0 0 0 210.37,167.81" class="mla-dial-arc"/>
+<line x1="200" y1="180" x2="219.44" y2="157.15" class="mla-dial-hand"/>
+<text x="200" y="238" text-anchor="middle" class="mla-word t-red">49.6°</text>
+<rect x="270" y="46" width="52" height="40" rx="4" class="mla-fwd-mat"/>
+<text x="292.0" y="73" text-anchor="middle" class="mla-word"><tspan class="mla-nw">x</tspan><tspan class="mla-nsub" dy="7">5</tspan></text>
+<rect x="322" y="46" width="52" height="40" rx="4" class="mla-fwd-mat"/>
+<text x="344.0" y="73" text-anchor="middle" class="mla-word"><tspan class="mla-nw">x</tspan><tspan class="mla-nsub" dy="7">6</tspan></text>
+<path d="M274,96 v6 h96 v-6" class="mla-brace"/>
+<text x="322" y="128" text-anchor="middle" class="mla-word mla-wordb">pair 3</text>
+<circle cx="322" cy="180" r="30" class="mla-dial"/>
+<line x1="322" y1="180" x2="352" y2="180" class="mla-dial-ref"/>
+<path d="M338,180 A16,16 0 0 0 333.71,169.1" class="mla-dial-arc"/>
+<line x1="322" y1="180" x2="343.95" y2="159.55" class="mla-dial-hand"/>
+<text x="322" y="238" text-anchor="middle" class="mla-word t-red">43.0°</text>
+<rect x="426" y="46" width="64" height="40" rx="4" class="mla-fwd-mat"/>
+<text x="454.0" y="73" text-anchor="middle" class="mla-word"><tspan class="mla-nw">x</tspan><tspan class="mla-nsub" dy="7">127</tspan></text>
+<rect x="490" y="46" width="64" height="40" rx="4" class="mla-fwd-mat"/>
+<text x="518.0" y="73" text-anchor="middle" class="mla-word"><tspan class="mla-nw">x</tspan><tspan class="mla-nsub" dy="7">128</tspan></text>
+<path d="M430,96 v6 h120 v-6" class="mla-brace"/>
+<text x="490" y="128" text-anchor="middle" class="mla-word mla-wordb">pair 64</text>
+<circle cx="490" cy="180" r="30" class="mla-dial"/>
+<line x1="490" y1="180" x2="520" y2="180" class="mla-dial-ref"/>
+<line x1="490" y1="180" x2="520" y2="180" class="mla-dial-hand"/>
+<text x="490" y="238" text-anchor="middle" class="mla-word t-red">0.0066°</text>
+<text x="400" y="73" text-anchor="middle" class="mla-word">⋯</text>
+<text x="400" y="186" text-anchor="middle" class="mla-word">⋯</text>
+<text x="300.0" y="270" text-anchor="middle" class="mla-word">turn per position, fastest to slowest</text>
+<line x1="20" y1="292" x2="580" y2="292" class="mla-base"/>
+<text x="300.0" y="328" text-anchor="middle" class="mla-word mla-wordb">one plane at a toy 30° per position, review A</text>
+<circle cx="300" cy="452" r="104" class="mla-dial"/>
+<line x1="182" y1="452" x2="418" y2="452" class="mla-dial-ref"/>
+<line x1="300" y1="334" x2="300" y2="570" class="mla-dial-ref"/>
+<text x="422" y="459" class="mla-word">start</text>
+<path d="M300,408 A44,44 0 0 0 278,490.11" class="mla-gap"/>
+<text x="230.45" y="441.37" text-anchor="middle" class="mla-word mla-wordb t-red">150°</text>
+<g style="--c:var(--orange)" ><line x1="300" y1="452" x2="300" y2="361" class="a" stroke-width="3"/><polygon class="h" points="300,348 306.5,361 293.5,361"/></g>
+<g style="--c:var(--blue)" ><line x1="300" y1="452" x2="254.5" y2="530.81" class="a" stroke-width="3"/><polygon class="h" points="248,542.07 248.87,527.56 260.13,534.06"/></g>
+<text x="312" y="352" class="mla-word"><tspan class="mla-wordb t-orange">not</tspan> key, position 3: 90°</text>
+<text x="300" y="606" text-anchor="middle" class="mla-word"><tspan class="mla-wordb t-blue">slow</tspan> query, position 8: 240°</text>
+</svg>
+<figcaption>Figure 2. Top: Llama 2 7B’s speeds for pairs 1, 2, 3 and 64, the angle each turns per position. Pairs are drawn as neighbors, as in the RoPE paper and Meta’s Llama code. Bottom: one plane at a toy speed, with the query and key both starting along the horizontal axis.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="mla-section" id="mla-rope-meaning">
+<div class="prose">
+<h2>Doesn’t rotating a vector change its meaning?</h2>
+<p data-s3="3">Earlier posts treated the residual stream as where a token’s meaning lives: every layer reads it and adds to it (the <a href="/blog/2026-12-13/a-transformer-is-a-giant-vector-steering-machine.html">steering</a> and <a href="/blog/2026-11-21/why-attention-has-an-output-projection.html">output projection</a> posts, my <a href="/resources/attention-from-dot-products-to-sparse-part-1.html">attention slides</a>). RoPE never rotates the residual stream. It rotates only the query and the key, after \(W_Q\) and \(W_K\), and only to compute scores. Values are never rotated, so nothing attention writes back into the residual stream is rotated either.</p>
+<p data-s3="3">Rotating one vector changes its dot product with another; rotating both by the same angle does not:</p>
+</div>
+
+<div class="wide">
+<figure class="sim mla-sim" id="mla-rot1" aria-label="Rotation simulator: a query and a key">
+<svg class="mla-plane" viewBox="0 0 600 420" role="img" aria-label="A query (blue) and a key (orange) drawn as arrows from the origin; a red arc marks the angle between them" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="mla-legend"><span><i class="mla-dot mla-dot-b"></i>Query</span><span><i class="mla-dot mla-dot-o"></i>Key</span></div>
+<label class="mla-chk"><input type="checkbox" id="mla-r1-lock" checked> Rotate both together</label>
+<div class="mla-row"><label for="mla-r1-q">Query rotation</label><output id="mla-r1-q-out">0°</output></div>
+<input type="range" id="mla-r1-q" class="mla-range" min="-180" max="180" step="1" value="0">
+<div class="mla-row"><label for="mla-r1-k">Key rotation</label><output id="mla-r1-k-out">0°</output></div>
+<input type="range" id="mla-r1-k" class="mla-range" min="-180" max="180" step="1" value="0">
+<hr class="mla-hr">
+<div class="mla-grid2"><div><p class="mla-k">Angle between</p><p class="mla-big" id="mla-r1-gap">30°</p></div><div><p class="mla-k">Score</p><p class="mla-big" id="mla-r1-dot" aria-live="polite">0.866</p></div></div>
+<div class="mla-btns"><button type="button" class="btn mla-btn" id="mla-r1-reset">Reset</button></div>
+<figcaption>Both are unit vectors, so the score, their dot product, is the cosine of the angle between them. The query starts 30° from the key. Uncheck the box to turn them separately.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p data-s3="3">The score depends on relative position, not absolute position. Write \(R_\alpha\) for a turn by angle \(\alpha\), the formula above, and \(\theta\) for one plane’s speed. A query at position \(m\) turns by \(m\theta\) and a key at position \(n\) by \(n\theta\). Transposing a rotation undoes it, so the two absolute rotations cancel, leaving only the relative one:</p>
+$$\begin{aligned} (R_{m\theta}\,q)^{\boldsymbol{\mathsf{T}}}(R_{n\theta}\,k) &= q^{\boldsymbol{\mathsf{T}}} R_{m\theta}^{\boldsymbol{\mathsf{T}}} R_{n\theta}\,k \\ &= q^{\boldsymbol{\mathsf{T}}} R_{(n-m)\theta}\,k \end{aligned}$$
+<p data-s3="3">So the score sees how far the key is turned relative to the query, not where their sentence sits in the context. Insert 100 tokens before review A: “slow” moves from 8 to 108 and “not” from 3 to 103. Both turn an extra \(100\theta\) together, so their score does not change. Try it, then try review B:</p>
+</div>
+
+<div class="wide">
+<figure class="sim mla-sim" id="mla-rot2" aria-label="RoPE simulator: move review A or B later in the context">
+<div class="mla-btns" role="group" aria-label="Review"><button type="button" class="btn mla-btn" id="mla-r2-a" aria-pressed="true">Review A</button><button type="button" class="btn mla-btn" id="mla-r2-b" aria-pressed="false">Review B</button></div>
+<div class="mla-toks" id="mla-r2-words"></div>
+<svg class="mla-plane" viewBox="0 0 600 420" role="img" aria-label="One rotation plane: the key of not (orange) and the query of slow (blue) as arrows, each turned 30 degrees per position; a red arc marks the angle between them" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="mla-row"><label for="mla-r2-shift">Tokens inserted before the review</label><output id="mla-r2-shift-out">0</output></div>
+<input type="range" id="mla-r2-shift" class="mla-range" min="0" max="100" step="1" value="0">
+<hr class="mla-hr">
+<p class="mla-small" id="mla-r2-not"></p>
+<p class="mla-small" id="mla-r2-slow"></p>
+<div class="mla-grid2"><div><p class="mla-k">Angle between</p><p class="mla-big" id="mla-r2-gap">150°</p></div><div><p class="mla-k">Score</p><p class="mla-big" id="mla-r2-dot" aria-live="polite">−0.866</p></div></div>
+<div class="mla-btns"><button type="button" class="btn mla-btn" id="mla-r2-reset">Reset</button></div>
+<figcaption>One plane at a toy 30° per position; the query and key both start along the horizontal axis, as Figure 2 draws them.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p data-s3="3">The relative rotation does change the score, on purpose: it is the position signal.</p>
+<p data-s3="3">This matters for MLA. Values are never rotated, so their projection can still be absorbed, as in <a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">part 2</a>. Keys are rotated between \(W_K h\) and the dot product: the complication part 2 set aside.</p>
+</div>
+</section>
+
+<section class="mla-section" id="mla-rope-channels">
+<div class="prose">
+<h2>Doesn’t rotation scramble what each channel asks?</h2>
+<p data-s3="4">In my <a href="/resources/attention-from-dot-products-to-sparse-part-1.pdf#page=113">slides</a>, each query channel asks a question, such as how much I want watery neighbors, and the matching key channel answers it: how watery I am. RoPE mixes the two channels of each pair. Doesn’t that scramble the questions? It does.</p>
+<p data-s3="4">Take four channels: place, money, water, filler. “bank” asks about money and water, \(q = (0, 1, 1, 0)\); “river” offers water, \(k = (0, 0, 1, 0)\); “cash” offers money, \(k = (0, 1, 0, 0)\). Both score 1. Pair 1 is (place, money) and pair 2 is (water, filler). Rotating both vectors is the same as leaving the query alone and turning only the key by \((n-m)\theta_i\) in each pair \(i\), an amount set by their distance. Turn river’s pair 2 by 90°: water moves entirely into filler, and the score drops to 0. At 180°, water counts against it: −1.</p>
+</div>
+
+<div class="wide">
+<figure class="sim mla-sim" id="mla-rot3" aria-label="Simulator: bank's query against river's key as river's second pair turns">
+<svg class="mla-plane" viewBox="0 0 600 480" role="img" aria-label="Bars for bank's query and river's key over the channels place, money, water and filler; below, the water and filler pair drawn as a plane with bank's query and river's turning key" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="mla-row"><label for="mla-r3-turn">Turn river’s pair 2 by</label><output id="mla-r3-turn-out">0°</output></div>
+<input type="range" id="mla-r3-turn" class="mla-range" min="0" max="180" step="1" value="0">
+<div class="mla-btns"><button type="button" class="btn mla-btn" id="mla-r3-0" aria-pressed="true">0°</button><button type="button" class="btn mla-btn" id="mla-r3-90" aria-pressed="false">90°</button><button type="button" class="btn mla-btn" id="mla-r3-180" aria-pressed="false">180°</button></div>
+<hr class="mla-hr">
+<div class="mla-grid2"><div><p class="mla-k">river water</p><p class="mla-big" id="mla-r3-water">1.000</p></div><div><p class="mla-k">river filler</p><p class="mla-big" id="mla-r3-filler">0.000</p></div></div>
+<div class="mla-grid2"><div><p class="mla-k">bank · river</p><p class="mla-big" id="mla-r3-river" aria-live="polite">1.000</p></div><div><p class="mla-k">bank · cash</p><p class="mla-big" id="mla-r3-cash">1.000</p></div></div>
+<figcaption>In RoPE every pair turns at its own speed; here only pair 2 turns, so only the water question changes and bank · cash stays 1.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p data-s3="4">So a channel’s meaning depends on position. What saves it is training: RoPE is there from the first training step, so \(W_Q\) and \(W_K\) learn features already arranged around the rotation. A feature stored in slow planes keeps agreeing over long distances; fast planes suit nearby structure. <a href="https://arxiv.org/abs/2410.06205">Barbero et al.</a> found that Gemma 7B builds positional patterns with its fastest planes and leans on its slowest planes, which they suspect carry semantic information.</p>
+</div>
+
+<div class="wide">
+<figure id="mla-fig-decay" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 370" role="img" aria-label="Agreement of an aligned query and key after RoPE, against distance from 0 to 64 tokens, for Llama 2 pairs 1, 9, 33 and 64. Pair 1 swings between plus and minus one every few tokens; pair 9 every 20 or so; pair 33 drifts down to 0.80; pair 64 stays at 1" xmlns="http://www.w3.org/2000/svg">
+<line x1="80" y1="34" x2="576" y2="34" class="mla-grid"/>
+<text x="68" y="42" text-anchor="end" class="mla-word">1</text>
+<line x1="80" y1="159" x2="576" y2="159" class="mla-dial-ref"/>
+<text x="68" y="167" text-anchor="end" class="mla-word">0</text>
+<line x1="80" y1="284" x2="576" y2="284" class="mla-grid"/>
+<text x="68" y="292" text-anchor="end" class="mla-word">−1</text>
+<text x="80" y="318" text-anchor="middle" class="mla-word">0</text>
+<text x="204" y="318" text-anchor="middle" class="mla-word">16</text>
+<text x="328" y="318" text-anchor="middle" class="mla-word">32</text>
+<text x="452" y="318" text-anchor="middle" class="mla-word">48</text>
+<text x="576" y="318" text-anchor="middle" class="mla-word">64</text>
+<text x="328.0" y="358" text-anchor="middle" class="mla-word">tokens apart</text>
+<polyline data-pair="1" points="80,34 81.94,37.89 83.88,49.3 85.81,67.54 87.75,91.46 89.69,119.58 91.62,150.16 93.56,181.28 95.5,211.02 97.44,237.52 99.38,259.14 101.31,274.54 103.25,282.75 105.19,283.27 107.12,276.06 109.06,261.57 111,240.71 112.94,214.76 114.88,185.35 116.81,154.3 118.75,123.54 120.69,94.99 122.62,70.42 124.56,51.35 126.5,38.98 128.44,34.07 130.38,36.93 132.31,47.37 134.25,64.76 136.19,88.01 138.12,115.67 140.06,146.03 142,177.19 143.94,207.22 145.88,234.25 147.81,256.61 149.75,272.89 151.69,282.1 153.62,283.65 155.56,277.45 157.5,263.88 159.44,243.8 161.38,218.44 163.31,189.39 165.25,158.45 167.19,127.54 169.12,98.59 171.06,73.39 173,53.52 174.94,40.2 176.88,34.28 178.81,36.1 180.75,45.57 182.69,62.09 184.62,84.63 186.56,111.8 188.5,141.91 190.44,173.07 192.38,203.37 194.31,230.9 196.25,253.96 198.19,271.12 200.12,281.31 202.06,283.89 204,278.71 205.94,266.08 207.88,246.8 209.81,222.06 211.75,193.4 213.69,162.59 215.62,131.57 217.56,102.25 219.5,76.46 221.44,55.8 223.38,41.56 225.31,34.62 227.25,35.41 229.19,43.89 231.12,59.52 233.06,81.34 235,107.99 236.94,137.81 238.88,168.95 240.81,199.46 242.75,227.47 244.69,251.21 246.62,269.22 248.56,280.38 250.5,284 252.44,279.84 254.38,268.16 256.31,249.7 258.25,225.6 260.19,197.36 262.12,166.74 264.06,135.63 266,105.98 267.94,79.62 269.88,58.2 271.81,43.04 273.75,35.1 275.69,34.86 277.62,42.34 279.56,57.07 281.5,78.14 283.44,104.23 285.38,133.73 287.31,164.81 289.25,195.52 291.19,223.96 293.12,248.36 295.06,267.21 297,279.33 298.94,283.96 300.88,280.83 302.81,270.12 304.75,252.51 306.69,229.08 308.62,201.29 310.56,170.87 312.5,139.72 314.44,109.76 316.38,82.87 318.31,60.71 320.25,44.66 322.19,35.72 324.12,34.44 326.06,40.91 328,54.72 329.94,75.02 331.88,100.53 333.81,129.69 335.75,160.66 337.69,191.53 339.62,220.38 341.56,245.41 343.5,265.07 345.44,278.14 347.38,283.79 349.31,281.69 351.25,271.96 353.19,255.21 355.12,232.47 357.06,205.17 359,175 360.94,143.83 362.88,113.6 364.81,86.2 366.75,63.32 368.69,46.4 370.62,36.47 372.56,34.16 374.5,39.62 376.44,52.49 378.38,71.99 380.31,96.9 382.25,125.67 384.19,156.51 386.12,187.51 388.06,216.73 390,242.37 391.94,262.82 393.88,276.81 395.81,283.49 397.75,282.42 399.69,273.68 401.62,257.8 403.56,235.79 405.5,209 407.44,179.1 409.38,147.95 411.31,117.49 413.25,89.61 415.19,66.04 417.12,48.26 419.06,37.36 421,34.02 422.94,38.45 424.88,50.38 426.81,69.06 428.75,93.33 430.69,121.69 432.62,152.37 434.56,183.45 436.5,213.02 438.44,239.23 440.38,260.45 442.31,275.36 444.25,283.04 446.19,283.01 448.12,275.26 450.06,260.29 452,239.02 453.94,212.77 455.88,183.18 457.81,152.09 459.75,121.43 461.69,93.1 463.62,68.87 465.56,50.24 467.5,38.38 469.44,34.01 471.38,37.42 473.31,48.39 475.25,66.23 477.19,89.84 479.12,117.75 481.06,148.23 483,179.37 484.94,209.25 486.88,236.01 488.81,257.97 490.75,273.79 492.69,282.46 494.62,283.46 496.56,276.72 498.5,262.66 500.44,242.16 502.38,216.49 504.31,187.24 506.25,156.23 508.19,125.4 510.12,96.66 512.06,71.79 514,52.35 515.94,39.53 517.88,34.15 519.81,36.52 521.75,46.52 523.69,63.5 525.62,86.43 527.56,113.86 529.5,144.1 531.44,175.27 533.38,205.43 535.31,232.7 537.25,255.39 539.19,272.08 541.12,281.74 543.06,283.78 545,278.05 546.94,264.92 548.88,245.21 550.81,220.14 552.75,191.26 554.69,160.38 556.62,129.42 558.56,100.29 560.5,74.81 562.44,54.57 564.38,40.82 566.31,34.42 568.25,35.76 570.19,44.77 572.12,60.88 574.06,83.09 576,110.02" class="mla-curve" style="--c:var(--red)"/>
+<polyline data-pair="9" points="80,34 81.94,34.39 83.88,35.56 85.81,37.5 87.75,40.2 89.69,43.64 91.62,47.8 93.56,52.66 95.5,58.18 97.44,64.33 99.38,71.07 101.31,78.36 103.25,86.16 105.19,94.41 107.12,103.06 109.06,112.06 111,121.36 112.94,130.89 114.88,140.6 116.81,150.42 118.75,160.29 120.69,170.16 122.62,179.96 124.56,189.62 126.5,199.1 128.44,208.32 130.38,217.24 132.31,225.79 134.25,233.93 136.19,241.6 138.12,248.75 140.06,255.34 142,261.33 143.94,266.68 145.88,271.36 147.81,275.33 149.75,278.58 151.69,281.08 153.62,282.82 155.56,283.79 157.5,283.97 159.44,283.38 161.38,282.01 163.31,279.87 165.25,276.97 167.19,273.34 169.12,268.99 171.06,263.96 173,258.27 174.94,251.96 176.88,245.07 178.81,237.65 180.75,229.73 182.69,221.37 184.62,212.62 186.56,203.53 188.5,194.17 190.44,184.59 192.38,174.84 194.31,165 196.25,155.12 198.19,145.27 200.12,135.5 202.06,125.88 204,116.46 205.94,107.31 207.88,98.48 209.81,90.03 211.75,82.02 213.69,74.48 215.62,67.47 217.56,61.03 219.5,55.21 221.44,50.03 223.38,45.53 225.31,41.75 227.25,38.69 229.19,36.39 231.12,34.85 233.06,34.09 235,34.11 236.94,34.91 238.88,36.48 240.81,38.82 242.75,41.91 244.69,45.73 246.62,50.26 248.56,55.47 250.5,61.32 252.44,67.78 254.38,74.82 256.31,82.38 258.25,90.42 260.19,98.89 262.12,107.73 264.06,116.89 266,126.32 267.94,135.95 269.88,145.72 271.81,155.58 273.75,165.46 275.69,175.3 277.62,185.04 279.56,194.61 281.5,203.96 283.44,213.03 285.38,221.77 287.31,230.11 289.25,238 291.19,245.41 293.12,252.27 295.06,258.55 297,264.21 298.94,269.21 300.88,273.53 302.81,277.12 304.75,279.98 306.69,282.09 308.62,283.42 310.56,283.98 312.5,283.76 314.44,282.76 316.38,280.98 318.31,278.45 320.25,275.16 322.19,271.15 324.12,266.44 326.06,261.06 328,255.05 329.94,248.43 331.88,241.25 333.81,233.56 335.75,225.4 337.69,216.83 339.62,207.9 341.56,198.66 343.5,189.18 345.44,179.5 347.38,169.7 349.31,159.83 351.25,149.96 353.19,140.14 355.12,130.44 357.06,120.92 359,111.64 360.94,102.65 362.88,94.01 364.81,85.78 366.75,78.01 368.69,70.74 370.62,64.03 372.56,57.91 374.5,52.42 376.44,47.59 378.38,43.46 380.31,40.06 382.25,37.39 384.19,35.49 386.12,34.35 388.06,34 390,34.43 391.94,35.63 393.88,37.61 395.81,40.34 397.75,43.82 399.69,48.01 401.62,52.9 403.56,58.45 405.5,64.63 407.44,71.4 409.38,78.71 411.31,86.53 413.25,94.8 415.19,103.47 417.12,112.49 419.06,121.8 421,131.34 422.94,141.05 424.88,150.88 426.81,160.75 428.75,170.62 430.69,180.41 432.62,190.07 434.56,199.54 436.5,208.75 438.44,217.65 440.38,226.18 442.31,234.3 444.25,241.94 446.19,249.07 448.12,255.63 450.06,261.59 452,266.91 453.94,271.56 455.88,275.5 457.81,278.71 459.75,281.18 461.69,282.88 463.62,283.81 465.56,283.96 467.5,283.33 469.44,281.92 471.38,279.75 473.31,276.82 475.25,273.15 477.19,268.78 479.12,263.71 481.06,257.99 483,251.65 484.94,244.74 486.88,237.29 488.81,229.35 490.75,220.97 492.69,212.2 494.62,203.1 496.56,193.73 498.5,184.13 500.44,174.39 502.38,164.54 504.31,154.66 506.25,144.81 508.19,135.05 510.12,125.43 512.06,116.03 514,106.89 515.94,98.08 517.88,89.65 519.81,81.65 521.75,74.14 523.69,67.16 525.62,60.75 527.56,54.95 529.5,49.81 531.44,45.34 533.38,41.59 535.31,38.57 537.25,36.3 539.19,34.8 541.12,34.07 543.06,34.13 545,34.96 546.94,36.57 548.88,38.95 550.81,42.07 552.75,45.92 554.69,50.49 556.62,55.72 558.56,61.61 560.5,68.1 562.44,75.16 564.38,82.74 566.31,90.8 568.25,99.29 570.19,108.15 572.12,117.33 574.06,126.76 576,136.4" class="mla-curve" style="--c:var(--orange)"/>
+<polyline data-pair="33" points="80,34 81.94,34 83.88,34 85.81,34 87.75,34.01 89.69,34.01 91.62,34.01 93.56,34.02 95.5,34.02 97.44,34.03 99.38,34.04 101.31,34.05 103.25,34.06 105.19,34.07 107.12,34.08 109.06,34.09 111,34.1 112.94,34.11 114.88,34.13 116.81,34.14 118.75,34.16 120.69,34.17 122.62,34.19 124.56,34.21 126.5,34.22 128.44,34.24 130.38,34.26 132.31,34.28 134.25,34.31 136.19,34.33 138.12,34.35 140.06,34.38 142,34.4 143.94,34.43 145.88,34.45 147.81,34.48 149.75,34.51 151.69,34.53 153.62,34.56 155.56,34.59 157.5,34.62 159.44,34.66 161.38,34.69 163.31,34.72 165.25,34.76 167.19,34.79 169.12,34.83 171.06,34.86 173,34.9 174.94,34.94 176.88,34.98 178.81,35.01 180.75,35.05 182.69,35.1 184.62,35.14 186.56,35.18 188.5,35.22 190.44,35.27 192.38,35.31 194.31,35.36 196.25,35.4 198.19,35.45 200.12,35.5 202.06,35.55 204,35.6 205.94,35.65 207.88,35.7 209.81,35.75 211.75,35.8 213.69,35.86 215.62,35.91 217.56,35.96 219.5,36.02 221.44,36.08 223.38,36.13 225.31,36.19 227.25,36.25 229.19,36.31 231.12,36.37 233.06,36.43 235,36.49 236.94,36.55 238.88,36.62 240.81,36.68 242.75,36.75 244.69,36.81 246.62,36.88 248.56,36.95 250.5,37.01 252.44,37.08 254.38,37.15 256.31,37.22 258.25,37.29 260.19,37.36 262.12,37.44 264.06,37.51 266,37.58 267.94,37.66 269.88,37.73 271.81,37.81 273.75,37.89 275.69,37.96 277.62,38.04 279.56,38.12 281.5,38.2 283.44,38.28 285.38,38.36 287.31,38.45 289.25,38.53 291.19,38.61 293.12,38.7 295.06,38.78 297,38.87 298.94,38.95 300.88,39.04 302.81,39.13 304.75,39.22 306.69,39.31 308.62,39.4 310.56,39.49 312.5,39.58 314.44,39.68 316.38,39.77 318.31,39.86 320.25,39.96 322.19,40.05 324.12,40.15 326.06,40.25 328,40.35 329.94,40.44 331.88,40.54 333.81,40.64 335.75,40.74 337.69,40.85 339.62,40.95 341.56,41.05 343.5,41.16 345.44,41.26 347.38,41.37 349.31,41.47 351.25,41.58 353.19,41.69 355.12,41.79 357.06,41.9 359,42.01 360.94,42.12 362.88,42.23 364.81,42.35 366.75,42.46 368.69,42.57 370.62,42.69 372.56,42.8 374.5,42.92 376.44,43.03 378.38,43.15 380.31,43.27 382.25,43.39 384.19,43.51 386.12,43.63 388.06,43.75 390,43.87 391.94,43.99 393.88,44.11 395.81,44.24 397.75,44.36 399.69,44.48 401.62,44.61 403.56,44.74 405.5,44.86 407.44,44.99 409.38,45.12 411.31,45.25 413.25,45.38 415.19,45.51 417.12,45.64 419.06,45.77 421,45.91 422.94,46.04 424.88,46.17 426.81,46.31 428.75,46.44 430.69,46.58 432.62,46.72 434.56,46.86 436.5,46.99 438.44,47.13 440.38,47.27 442.31,47.41 444.25,47.55 446.19,47.7 448.12,47.84 450.06,47.98 452,48.13 453.94,48.27 455.88,48.42 457.81,48.56 459.75,48.71 461.69,48.86 463.62,49 465.56,49.15 467.5,49.3 469.44,49.45 471.38,49.6 473.31,49.75 475.25,49.91 477.19,50.06 479.12,50.21 481.06,50.37 483,50.52 484.94,50.68 486.88,50.83 488.81,50.99 490.75,51.15 492.69,51.31 494.62,51.47 496.56,51.63 498.5,51.79 500.44,51.95 502.38,52.11 504.31,52.27 506.25,52.43 508.19,52.6 510.12,52.76 512.06,52.93 514,53.09 515.94,53.26 517.88,53.43 519.81,53.59 521.75,53.76 523.69,53.93 525.62,54.1 527.56,54.27 529.5,54.44 531.44,54.61 533.38,54.79 535.31,54.96 537.25,55.13 539.19,55.31 541.12,55.48 543.06,55.66 545,55.83 546.94,56.01 548.88,56.19 550.81,56.37 552.75,56.54 554.69,56.72 556.62,56.9 558.56,57.08 560.5,57.27 562.44,57.45 564.38,57.63 566.31,57.81 568.25,58 570.19,58.18 572.12,58.37 574.06,58.55 576,58.74" class="mla-curve" style="--c:var(--green)"/>
+<polyline data-pair="64" points="80,34 81.94,34 83.88,34 85.81,34 87.75,34 89.69,34 91.62,34 93.56,34 95.5,34 97.44,34 99.38,34 101.31,34 103.25,34 105.19,34 107.12,34 109.06,34 111,34 112.94,34 114.88,34 116.81,34 118.75,34 120.69,34 122.62,34 124.56,34 126.5,34 128.44,34 130.38,34 132.31,34 134.25,34 136.19,34 138.12,34 140.06,34 142,34 143.94,34 145.88,34 147.81,34 149.75,34 151.69,34 153.62,34 155.56,34 157.5,34 159.44,34 161.38,34 163.31,34 165.25,34 167.19,34 169.12,34 171.06,34 173,34 174.94,34 176.88,34 178.81,34 180.75,34 182.69,34 184.62,34 186.56,34 188.5,34 190.44,34 192.38,34 194.31,34 196.25,34 198.19,34 200.12,34 202.06,34 204,34 205.94,34 207.88,34 209.81,34 211.75,34 213.69,34 215.62,34 217.56,34 219.5,34 221.44,34 223.38,34 225.31,34 227.25,34 229.19,34 231.12,34 233.06,34 235,34 236.94,34 238.88,34 240.81,34 242.75,34 244.69,34 246.62,34 248.56,34 250.5,34 252.44,34 254.38,34 256.31,34 258.25,34 260.19,34 262.12,34 264.06,34 266,34 267.94,34 269.88,34 271.81,34 273.75,34 275.69,34 277.62,34 279.56,34 281.5,34 283.44,34 285.38,34 287.31,34 289.25,34 291.19,34 293.12,34 295.06,34 297,34 298.94,34 300.88,34 302.81,34 304.75,34 306.69,34 308.62,34 310.56,34 312.5,34 314.44,34 316.38,34 318.31,34 320.25,34 322.19,34 324.12,34 326.06,34 328,34 329.94,34 331.88,34 333.81,34 335.75,34 337.69,34 339.62,34 341.56,34 343.5,34 345.44,34 347.38,34 349.31,34 351.25,34 353.19,34 355.12,34 357.06,34 359,34 360.94,34 362.88,34 364.81,34 366.75,34 368.69,34 370.62,34 372.56,34 374.5,34 376.44,34 378.38,34 380.31,34 382.25,34 384.19,34 386.12,34 388.06,34 390,34 391.94,34 393.88,34 395.81,34 397.75,34 399.69,34 401.62,34 403.56,34 405.5,34 407.44,34 409.38,34 411.31,34 413.25,34 415.19,34 417.12,34 419.06,34 421,34 422.94,34 424.88,34 426.81,34 428.75,34 430.69,34 432.62,34 434.56,34 436.5,34 438.44,34 440.38,34 442.31,34 444.25,34 446.19,34 448.12,34 450.06,34 452,34 453.94,34 455.88,34 457.81,34 459.75,34 461.69,34 463.62,34 465.56,34 467.5,34 469.44,34 471.38,34 473.31,34 475.25,34 477.19,34 479.12,34 481.06,34 483,34 484.94,34 486.88,34 488.81,34 490.75,34 492.69,34 494.62,34 496.56,34 498.5,34 500.44,34 502.38,34 504.31,34 506.25,34 508.19,34 510.12,34 512.06,34 514,34 515.94,34 517.88,34 519.81,34 521.75,34 523.69,34 525.62,34 527.56,34 529.5,34 531.44,34 533.38,34 535.31,34 537.25,34 539.19,34 541.12,34 543.06,34 545,34 546.94,34 548.88,34 550.81,34 552.75,34 554.69,34 556.62,34 558.56,34 560.5,34 562.44,34 564.38,34 566.31,34 568.25,34 570.19,34 572.12,34 574.06,34 576,34" class="mla-curve" style="--c:var(--blue)"/>
+</svg>
+<div class="legend"><span><i class="chip" style="--c:var(--red)"></i>pair 1 · 57.3° per token</span><span><i class="chip" style="--c:var(--orange)"></i>pair 9 · 18.1° per token</span><span><i class="chip" style="--c:var(--green)"></i>pair 33 · 0.57° per token</span><span><i class="chip" style="--c:var(--blue)"></i>pair 64 · 0.0066° per token</span></div>
+<figcaption>Figure 3. A query and key that agree fully before RoPE, scored at growing distances, for four of Llama 2’s 64 planes. Pair 33 still agrees 0.80 after 64 tokens; pair 1 flips sign every few tokens.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p data-s3="4">Rotation can even help. Say a head is looking for the previous token, and one of its planes turns 45° per token (a toy speed; Llama 2’s pair 3 turns 43.0°). RoPE always turns the query 45° more than a key one token back, so training can plan for that ahead of time. The head controls both sides, its query through \(W_Q\) and its keys through \(W_K\), and training sets them so that, in this plane and before any rotation, keys point 45° ahead of queries. After RoPE turns both, the query at the current position aligns perfectly with the key one token back and gets this plane’s largest dot product. Without that head start, this plane would favor distance 0, the token itself.</p>
+</div>
+
+<div class="wide">
+<figure class="sim mla-sim" id="mla-rot4" aria-label="Simulator: a key learned 45 degrees ahead of its query, at growing distances">
+<svg class="mla-plane" viewBox="0 0 600 600" role="img" aria-label="One plane turning 45 degrees per token: the query fixed, the key starting 45 degrees ahead and turning back 45 degrees per token of distance; below, the score at each distance from 0 to 8" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="mla-row"><label for="mla-r4-dist">Tokens apart</label><output id="mla-r4-dist-out">0</output></div>
+<input type="range" id="mla-r4-dist" class="mla-range" min="0" max="8" step="1" value="0">
+<hr class="mla-hr">
+<div class="mla-grid2"><div><p class="mla-k">Angle between</p><p class="mla-big" id="mla-r4-gap">45°</p></div><div><p class="mla-k">Score</p><p class="mla-big" id="mla-r4-dot" aria-live="polite">0.707</p></div></div>
+<figcaption>One plane repeats every 8 tokens; planes at other speeds break the tie.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p data-s3="4">Within one plane, with \(\phi\) the angle from query to key before rotation:</p>
+$$q'\cdot k' = \lVert q\rVert \lVert k\rVert \cos(\phi + (n-m)\theta)$$
+<p data-s3="4">Rotation keeps each plane’s lengths and changes only the angle between query and key, by an amount set by distance. So each plane gives the model two things to learn: the lengths and the starting angle \(\phi\). A model trained without RoPE tuned its scores with no rotation, so adding RoPE afterwards would shift every score between tokens at different positions by amounts its weights never accounted for.</p>
+</div>
+</section>
+
+<section class="mla-section" id="mla-rope-kv">
+<div class="prose">
+<h2>Why keys and values stay separate</h2>
+<p data-s3="5">RoPE gives one more reason to keep keys and values as separate vectors. Queries and keys are for matching: together they decide which tokens attention reads from, so RoPE rotates each by its own position. A value is the content that gets handed over, so it stays unrotated.</p>
+</div>
+
+<div class="wide">
+<figure id="mla-fig-flow" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 540" role="img" aria-label="The residual stream feeds W Q, W K and W V. RoPE rotates the query and the key by position; the value is not rotated. The rotated query and key give scores and a softmax; the weights average the unrotated values, which go back into the residual stream through W O" xmlns="http://www.w3.org/2000/svg">
+<rect x="150" y="14" width="300" height="48" rx="8" class="mla-flow-box"/><text x="300" y="46" text-anchor="middle" class="mla-word mla-wordb">residual stream</text>
+<g style="--c:var(--ink2)" ><line x1="300" y1="62" x2="128.76" y2="101.95" class="a" stroke-width="2"/><polygon class="h" points="120,104 127.74,97.57 129.79,106.34"/></g>
+<rect x="70" y="106" width="100" height="44" rx="8" class="mla-flow-q"/><text x="120" y="136" text-anchor="middle" class="mla-word"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">Q</tspan></text>
+<g style="--c:var(--ink2)" ><line x1="300" y1="62" x2="300" y2="95" class="a" stroke-width="2"/><polygon class="h" points="300,104 295.5,95 304.5,95"/></g>
+<rect x="250" y="106" width="100" height="44" rx="8" class="mla-flow-k"/><text x="300" y="136" text-anchor="middle" class="mla-word"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">K</tspan></text>
+<g style="--c:var(--ink2)" ><line x1="300" y1="62" x2="471.24" y2="101.95" class="a" stroke-width="2"/><polygon class="h" points="480,104 470.21,106.34 472.26,97.57"/></g>
+<rect x="430" y="106" width="100" height="44" rx="8" class="mla-flow-v"/><text x="480" y="136" text-anchor="middle" class="mla-word"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">V</tspan></text>
+<g style="--c:var(--blue)" ><line x1="120" y1="150" x2="120" y2="178" class="a" stroke-width="2.4"/><polygon class="h" points="120,188 115,178 125,178"/></g>
+<rect x="60" y="190" width="120" height="44" rx="8" class="mla-flow-rope"/><text x="120" y="220" text-anchor="middle" class="mla-word mla-wordb t-red">RoPE</text>
+<g style="--c:var(--blue)" ><line x1="120" y1="234" x2="120" y2="276" class="a" stroke-width="2.4"/><polygon class="h" points="120,286 115,276 125,276"/></g>
+<g style="--c:var(--orange)" ><line x1="300" y1="150" x2="300" y2="178" class="a" stroke-width="2.4"/><polygon class="h" points="300,188 295,178 305,178"/></g>
+<rect x="240" y="190" width="120" height="44" rx="8" class="mla-flow-rope"/><text x="300" y="220" text-anchor="middle" class="mla-word mla-wordb t-red">RoPE</text>
+<g style="--c:var(--orange)" ><line x1="300" y1="234" x2="300" y2="276" class="a" stroke-width="2.4"/><polygon class="h" points="300,286 295,276 305,276"/></g>
+<text x="120" y="266" dx="10" class="mla-word t-blue">q</text>
+<text x="300" y="266" dx="10" class="mla-word t-orange">k</text>
+<text x="492" y="206" class="mla-word mla-wordb t-green">not</text>
+<text x="492" y="232" class="mla-word mla-wordb t-green">rotated</text>
+<text x="492" y="300" class="mla-word t-green">v</text>
+<rect x="50" y="288" width="320" height="48" rx="8" class="mla-flow-box"/><text x="210" y="320" text-anchor="middle" class="mla-word mla-wordb">scores q · k, softmax</text>
+<g style="--c:var(--green)" ><line x1="480" y1="150" x2="480" y2="374" class="a" stroke-width="2.4"/><polygon class="h" points="480,384 475,374 485,374"/></g>
+<g style="--c:var(--ink2)" ><line x1="240" y1="336" x2="292.19" y2="377.75" class="a" stroke-width="2.4"/><polygon class="h" points="300,384 289.07,381.66 295.31,373.85"/></g>
+<rect x="200" y="386" width="360" height="48" rx="8" class="mla-flow-v"/><text x="380" y="418" text-anchor="middle" class="mla-word mla-wordb t-green">weighted sum of values</text>
+<g style="--c:var(--green)" ><line x1="380" y1="434" x2="380" y2="462" class="a" stroke-width="2.4"/><polygon class="h" points="380,472 375,462 385,462"/></g>
+<text x="380" y="504" text-anchor="middle" class="mla-word">through <tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">O</tspan><tspan dy="-7">, back into the residual stream</tspan></text>
+</svg>
+<figcaption>Figure 4. RoPE sits only on the matching path. The values, and what goes back into the residual stream, are never rotated.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p data-s3="5">Why not rotate values too? Attention averages values with its weights. Three tokens with similar information have values pointing the same way, and their average stays long. Rotate each by its position and they partly cancel; the result would also change with where the sentence sits.</p>
+</div>
+
+<div class="wide">
+<figure id="mla-fig-cancel" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 330" role="img" aria-label="Three similar values added head to tail. As they are, their average has length 1.00. Rotated by position at 57.3 degrees per position, they turn away from each other and their average shrinks to length 0.64" xmlns="http://www.w3.org/2000/svg">
+<text x="140" y="30" text-anchor="middle" class="mla-word mla-wordb">values as they are</text>
+<g style="--c:var(--green)" ><line x1="30" y1="250" x2="93.9" y2="226.74" class="a" stroke-width="3"/><polygon class="h" points="105.18,222.64 95.95,232.38 91.85,221.1"/></g>
+<g style="--c:var(--green)" ><line x1="105.18" y1="222.64" x2="166.8" y2="193.9" class="a" stroke-width="3"/><polygon class="h" points="177.68,188.83 169.34,199.34 164.27,188.46"/></g>
+<g style="--c:var(--green)" ><line x1="177.68" y1="188.83" x2="236.57" y2="154.83" class="a" stroke-width="3"/><polygon class="h" points="246.96,148.83 239.57,160.03 233.57,149.63"/></g>
+<g style="--c:var(--red)" stroke-dasharray="6 5"><line x1="30" y1="250" x2="236.99" y2="153.48" class="a" stroke-width="2"/><polygon class="h" points="246.96,148.83 239.32,158.46 234.67,148.49"/></g>
+<circle cx="30" cy="250" r="4" class="mla-dotop"/>
+<text x="140" y="300" text-anchor="middle" class="mla-word mla-wordb t-green">average length 1.00</text>
+<text x="420" y="30" text-anchor="middle" class="mla-word mla-wordb">rotated by position</text>
+<g style="--c:var(--green)" ><line x1="360" y1="250" x2="423.9" y2="226.74" class="a" stroke-width="3"/><polygon class="h" points="435.18,222.64 425.95,232.38 421.85,221.1"/></g>
+<g style="--c:var(--green)" ><line x1="435.18" y1="222.64" x2="444.29" y2="155.25" class="a" stroke-width="3"/><polygon class="h" points="445.9,143.36 450.24,156.06 438.35,154.45"/></g>
+<g style="--c:var(--green)" ><line x1="445.9" y1="143.36" x2="390.48" y2="103.96" class="a" stroke-width="3"/><polygon class="h" points="380.7,97.01 393.95,99.07 387,108.85"/></g>
+<g style="--c:var(--red)" stroke-dasharray="6 5"><line x1="360" y1="250" x2="379.22" y2="107.91" class="a" stroke-width="2"/><polygon class="h" points="380.7,97.01 384.67,108.65 373.77,107.17"/></g>
+<circle cx="360" cy="250" r="4" class="mla-dotop"/>
+<text x="420" y="300" text-anchor="middle" class="mla-word mla-wordb t-red">average length 0.64</text>
+</svg>
+<figcaption>Figure 5. Three similar unit values at positions 0, 1 and 2, added head to tail; the dashed arrow is their sum, and the labels give its length divided by three, their equal-weight average. Rotated at Llama 2’s pair 1 speed, 57.3° per position, the average shrinks.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p data-s3="5">Rotating values would not make sense anyway. \(W_O\) reads values in one fixed set of channels, so the same content would land in different channels at different positions, and because the weighted sum mixes values from many positions, no single \(W_O\) could undo their rotations.</p>
+<p data-s3="5">A position index stored next to each key would need a separate term added to each score. RoPE does two jobs at once: position goes into the query’s and key’s geometry, so the existing dot product carries it, while values stay in one shared coordinate space where averaging them makes sense.</p>
+<p data-s3="5">Two caveats. Separate \(W_K\) and \(W_V\) predate RoPE: what makes a token relevant differs from what it should hand over. And values can still carry position that earlier layers wrote into the residual stream.</p>
+</div>
+</section>
+
+<section class="mla-section" id="mla-rope-wrap">
+<div class="prose">
+<h2>Wrapping up</h2>
+<p data-s3="6">Attention on its own has no sense of position: queries and keys come from the same projections wherever their tokens sit, and nothing in a query-key score measures how far apart the tokens are. RoPE adds position without changing those projections. \(W_Q\), \(W_K\) and \(W_V\) are the same at every position; after projecting, RoPE rotates each query and key by its own position, and leaves values alone.</p>
+<p data-s3="6">Only the difference between the two rotations matters, so rotating both is the same as turning only the key by \((n-m)\theta_i\) in each pair \(i\). Implementations still rotate each by its own position, because a key is rotated once, cached, and reused by every later query. The same hidden vector \(h\) at two positions therefore gets two different keys but one value.</p>
+<p data-s3="6">This is where RoPE meets MLA. <a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">Part 2</a> cached \(h\) and moved \(W_K\) onto the query. With RoPE, one plane’s score against the cached \(h_n\) of the token at position \(n\) is \(q^{\boldsymbol{\mathsf{T}}} R_{(n-m)\theta} W_K h_n\): the rotation sits between the query and \(W_K\) and changes with each earlier token’s distance, so no single matrix folds into the query. Values still absorb. A later part shows how MLA works around this.</p>
+</div>
+</section>
+</main>
+<script>
+// SPDX-License-Identifier: GPL-2.0
+// RoPE widgets for part 4: (1) rotate a query and a key together or apart; (2) move review A or B later in the context;
+// (3) turn river's (water, filler) pair against bank's query; (4) a key learned 45 degrees ahead of its query.
+(function () {
+  'use strict';
+
+  const core = (() => {
+    const TOY = 30;           // degrees per position, one toy rotation plane (Figure 2)
+    const Q0 = 30;            // widget 1: the query starts 30 degrees from the key, so the dot product starts at 0.866
+    const REVIEWS = { A: 'The food was not good the service was slow', B: 'The food was good the service was not slow' };
+
+    // angle in (-180, 180]
+    function wrap(a) {
+      a = ((a % 360) + 360) % 360;
+      return a > 180 ? a - 360 : a;
+    }
+
+    function cosd(a) {
+      return Math.cos(a * Math.PI / 180);
+    }
+
+    // widget 1: query turned by aq, key by ak (degrees); unit vectors
+    function together(aq, ak) {
+      const gap = wrap(Q0 + aq - ak);
+      return { q: Q0 + aq, k: ak, gap, dot: cosd(gap) };
+    }
+
+    // widget 2: review A or B with `shift` tokens inserted before it; query and key both start at 0 degrees
+    function review(rev, shift) {
+      const words = REVIEWS[rev].split(' ');
+      const notPos = words.indexOf('not') + shift, slowPos = words.indexOf('slow') + shift;
+      const notTurn = notPos * TOY, slowTurn = slowPos * TOY, gap = slowTurn - notTurn;
+      return { words, notPos, slowPos, notTurn, slowTurn, gap, dot: cosd(gap) };
+    }
+
+    const STEP = 45;          // widget 4: one plane turning 45 degrees per token
+
+    function sind(a) {
+      return Math.sin(a * Math.PI / 180);
+    }
+
+    // widget 3: bank's query (place, money, water, filler) = (0, 1, 1, 0) against river's key (0, 0, 1, 0) with its
+    // (water, filler) pair turned `a` degrees relative to the query; cash's key (0, 1, 0, 0) sits in pair 1, held still
+    function bankRiver(a) {
+      return { water: cosd(a), filler: sind(a), river: cosd(a), cash: 1 };
+    }
+
+    // widget 4: the key learned 45 degrees ahead of the query; `d` tokens back, RoPE turns it a further -45 d degrees
+    function anticipate(d) {
+      const gap = 45 - STEP * d;
+      return { gap, dot: cosd(gap) };
+    }
+
+    // widget 0: one pair holding (x, y) = (0.8, 0.6), turned by m theta for a chosen speed (degrees per position)
+    const P0 = [0.8, 0.6];
+    const SPEEDS0 = [30, 180 / Math.PI, 18 / Math.PI];      // toy, Llama 2 pair 1 (1 rad), pair 17 (0.1 rad)
+
+    function turn(x, y, a) {
+      return [x * cosd(a) - y * sind(a), x * sind(a) + y * cosd(a)];
+    }
+
+    return { TOY, Q0, REVIEWS, STEP, P0, SPEEDS0, wrap, cosd, together, review, bankRiver, anticipate, turn };
+  })();
+
+  if (typeof module === 'object' && module.exports) {
+    module.exports = core;
+    return;
+  }
+
+  const NS = 'http://www.w3.org/2000/svg', CX = 300, CY = 210, R = 160;
+  const cosd = core.cosd;
+  const num = (v) => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3).replace('-', '−');
+  const deg = (v) => String(Math.round(v)).replace('-', '−') + '°';
+  const short = (v) => (num(v) === '0.000' ? '0' : num(v).replace(/0+$/, '').replace(/\.$/, ''));
+  const big = (v) => Math.round(v).toLocaleString('en-US').replace('-', '−') + '°';
+
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  function pt(r, a) {
+    return [CX + r * Math.cos(a * Math.PI / 180), CY - r * Math.sin(a * Math.PI / 180)];
+  }
+
+  // the unit circle, dashed axes, then arrows and the gap arc
+  function frame(svg) {
+    svg.textContent = '';
+    el('circle', { cx: CX, cy: CY, r: R, class: 'mla-dial' }, svg);
+    el('line', { x1: CX - R - 16, y1: CY, x2: CX + R + 16, y2: CY, class: 'mla-dial-ref' }, svg);
+    el('line', { x1: CX, y1: CY - R - 16, x2: CX, y2: CY + R + 16, class: 'mla-dial-ref' }, svg);
+  }
+
+  function arrowTo(svg, a, cls, label, dy) {
+    const [x, y] = pt(R, a), [bx, by] = pt(R - 16, a), [px, py] = [8 * Math.sin(a * Math.PI / 180), 8 * Math.cos(a * Math.PI / 180)];
+    el('line', { x1: CX, y1: CY, x2: bx, y2: by, class: 'mla-vec ' + cls }, svg);
+    el('polygon', { points: `${x},${y} ${bx + px},${by + py} ${bx - px},${by - py}`, class: 'mla-vech ' + cls }, svg);
+    const [lx, ly] = pt(R + 26, a);
+    const t = el('text', { x: lx, y: ly + 8 + (dy || 0), 'text-anchor': Math.cos(a * Math.PI / 180) > 0.3 ? 'start' : Math.cos(a * Math.PI / 180) < -0.3 ? 'end' : 'middle',
+                           class: 'mla-wl ' + cls }, svg);
+    t.textContent = label;
+  }
+
+  // arc counterclockwise from a0 through `span` degrees (span may be negative), labeled with its size
+  function gapArc(svg, a0, span) {
+    if (Math.abs(span) < 0.5) return;
+    const s = Math.min(a0, a0 + span), e = Math.max(a0, a0 + span), r = 56;
+    const [x0, y0] = pt(r, s), [x1, y1] = pt(r, e);
+    el('path', { d: `M${x0},${y0} A${r},${r} 0 ${e - s > 180 ? 1 : 0} 0 ${x1},${y1}`, class: 'mla-gap' }, svg);
+    const [lx, ly] = pt(r + 34, (s + e) / 2);
+    const t = el('text', { x: lx, y: ly + 8, 'text-anchor': 'middle', class: 'mla-wl t-red' }, svg);
+    t.textContent = deg(Math.abs(span));
+  }
+
+  // ---------------------------------------------------------------- widget 0: one pair turned by m theta
+  (function () {
+    const root = document.getElementById('mla-rot0');
+    if (!root) return;
+    const svg = root.querySelector('svg'), slider = root.querySelector('#mla-r0-m');
+    const btns = ['s30', 's1', 's17'].map((id) => root.querySelector('#mla-r0-' + id));
+    const C = [300, 280], U = 190, [x0, y0] = core.P0;
+    let m = 0, k = 0;
+    const X = (x) => C[0] + U * x, Y = (y) => C[1] - U * y;
+    const one = (v) => (Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v) : v.toFixed(1));
+    const ang = (v) => Number(one(v)).toLocaleString('en-US', { maximumFractionDigits: 1 }) + '°';
+
+    function arrowXY(x1, y1, x2, y2, cls) {
+      const dx = x2 - x1, dy = y2 - y1, n = Math.hypot(dx, dy);
+      if (n < 2) return;
+      const ux = dx / n, uy = dy / n, h = Math.min(14, n * 0.6), bx = x2 - ux * h, by = y2 - uy * h;
+      el('line', { x1, y1, x2: bx, y2: by, class: 'mla-vec ' + cls }, svg);
+      el('polygon', { points: `${x2},${y2} ${bx - uy * 6.5},${by + ux * 6.5} ${bx + uy * 6.5},${by - ux * 6.5}`, class: 'mla-vech ' + cls }, svg);
+    }
+
+    function label(x, y, s, cls, anchor) {
+      const t = el('text', { x, y, 'text-anchor': anchor || 'middle', class: 'mla-wl ' + cls }, svg);
+      t.textContent = s;
+    }
+
+    function render() {
+      const sp = core.SPEEDS0[k], a = m * sp, [x1, y1] = core.turn(x0, y0, a), w = ((a % 360) + 360) % 360;
+      slider.value = m;
+      btns.forEach((b, i) => b.setAttribute('aria-pressed', String(i === k)));
+      root.querySelector('#mla-r0-m-out').textContent = String(m);
+      root.querySelector('#mla-r0-ang').textContent = `mθ = ${m} × ${ang(sp)} = ${ang(a)}` + (a >= 360 ? `, the same as ${ang(w)}` : '');
+      root.querySelector('#mla-r0-x').textContent = `x′ = 0.8 cos ${ang(a)} − 0.6 sin ${ang(a)} = ${num(x1)}`;
+      root.querySelector('#mla-r0-y').textContent = `y′ = 0.8 sin ${ang(a)} + 0.6 cos ${ang(a)} = ${num(y1)}`;
+      svg.textContent = '';
+      for (const g of [-1, -0.5, 0.5, 1]) {
+        el('line', { x1: X(g), y1: Y(-1.25), x2: X(g), y2: Y(1.25), class: 'mla-grid' }, svg);
+        el('line', { x1: X(-1.25), y1: Y(g), x2: X(1.25), y2: Y(g), class: 'mla-grid' }, svg);
+      }
+      el('line', { x1: X(-1.3), y1: Y(0), x2: X(1.3), y2: Y(0), class: 'mla-axis0' }, svg);
+      el('line', { x1: X(0), y1: Y(-1.3), x2: X(0), y2: Y(1.3), class: 'mla-axis0' }, svg);
+      label(X(1.36), Y(0) + 9, 'x', 'mla-wl3 mla-it', 'start');
+      label(X(0) + 14, Y(1.3) + 6, 'y', 'mla-wl3 mla-it', 'start');
+      label(X(1) - 4, Y(0) + 30, '1', 'mla-wl3', 'middle');
+      label(X(0) - 12, Y(1) + 9, '1', 'mla-wl3', 'end');
+      el('circle', { cx: C[0], cy: C[1], r: U, class: 'mla-dial-ref', fill: 'none' }, svg);
+      for (let j = 0; j < m; j++) {
+        const [tx, ty] = core.turn(x0, y0, j * sp);
+        el('circle', { cx: X(tx), cy: Y(ty), r: 5, class: 'mla-trail' }, svg);
+      }
+      // the turn itself, from (x, y) through m theta (shown modulo a full turn)
+      const a0 = Math.atan2(y0, x0) * 180 / Math.PI;
+      if (w > 0.5) {
+        const r = 56, s0 = a0, e0 = a0 + w;
+        const [ax, ay] = [C[0] + r * Math.cos(s0 * Math.PI / 180), C[1] - r * Math.sin(s0 * Math.PI / 180)];
+        const [bx, by] = [C[0] + r * Math.cos(e0 * Math.PI / 180), C[1] - r * Math.sin(e0 * Math.PI / 180)];
+        el('path', { d: `M${ax},${ay} A${r},${r} 0 ${w > 180 ? 1 : 0} 0 ${bx},${by}`, class: 'mla-gap' }, svg);
+        const mid = (s0 + e0) / 2 * Math.PI / 180;
+        label(C[0] + 88 * Math.cos(mid), C[1] - 88 * Math.sin(mid) + 9, 'mθ', 'mla-wl t-red mla-it');
+      }
+      // the equation's two parts, head to tail: x (cos, sin), then y (-sin, cos)
+      const px = x0 * cosd(a), py = x0 * Math.sin(a * Math.PI / 180);
+      arrowXY(X(0), Y(0), X(px), Y(py), 't-green mla-dash');
+      arrowXY(X(px), Y(py), X(x1), Y(y1), 't-orange mla-dash');
+      arrowXY(X(0), Y(0), X(x0), Y(y0), 't-gray');
+      arrowXY(X(0), Y(0), X(x1), Y(y1), 't-blue');
+      const near = Math.abs(core.wrap(w)) < 25;
+      label(X(x0) + 14, Y(y0) - 12, '(x, y)', 'mla-wl3', 'start');
+      const out = 1.17;
+      label(X(x1 * out), Y(y1 * out) + 9 + (near ? 34 : 0), '(x′, y′)', 'mla-wl t-blue', x1 > 0.3 ? 'start' : x1 < -0.3 ? 'end' : 'middle');
+    }
+
+    slider.addEventListener('input', () => { m = parseInt(slider.value, 10); render(); });
+    btns.forEach((b, i) => b.addEventListener('click', () => { k = i; render(); }));
+    render();
+  })();
+
+  // ---------------------------------------------------------------- widget 1: rotate together or apart
+  (function () {
+    const root = document.getElementById('mla-rot1');
+    if (!root) return;
+    const svg = root.querySelector('svg'), lock = root.querySelector('#mla-r1-lock');
+    const qs = root.querySelector('#mla-r1-q'), ks = root.querySelector('#mla-r1-k');
+    let aq = 0, ak = 0;
+
+    function render() {
+      const r = core.together(aq, ak);
+      qs.value = aq; ks.value = ak;
+      root.querySelector('#mla-r1-q-out').textContent = deg(aq);
+      root.querySelector('#mla-r1-k-out').textContent = deg(ak);
+      root.querySelector('#mla-r1-gap').textContent = deg(Math.abs(r.gap));
+      root.querySelector('#mla-r1-dot').textContent = num(r.dot);
+      frame(svg);
+      gapArc(svg, r.k, r.gap);
+      arrowTo(svg, r.k, 't-orange', 'key');
+      arrowTo(svg, r.q, 't-blue', 'query');
+    }
+
+    function move(which, v) {
+      const d = v - (which === 'q' ? aq : ak);
+      if (which === 'q') aq = v; else ak = v;
+      if (lock.checked) {
+        if (which === 'q') ak = core.wrap(ak + d); else aq = core.wrap(aq + d);
+      }
+      render();
+    }
+
+    qs.addEventListener('input', () => move('q', parseFloat(qs.value)));
+    ks.addEventListener('input', () => move('k', parseFloat(ks.value)));
+    root.querySelector('#mla-r1-reset').addEventListener('click', () => { aq = 0; ak = 0; lock.checked = true; render(); });
+    render();
+  })();
+
+  // ---------------------------------------------------------------- widget 2: move the review later in the context
+  (function () {
+    const root = document.getElementById('mla-rot2');
+    if (!root) return;
+    const svg = root.querySelector('svg'), slider = root.querySelector('#mla-r2-shift'), wordsEl = root.querySelector('#mla-r2-words');
+    const btnA = root.querySelector('#mla-r2-a'), btnB = root.querySelector('#mla-r2-b');
+    let rev = 'A', shift = 0;
+
+    function chip(word, pos, cls) {
+      const s = document.createElement('span');
+      s.className = 'mla-tok' + (cls ? ' ' + cls : '');
+      const w = document.createElement('b'), p = document.createElement('small');
+      w.textContent = word; p.textContent = pos;
+      s.append(w, p);
+      return s;
+    }
+
+    function render() {
+      const r = core.review(rev, shift);
+      slider.value = shift;
+      btnA.setAttribute('aria-pressed', String(rev === 'A'));
+      btnB.setAttribute('aria-pressed', String(rev === 'B'));
+      root.querySelector('#mla-r2-shift-out').textContent = String(shift);
+      wordsEl.textContent = '';
+      if (shift > 0) wordsEl.append(chip('⋯', shift === 1 ? '0' : '0 to ' + (shift - 1), 'mla-tok-pre'));
+      r.words.forEach((w, i) => wordsEl.append(chip(w, String(i + shift), w === 'not' ? 'mla-tok-not' : w === 'slow' ? 'mla-tok-slow' : '')));
+      root.querySelector('#mla-r2-not').innerHTML = `<b class="mla-c-not">not</b> key: position ${r.notPos}, turned ${r.notPos} × 30° = ${big(r.notTurn)}`;
+      root.querySelector('#mla-r2-slow').innerHTML = `<b class="mla-c-slow">slow</b> query: position ${r.slowPos}, turned ${r.slowPos} × 30° = ${big(r.slowTurn)}`;
+      root.querySelector('#mla-r2-gap').textContent = deg(r.gap);
+      root.querySelector('#mla-r2-dot').textContent = num(r.dot);
+      frame(svg);
+      const kA = core.wrap(r.notTurn);
+      gapArc(svg, kA, r.gap);
+      arrowTo(svg, kA, 't-orange', 'not');
+      arrowTo(svg, core.wrap(r.slowTurn), 't-blue', 'slow');
+    }
+
+    slider.addEventListener('input', () => { shift = parseInt(slider.value, 10); render(); });
+    btnA.addEventListener('click', () => { rev = 'A'; render(); });
+    btnB.addEventListener('click', () => { rev = 'B'; render(); });
+    root.querySelector('#mla-r2-reset').addEventListener('click', () => { rev = 'A'; shift = 0; render(); });
+    render();
+  })();
+
+  // ---------------------------------------------------------------- widget 3: bank asks, river answers
+  (function () {
+    const root = document.getElementById('mla-rot3');
+    if (!root) return;
+    const svg = root.querySelector('svg'), slider = root.querySelector('#mla-r3-turn');
+    const COLS = [['place', 150], ['money', 255], ['water', 380], ['filler', 485]];
+    let a = 0;
+
+    function text(x, y, s, cls, anchor) {
+      const t = el('text', { x, y, 'text-anchor': anchor || 'middle', class: cls }, svg);
+      t.textContent = s;
+    }
+
+    function row(y0, label, vals, cls) {
+      text(14, y0 - 6, label[0], 'mla-wl ' + cls, 'start');
+      text(14, y0 + 26, label[1], 'mla-wl3', 'start');
+      el('line', { x1: 110, y1: y0, x2: 590, y2: y0, class: 'mla-dial-ref' }, svg);
+      COLS.forEach(([, x], i) => {
+        const v = vals[i], h = 38 * Math.abs(v);
+        if (h > 0.5) el('rect', { x: x - 20, y: v > 0 ? y0 - h : y0, width: 40, height: h, rx: 3, class: 'mla-vbar ' + cls }, svg);
+        text(x, y0 - 48, short(v), 'mla-wl3');
+      });
+    }
+
+    function render() {
+      const r = core.bankRiver(a);
+      slider.value = a;
+      root.querySelector('#mla-r3-turn-out').textContent = deg(a);
+      root.querySelector('#mla-r3-water').textContent = num(r.water);
+      root.querySelector('#mla-r3-filler').textContent = num(r.filler);
+      root.querySelector('#mla-r3-river').textContent = num(r.river);
+      root.querySelector('#mla-r3-cash').textContent = num(r.cash);
+      for (const v of [0, 90, 180]) root.querySelector('#mla-r3-' + v).setAttribute('aria-pressed', String(a === v));
+      svg.textContent = '';
+      text(202, 26, 'pair 1', 'mla-wl3');
+      text(432, 26, 'pair 2 (turns)', 'mla-wl t-orange');
+      el('path', { d: 'M130,36 v6 h145 v-6', class: 'mla-brace' }, svg);
+      el('path', { d: 'M360,36 v6 h145 v-6', class: 'mla-brace' }, svg);
+      COLS.forEach(([n, x]) => text(x, 72, n, 'mla-wl3'));
+      row(168, ['bank', 'query'], [0, 1, 1, 0], 't-blue');
+      row(296, ['river', 'key'], [0, 0, r.water, r.filler], 't-orange');
+      // pair 2 as a plane: water along x, filler up
+      const cx = 300, cy = 412, rr = 54;
+      el('circle', { cx, cy, r: rr, class: 'mla-dial' }, svg);
+      el('line', { x1: cx - rr - 10, y1: cy, x2: cx + rr + 10, y2: cy, class: 'mla-dial-ref' }, svg);
+      el('line', { x1: cx, y1: cy - rr - 10, x2: cx, y2: cy + rr + 10, class: 'mla-dial-ref' }, svg);
+      text(cx + rr + 16, cy + 8, 'water', 'mla-wl3', 'start');
+      text(cx - 10, cy - rr - 2, 'filler', 'mla-wl3', 'end');
+      for (const [ang, cls] of [[0, 't-blue'], [a, 't-orange']]) {
+        const x = cx + rr * Math.cos(ang * Math.PI / 180), y = cy - rr * Math.sin(ang * Math.PI / 180);
+        el('line', { x1: cx, y1: cy, x2: x, y2: y, class: 'mla-vec ' + cls }, svg);
+        el('circle', { cx: x, cy: y, r: 6, class: 'mla-vech ' + cls }, svg);
+      }
+      text(cx - rr - 16, cy + 8, 'pair 2', 'mla-wl3', 'end');
+    }
+
+    slider.addEventListener('input', () => { a = parseInt(slider.value, 10); render(); });
+    for (const v of [0, 90, 180]) root.querySelector('#mla-r3-' + v).addEventListener('click', () => { a = v; render(); });
+    render();
+  })();
+
+  // ---------------------------------------------------------------- widget 4: a head that wants the previous token
+  (function () {
+    const root = document.getElementById('mla-rot4');
+    if (!root) return;
+    const svg = root.querySelector('svg'), slider = root.querySelector('#mla-r4-dist');
+    let d = 0;
+
+    function render() {
+      const r = core.anticipate(d);
+      slider.value = d;
+      root.querySelector('#mla-r4-dist-out').textContent = String(d);
+      root.querySelector('#mla-r4-gap').textContent = deg(Math.abs(core.wrap(r.gap)));
+      root.querySelector('#mla-r4-dot').textContent = num(r.dot);
+      frame(svg);
+      gapArc(svg, 0, core.wrap(r.gap));
+      arrowTo(svg, core.wrap(r.gap), 't-orange', 'key', Math.abs(core.wrap(r.gap)) < 25 ? 34 : 0);
+      arrowTo(svg, 0, 't-blue', 'query');
+      // the score at every distance, the current one highlighted
+      const base = 470;
+      el('line', { x1: 60, y1: base, x2: 560, y2: base, class: 'mla-dial-ref' }, svg);
+      for (let i = 0; i <= 8; i++) {
+        const v = core.anticipate(i).dot, x = 100 + 50 * i, h = 40 * Math.abs(v);
+        if (h > 0.5) el('rect', { x: x - 14, y: v > 0 ? base - h : base, width: 28, height: h, rx: 3, class: 'mla-vbar ' + (i === d ? 't-orange' : 'mla-vbar-off') }, svg);
+        const t = el('text', { x, y: base + 74, 'text-anchor': 'middle', class: i === d ? 'mla-wl t-orange' : 'mla-wl3' }, svg);
+        t.textContent = String(i);
+      }
+      const t = el('text', { x: 300, y: base + 108, 'text-anchor': 'middle', class: 'mla-wl3' }, svg);
+      t.textContent = 'score at each distance (tokens apart)';
+    }
+
+    slider.addEventListener('input', () => { d = parseInt(slider.value, 10); render(); });
+    render();
+  })();
+})();
+
+</script>
+</div>
+
+
+</div>
+
+<p><a href="/">&laquo; Back to Home</a></p>
+
+<hr>
+<h2>Comments</h2>
+<script src="https://utteranc.es/client.js"
+        repo="joelagnel/joelfernandes.org"
+        issue-term="pathname"
+        theme="github-light"
+        crossorigin="anonymous"
+        async>
+</script>
+
+
+<div class="footer">
+<div class="contact">
+<p>© Joel Fernandes · <a href="https://twitter.com/joel_linux">Twitter</a> · <a href="https://www.linkedin.com/in/joelagnel">LinkedIn</a> · <a href="https://github.com/joelagnel">GitHub</a> · <a href="/about-site.html">About site</a></p>
+</div>
+</div>
+
+</div>
+
+</div>
+
+<button id="dark-mode-btn" onclick="toggleDark()" title="Toggle dark mode">🌙 Dark</button>
+
+<script>
+(function() {
+  var theme = localStorage.getItem('jf-theme') || 'light';
+  if (theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.addEventListener('DOMContentLoaded', function() {
+      var btn = document.getElementById('dark-mode-btn');
+      if (btn) btn.textContent = '☀️ Light';
+    });
+  }
+})();
+
+function toggleDark() {
+  var html = document.documentElement;
+  var btn = document.getElementById('dark-mode-btn');
+  if (html.getAttribute('data-theme') === 'dark') {
+    html.setAttribute('data-theme', '');
+    localStorage.setItem('jf-theme', 'light');
+    btn.textContent = '🌙 Dark';
+  } else {
+    html.setAttribute('data-theme', 'dark');
+    localStorage.setItem('jf-theme', 'dark');
+    btn.textContent = '☀️ Light';
+  }
+}
+</script>
+</body>
+</html>
