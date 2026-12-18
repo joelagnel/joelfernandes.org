@@ -30,9 +30,12 @@
     - url: /blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html
       name: "What if we just cached the hidden representation?"
       blurb: "Caching Llama 2 7B's attention input instead of its keys and values: half the storage, 32 times the score arithmetic."
-    - url: /blog/2026-12-16/advanced-attention-mla-part-3-rotary-position-embeddings-rope.html
+    - url: /blog/2026-12-18/advanced-attention-mla-part-3-enter-latents.html
+      name: "Enter latents"
+      blurb: "Caching h costs 11.3 times the arithmetic; a small learned latent fixes the cost and still absorbs, until RoPE gets in the way."
+    - url: /blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html
       name: "Rotary position embeddings (RoPE)"
       blurb: "Attention has no sense of position; RoPE rotates queries and keys by position, leaves values alone, and why that matters for MLA."
-    - url: /blog/2026-12-16/advanced-attention-mla-part-4-decoupled-rope.html
+    - url: /blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html
       name: "Decoupled RoPE"
       blurb: "Work in progress: how DeepSeek-V2 keeps RoPE and matrix absorption together."

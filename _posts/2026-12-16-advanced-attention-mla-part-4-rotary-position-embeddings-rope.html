@@ -1,11 +1,11 @@
 ---
 layout: post
-title: "[wip] Advanced Attention: MLA, part 3: Rotary position embeddings (RoPE)"
+title: "[wip] Advanced Attention: MLA, part 4: Rotary position embeddings (RoPE)"
 date: 2026-12-16 12:00:00 -0500
 categories: [artificial-intelligence, machine-learning, neural-networks, transformers, attention, backpropagation, pca, dimensionality-reduction, latents, autoencoder]
 tags: [artificial-intelligence, machine-learning, neural-networks, transformers, attention, backpropagation, pca, dimensionality-reduction, latents, autoencoder, mla]
 author: Joel Fernandes
-description: "Work in progress, part 3 of a series on Multi-Headed Latent Attention: attention has no sense of position, so two reviews made of the same words look alike to it. Rotary position embeddings (RoPE) fix that."
+description: "Work in progress, part 4 of a series on Multi-Headed Latent Attention: attention has no sense of position, so two reviews made of the same words look alike to it. Rotary position embeddings (RoPE) fix that."
 math: true
 published: true
 ---
@@ -621,7 +621,7 @@ $$q'\cdot k' = \lVert q\rVert \lVert k\rVert \cos(\phi + (n-m)\theta)$$
 </main>
 <script>
 // SPDX-License-Identifier: GPL-2.0
-// RoPE widgets for part 3: (1) rotate a query and a key together or apart; (2) move review A or B later in the context;
+// RoPE widgets for part 4: (1) rotate a query and a key together or apart; (2) move review A or B later in the context;
 // (3) turn river's (water, filler) pair against bank's query; (4) a key learned 45 degrees ahead of its query.
 (function () {
   'use strict';

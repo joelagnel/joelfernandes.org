@@ -1,11 +1,11 @@
 ---
 layout: post
-title: "[wip] Advanced Attention: MLA, part 4: Decoupled RoPE"
+title: "[wip] Advanced Attention: MLA, part 5: Decoupled RoPE"
 date: 2026-12-16 19:00:00 -0500
 categories: [artificial-intelligence, machine-learning, neural-networks, transformers, attention, backpropagation, pca, dimensionality-reduction, latents, autoencoder]
 tags: [artificial-intelligence, machine-learning, neural-networks, transformers, attention, backpropagation, pca, dimensionality-reduction, latents, autoencoder, mla]
 author: Joel Fernandes
-description: "Work in progress, part 4 of a series on Multi-Headed Latent Attention: how DeepSeek-V2 keeps RoPE without losing matrix absorption, by carrying position on a small separate slice of the query and key."
+description: "Work in progress, part 5 of a series on Multi-Headed Latent Attention: how DeepSeek-V2 keeps RoPE without losing matrix absorption, by carrying position on a small separate slice of the query and key."
 math: true
 published: true
 ---
@@ -216,7 +216,7 @@ published: true
 <main>
 <section class="mla-section" id="mla-decoupled">
 <div class="prose">
-<p data-s4="1">Work in progress. <a href="/blog/2026-12-16/advanced-attention-mla-part-3-rotary-position-embeddings-rope.html">Part 3</a> ended on a problem: with RoPE, a rotation that depends on each earlier token’s distance sits between the query and \(W_K\), so \(W_K\) can no longer be folded into the query. This part will show how <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2</a>’s decoupled RoPE gets around it, by carrying position on a small, separate slice of the query and key while the rest stays unrotated and can still be absorbed.</p>
+<p data-s4="1">Work in progress. <a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html">Part 4</a> ended on a problem: with RoPE, a rotation that depends on each earlier token’s distance sits between the query and \(W_K\), so \(W_K\) can no longer be folded into the query. This part will show how <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2</a>’s decoupled RoPE gets around it, by carrying position on a small, separate slice of the query and key while the rest stays unrotated and can still be absorbed.</p>
 </div>
 </section>
 </main>
