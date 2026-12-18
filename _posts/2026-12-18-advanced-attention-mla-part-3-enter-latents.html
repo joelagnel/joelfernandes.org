@@ -287,7 +287,7 @@ $$q'_j = W_K^{(j){\boldsymbol{\mathsf{T}}}}\, q_j$$
 $$\begin{aligned} c_i &= W_{DKV}\,h_i \\ k_{j,i} &= W_{UK}^{(j)}\,c_i \qquad v_{j,i} = W_{UV}^{(j)}\,c_i \end{aligned}$$
 <p data-l3="2">Only \(c\) is cached. <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2</a> uses 512 numbers for \(c\) (plus a small slice for position, part 5), four times a head’s 128, and trains all three matrices with the rest of the model. Unlike Part 1’s autoencoder, no loss asks \(c\) to rebuild \(h\); it only has to serve attention. Absorption still works, with \(W_{UK}\) and \(W_{UV}\) in place of \(W_K\) and \(W_V\), and \(c_i\) in place of \(h_i\):</p>
 $$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= (W_{UK}^{(j){\boldsymbol{\mathsf{T}}}} q_j)^{\boldsymbol{\mathsf{T}}} c_i \\ \sum_i a_{j,i}\,v_{j,i} &= W_{UV}^{(j)} \sum_i a_{j,i}\,c_i \end{aligned}$$
-<p data-l3="2">The query now lands in 512 numbers, not 4,096, so its up-projection costs 8 times less: 2.1M MACs across 32 heads. Each score is a 512-long dot product, 4 times ordinary attention’s 128 but 8 times less than with \(h\). The cache is 16 times smaller than ordinary attention’s.</p>
+<p data-l3="2">The query now lands in 512 numbers, not 4,096, so its up-projection costs 8 times less: 2.1M MACs across 32 heads. Each score within a head is a 512-long dot product, 4 times ordinary attention’s 128 but 8 times less than with \(h\). The cache is 16 times smaller than ordinary attention’s.</p>
 </div>
 
 <div class="wide">
