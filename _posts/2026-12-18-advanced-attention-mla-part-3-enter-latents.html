@@ -223,7 +223,7 @@ published: true
 <section class="mla-section" id="mla-lat-cost">
 <div class="prose">
 <h2>What caching h costs</h2>
-<p data-l3="1"><a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">Part 2</a> cached Llama 2 7B’s hidden representation \(h\) instead of keys and values, halving the cache, and used absorption to move each head’s \(W_K\) onto its query. The sizes: the residual stream, and so \(h\), has 4,096 dimensions, and attention splits them into 32 heads of 128 dimensions each (32 × 128 = 4,096). Each head \(j\) up-projects its 128-number query once per step:</p>
+<p data-l3="1"><a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">Part 2</a> cached Llama 2 7B’s hidden representation \(h\) instead of keys and values, halving the cache, and used absorption to move each head’s \(W_K\) onto its query. Throughout, a step means one decoding step: the model generates one new token, and at every layer that token’s query scores all earlier tokens in the cache. The sizes: the residual stream, and so \(h\), has 4,096 dimensions, and attention splits them into 32 heads of 128 dimensions each (32 × 128 = 4,096). Each head \(j\) up-projects its 128-number query once per step:</p>
 $$q'_j = W_K^{(j){\boldsymbol{\mathsf{T}}}}\, q_j$$
 <p data-l3="1">Across 32 heads that is 16.8M multiply-accumulates (MACs), the same as projecting the new token’s key, which this cache skips. The arithmetic grows next. \(q'_j\) has 4,096 numbers, 32 times wider than its own key, and it is dotted with every cached \(h\). A head’s key is only 128 numbers, yet the head pays for all 4,096 on every earlier token, and averaging values widens the same way:</p>
 </div>
