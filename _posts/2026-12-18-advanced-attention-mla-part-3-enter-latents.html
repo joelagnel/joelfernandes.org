@@ -225,7 +225,7 @@ published: true
 <h2>What caching h costs</h2>
 <p data-l3="1"><a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">Part 2</a> cached Llama 2 7B’s hidden representation \(h\) instead of keys and values, halving the cache, and used absorption to move each head’s \(W_K\) onto its query. Each head \(j\) up-projects its 128-number query once per step:</p>
 $$q'_j = W_K^{(j){\boldsymbol{\mathsf{T}}}}\, q_j$$
-<p data-l3="1">Across 32 heads that is 16.8M multiply-accumulates (MACs), the same as projecting the new token’s key, which this cache skips. The real cost comes next. \(q'_j\) has 4,096 numbers, 32 times wider than its own key, and it is dotted with every cached \(h\). A head’s key is only 4,096 / 32 = 128 numbers, yet the head pays for all 4,096 on every earlier token, and averaging values widens the same way. One layer, one decoding step, 4,096 tokens of context:</p>
+<p data-l3="1">Across 32 heads that is 16.8M multiply-accumulates (MACs), the same as projecting the new token’s key, which this cache skips. The arithmetic grows next. \(q'_j\) has 4,096 numbers, 32 times wider than its own key, and it is dotted with every cached \(h\). A head’s key is only 4,096 / 32 = 128 numbers, yet the head pays for all 4,096 on every earlier token, and averaging values widens the same way. One layer, one decoding step, 4,096 tokens of context:</p>
 <div class="mla-ex-wrap"><table class="mla-ex mla-kvt" id="mla-lat-ta">
 <thead><tr><th scope="col">one layer, one step, 4,096 tokens</th><th scope="col">cache \(k\), \(v\)</th><th scope="col">cache \(h\)</th></tr></thead>
 <tbody>
@@ -233,20 +233,20 @@ $$q'_j = W_K^{(j){\boldsymbol{\mathsf{T}}}}\, q_j$$
 <tr><th scope="row">\(W_K\) MACs (new key, or \(q'\))</th><td>16.8M</td><td>16.8M</td></tr>
 <tr><th scope="row">score MACs per earlier token</th><td>4,096</td><td>131,072</td></tr>
 <tr><th scope="row">scores and averaging, all tokens</th><td>33.6M</td><td>1,073.7M</td></tr>
-<tr><th scope="row">whole layer, all projections</th><td>100.7M</td><td>1,140.9M</td></tr>
+<tr><th scope="row">attention, all projections</th><td>100.7M</td><td>1,140.9M</td></tr>
 <tr><th scope="row">cache read per step</th><td>64 MiB</td><td>32 MiB</td></tr>
 </tbody></table></div>
-<p data-l3="1">The layer does 11.3 times the arithmetic of ordinary attention while reading half the bytes, and the gap grows with context, because the 32-times-wider work repeats for every earlier token.</p>
+<p data-l3="1">Attention does 11.3 times the arithmetic of ordinary attention while reading half the bytes, and the gap grows with context, because the 32-times-wider work repeats for every earlier token.</p>
 </div>
 </section>
 
 <section class="mla-section" id="mla-lat-enter">
 <div class="prose">
 <h2>Enter latents</h2>
-<p data-l3="2">What if we cached something much smaller than \(h\)? As <a href="/blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html">Part 1</a> showed, a latent extracts the features of a larger vector that matter, in fewer numbers. MLA compresses \(h\) into a latent \(c\) with a learned down-projection, and each head rebuilds its key and value from \(c\):</p>
-$$\begin{aligned} c &= W_{DKV}\,h \\ k_j &= W_{UK}^{(j)}\,c \qquad v_j = W_{UV}^{(j)}\,c \end{aligned}$$
-<p data-l3="2">Only \(c\) is cached. <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2</a> uses 512 numbers, four times a head’s 128, and trains all three matrices with the rest of the model. Unlike Part 1’s autoencoder, no loss asks \(c\) to rebuild \(h\); it only has to serve attention. Absorption still works, with \(W_{UK}\) and \(W_{UV}\) in place of \(W_K\) and \(W_V\), and \(c_i\) in place of \(h_i\):</p>
-$$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= (W_{UK}^{(j){\boldsymbol{\mathsf{T}}}} q_j)^{\boldsymbol{\mathsf{T}}} c_i \\ \sum_i a_i\,v_{j,i} &= W_{UV}^{(j)} \sum_i a_i\,c_i \end{aligned}$$
+<p data-l3="2">What if we cached something much smaller than \(h\)? As <a href="/blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html">Part 1</a> showed, a latent extracts the features of a larger vector that matter, in fewer numbers. MLA compresses \(h\) into a latent \(c_i\) per token \(i\) with a learned down-projection, and each head \(j\) rebuilds its key and value from it:</p>
+$$\begin{aligned} c_i &= W_{DKV}\,h_i \\ k_{j,i} &= W_{UK}^{(j)}\,c_i \qquad v_{j,i} = W_{UV}^{(j)}\,c_i \end{aligned}$$
+<p data-l3="2">Only \(c\) is cached (DeepSeek-V2 adds a small slice for position, part 5). <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2</a> uses 512 numbers, four times a head’s 128, and trains all three matrices with the rest of the model. Unlike Part 1’s autoencoder, no loss asks \(c\) to rebuild \(h\); it only has to serve attention. Absorption still works, with \(W_{UK}\) and \(W_{UV}\) in place of \(W_K\) and \(W_V\), and \(c_i\) in place of \(h_i\):</p>
+$$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= (W_{UK}^{(j){\boldsymbol{\mathsf{T}}}} q_j)^{\boldsymbol{\mathsf{T}}} c_i \\ \sum_i a_{j,i}\,v_{j,i} &= W_{UV}^{(j)} \sum_i a_{j,i}\,c_i \end{aligned}$$
 <p data-l3="2">The query now lands in 512 numbers, not 4,096, so its up-projection costs 8 times less: 2.1M MACs across 32 heads. Each score is a 512-long dot product, 4 times ordinary attention’s 128 but 8 times less than with \(h\). The cache is 16 times smaller than ordinary attention’s.</p>
 </div>
 
@@ -311,7 +311,7 @@ $$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= (W_{UK}^{(j){\boldsym
 <text x="300" y="502" text-anchor="middle" class="mla-nd">not 4,096 as when caching <tspan class="mla-nw">h</tspan></text>
 </svg>
 <div class="legend"><span><i class="chip" style="--c:var(--green)"></i>cached</span><span><i class="chip" style="--c:var(--blue)"></i>query and projections</span><span><i class="chip" style="--c:var(--red)"></i>score dot product</span></div>
-<figcaption>Figure 2. One head with a latent. \(W_{DKV}\) runs once per token; \(W_{UK}^{\boldsymbol{\mathsf{T}}}\) and \(W_{UV}\) run once per step, and every earlier token costs a 512-long dot product.</figcaption>
+<figcaption>Figure 2. One head with a latent. \(W_{DKV}\) runs once per token; \(W_{UK}^{\boldsymbol{\mathsf{T}}}\) and \(W_{UV}\) run once per step, and every earlier token costs a 512-long dot product. Bars are not to scale.</figcaption>
 </figure>
 </div>
 
@@ -324,10 +324,10 @@ $$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= (W_{UK}^{(j){\boldsym
 <tr><th scope="row">query up-projection</th><td>none</td><td>16.8M</td><td>2.1M</td></tr>
 <tr><th scope="row">dot-product length</th><td>128</td><td>4,096</td><td>512</td></tr>
 <tr><th scope="row">score MACs per earlier token</th><td>4,096</td><td>131,072</td><td>16,384</td></tr>
-<tr><th scope="row">whole layer, all projections</th><td>100.7M</td><td>1,140.9M</td><td>174.1M</td></tr>
+<tr><th scope="row">attention, all projections</th><td>100.7M</td><td>1,140.9M</td><td>174.1M</td></tr>
 <tr><th scope="row">cache read per step</th><td>64 MiB</td><td>32 MiB</td><td>4 MiB</td></tr>
 </tbody></table></div>
-<p data-l3="2">The layer does 1.7 times ordinary attention’s arithmetic and reads 16 times fewer bytes. Decoding is usually limited by memory bandwidth, so that trade tends to pay. Try other context lengths and latent sizes:</p>
+<p data-l3="2">Attention does 1.7 times ordinary attention’s arithmetic and reads 16 times fewer bytes. Against caching \(h\), the latent wins on both counts: 8 times fewer MACs and 8 times fewer bytes. Try other context lengths and latent sizes:</p>
 </div>
 
 <div class="wide">
@@ -340,7 +340,7 @@ $$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= (W_{UK}^{(j){\boldsym
 <hr class="mla-hr">
 <p class="mla-small mla-eq" id="mla-ls-macs"></p>
 <p class="mla-small mla-eq" id="mla-ls-bytes"></p>
-<figcaption>One layer of Llama 2 7B, one decoding step. MACs include every projection: \(W_Q\) and \(W_O\) in all three, plus the new token’s keys and values, \(q'\) and the value projection, or \(W_{DKV}\), \(W_{UK}^{\boldsymbol{\mathsf{T}}}\) and \(W_{UV}\).</figcaption>
+<figcaption>Attention in one layer of Llama 2 7B, one decoding step. MACs include every attention projection: \(W_Q\) and \(W_O\) in all three, plus the new token’s keys and values, \(q'\) and the value projection, or \(W_{DKV}\), \(W_{UK}^{\boldsymbol{\mathsf{T}}}\) and \(W_{UV}\). Cache read excludes the weights, which a batch of sequences shares.</figcaption>
 </figure>
 </div>
 </section>
@@ -348,7 +348,7 @@ $$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= (W_{UK}^{(j){\boldsym
 <section class="mla-section" id="mla-lat-rope">
 <div class="prose">
 <h2>We still have an issue: rotations are gone</h2>
-<p data-l3="3">Llama 2 caches the rotated keys: RoPE turns each key by its position \(i\) before storing it, and the query by the current position \(t\). Its values are never rotated, so rebuilding them from \(c\) is fine. A key rebuilt from \(c_i\), though, has lost its rotation. Rotating it after rebuilding puts a rotation between the query and \(W_{UK}\):</p>
+<p data-l3="3">Llama 2 caches the rotated keys: RoPE turns each key by its position \(i\) before storing it, and the query by the current position \(t\). Its values are never rotated, so rebuilding them from \(c\) is fine. But \(c_i\) comes from \(h_i\) before any rotation, so a key rebuilt from it was never rotated. Rotating it after rebuilding puts a rotation between the query and \(W_{UK}\):</p>
 $$\begin{aligned} &(R_t\,q_j)^{\boldsymbol{\mathsf{T}}}(R_i\,W_{UK}^{(j)}\,c_i) \\ &\quad = q_j^{\boldsymbol{\mathsf{T}}}\,R_{i-t}\,W_{UK}^{(j)}\,c_i \end{aligned}$$
 <p data-l3="3">Absorption folded \(W_{UK}^{(j)}\) into the query once per step. Now the matrix in the middle, \(R_{i-t} W_{UK}^{(j)}\), changes with every earlier token, so it cannot be folded once. The fallback rebuilds every key: 32 × 128 × 512 ≈ 2.1M MACs per earlier token, or 8.6 billion per step at 4,096 tokens, the recomputation the cache was meant to avoid.</p>
 </div>
@@ -384,7 +384,7 @@ $$\begin{aligned} &(R_t\,q_j)^{\boldsymbol{\mathsf{T}}}(R_i\,W_{UK}^{(j)}\,c_i) 
 </div>
 
 <div class="prose">
-<p data-l3="3">To get around this we first have to understand how RoPE rotates, which <a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html">part 4</a> covers.</p>
+<p data-l3="3">To get around this we first have to understand how RoPE rotates, which <a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html">Part 4</a> covers.</p>
 </div>
 </section>
 </main>
