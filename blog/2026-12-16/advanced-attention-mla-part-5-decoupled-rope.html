@@ -534,7 +534,7 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 <div class="post">
 <nav class="series-box" aria-label="Posts in this series">
 <p class="series-box-title">[wip] Advanced Attention: Multi-Headed Latent Attention (MLA): a 5-part series</p>
-<ol><li><a href="/blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html"><strong>But what is a latent?</strong></a> An autoencoder, PCA as a dot product with an interactive simulator, and projections learned from a reconstruction loss.</li><li><a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html"><strong>What if we just cached the hidden representation?</strong></a> Caching Llama 2 7B's attention input instead of its keys and values: half the storage, 32 times the score arithmetic.</li><li><a href="/blog/2026-12-18/advanced-attention-mla-part-3-enter-latents.html"><strong>Enter latents</strong></a> Caching h costs 11.3 times the arithmetic; a small learned latent fixes the cost and still absorbs, until RoPE gets in the way.</li><li><a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html"><strong>Rotary position embeddings (RoPE)</strong></a> Attention has no sense of position; RoPE rotates queries and keys by position, leaves values alone, and why that matters for MLA.</li><li class="series-current" aria-current="page"><strong>Decoupled RoPE</strong> <span class="series-here">(this post)</span> Work in progress: how DeepSeek-V2 keeps RoPE and matrix absorption together.</li></ol>
+<ol><li><a href="/blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html"><strong>But what is a latent?</strong></a> An autoencoder, PCA as a dot product with an interactive simulator, and projections learned from a reconstruction loss.</li><li><a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html"><strong>What if we just cached the hidden representation?</strong></a> Caching Llama 2 7B's attention input instead of its keys and values: half the storage, 32 times the score arithmetic.</li><li><a href="/blog/2026-12-18/advanced-attention-mla-part-3-enter-latents.html"><strong>Enter latents</strong></a> Caching h costs 11.3 times the arithmetic; a small learned latent fixes the cost and still absorbs, until RoPE gets in the way.</li><li><a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html"><strong>Rotary position embeddings (RoPE)</strong></a> Attention has no sense of position; RoPE rotates queries and keys by position, leaves values alone, and why that matters for MLA.</li><li class="series-current" aria-current="page"><strong>Decoupled RoPE</strong> <span class="series-here">(this post)</span> A small rotated key beside the latent keeps RoPE and absorption together; MLA trades arithmetic for far less memory traffic.</li></ol>
 </nav><style>
 .mla-post{--bg: #fbfbfd; --ink: #1f2937; --ink2: #4b5563; --line: #d7dce3; --panel: #f3f5f9; --grid: #e3e7ee;
   --blue: #2563eb; --green: #15803d; --gray: #6b7280; --purple: #9333ea; --red: #dc2626; --amber: #fff3c4;
@@ -721,6 +721,19 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 .mla-post .mla-kvt thead th:nth-child(n){color: var(--ink); font-weight: 700;}
 .mla-post .mla-kvt td:nth-child(n+2){font-variant-numeric: tabular-nums;}
 @media (max-width: 480px){.mla-post .mla-muted{font-size: 24px;}}
+.mla-post .mla-lat-c{stroke-width: 2.4;}
+.mla-post .mla-ls-bar{opacity: .8;}
+.mla-post .mla-rot-mat{fill: color-mix(in srgb, var(--red) 12%, var(--bg)); stroke: var(--red); stroke-width: 2.4;}
+.mla-post .mla-brace{fill: none; stroke: currentColor; stroke-width: 2.4;}
+.mla-post .mla-brace.t-blue{color: var(--blue);}
+.mla-post .mla-brace.t-red{color: var(--red);}
+.mla-post .mla-rope-bar{fill: color-mix(in srgb, var(--orange) 40%, var(--bg)); stroke: var(--orange); stroke-width: 2.4;}
+.mla-post .mla-rope-q{fill: color-mix(in srgb, var(--orange) 18%, var(--bg)); stroke: var(--orange); stroke-width: 2;}
+.mla-post .mla-ds-region{fill: color-mix(in srgb, var(--red) 8%, transparent);}
+.mla-post .mla-ds-ridge{stroke: var(--red); stroke-width: 2; stroke-dasharray: 6 5;}
+.mla-post .mla-ds-dot{stroke: var(--bg); stroke-width: 2;}
+.mla-post .mla-summary{border: 1px solid var(--line); border-left: 4px solid var(--green); border-radius: 10px; padding: 4px 16px; background: var(--panel);}
+.mla-post .mla-summary li{margin: .5em 0;}
 [data-theme="dark"] .mla-post{--bg: #1a1d27; --ink: #d0d0dc; --ink2: #a3a8ba; --line: #343a4d; --panel: #222636; --grid: #2a3042; --blue: #6aa6ff; --green: #4ade80; --gray: #9aa5b5; --purple: #c28bff; --red: #ff7b7b; --amber: #3a3413;}
 .mla-post{background: transparent; font-size: 17px; line-height: 1.6; margin: 0; overflow-x: visible;}
 .mla-post .prose, .mla-post .wide {max-width: none; padding: 0;}
@@ -739,12 +752,202 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 
 <div class="mla-post">
 <main>
-<section class="mla-section" id="mla-decoupled">
+<section class="mla-section" id="mla-dr-split">
 <div class="prose">
-<p data-s4="1">Work in progress. <a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html">Part 4</a> ended on a problem: with RoPE, a rotation that depends on each earlier token’s distance sits between the query and \(W_K\), so \(W_K\) can no longer be folded into the query. This part will show how <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2</a>’s decoupled RoPE gets around it, by carrying position on a small, separate slice of the query and key while the rest stays unrotated and can still be absorbed.</p>
+<h2>Split position off the latent</h2>
+<p data-l5="1"><a href="/blog/2026-12-18/advanced-attention-mla-part-3-enter-latents.html">Part 3</a> cached a latent \(c_i\) per token and folded each head’s \(W_{UK,j}\) into its query. <a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html">Part 4</a>’s rotation broke that: RoPE puts \(R_{i-t}\) between the query and \(W_{UK,j}\), and it changes with every earlier token. <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2</a>’s fix is to keep position out of the latent. The latent is never rotated. Position goes on a separate, small key \(k^R_i\), projected straight from \(h_i\) and rotated once, when it is cached:</p>
+$$c_i = W_{DKV}\, h_i \qquad k^R_i = R_i\, W_{KR}\, h_i$$
+<p data-l5="1">Both parts are cached and shared by all heads: 512 numbers of content and 64 of position, 576 per token per layer, 14.2 times fewer than the 8,192 of Llama 2 7B-sized keys and values. Each head’s query is split the same way: a content part \(q^C_j\), never rotated, and a 64-number position part \(q^R_j\), rotated by the current position \(t\).</p>
+</div>
+
+<div class="wide">
+<figure id="mla-fig-dcache" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 400" role="img" aria-label="One token i at one layer. Its h of 4,096 numbers goes through W DKV to the latent c i, 512 numbers, not rotated; and through W KR then the rotation R i to the RoPE key k R i, 64 numbers, rotated once. Both are cached: 576 numbers, shared by all heads" xmlns="http://www.w3.org/2000/svg">
+<text x="20" y="34" text-anchor="start" class="mla-nt">Each token, once</text>
+<rect x="20" y="116" width="110" height="28" rx="4" class="mla-fwd-bar"/><line x1="33.75" y1="119" x2="33.75" y2="141" class="mla-cellline"/><line x1="47.5" y1="119" x2="47.5" y2="141" class="mla-cellline"/><line x1="61.25" y1="119" x2="61.25" y2="141" class="mla-cellline"/><line x1="75" y1="119" x2="75" y2="141" class="mla-cellline"/><line x1="88.75" y1="119" x2="88.75" y2="141" class="mla-cellline"/><line x1="102.5" y1="119" x2="102.5" y2="141" class="mla-cellline"/><line x1="116.25" y1="119" x2="116.25" y2="141" class="mla-cellline"/>
+<text x="75" y="172" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">h</tspan><tspan class="mla-nsub" dy="7">i</tspan><tspan dy="-7"> · 4,096</tspan></text>
+<g style="--c:var(--blue)" ><line x1="134" y1="122" x2="168.23" y2="94.29" class="a" stroke-width="2.4"/><polygon class="h" points="176,88 171.37,98.18 165.08,90.41"/></g>
+<g style="--c:var(--blue)" ><line x1="134" y1="138" x2="168.23" y2="165.71" class="a" stroke-width="2.4"/><polygon class="h" points="176,172 165.08,169.59 171.37,161.82"/></g>
+<rect x="178" y="60" width="96" height="40" rx="6" class="mla-fwd-mat"/><text x="226" y="88" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">DKV</tspan></text>
+<g style="--c:var(--blue)" ><line x1="276" y1="80" x2="302" y2="80" class="a" stroke-width="2.4"/><polygon class="h" points="312,80 302,85 302,75"/></g>
+<rect x="316" y="66" width="200" height="28" rx="4" class="mla-cache-bar mla-lat-c"/>
+<text x="416" y="124" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">c</tspan><tspan class="mla-nsub" dy="7">i</tspan><tspan dy="-7"> · 512, not rotated</tspan></text>
+<rect x="178" y="160" width="96" height="40" rx="6" class="mla-fwd-mat"/><text x="226" y="188" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">KR</tspan></text>
+<g style="--c:var(--blue)" ><line x1="276" y1="180" x2="292" y2="180" class="a" stroke-width="2.4"/><polygon class="h" points="302,180 292,185 292,175"/></g>
+<rect x="306" y="160" width="52" height="40" rx="6" class="mla-rot-mat"/><text x="332" y="188" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">R</tspan><tspan class="mla-nsub" dy="7">i</tspan></text>
+<g style="--c:var(--orange)" ><line x1="360" y1="180" x2="376" y2="180" class="a" stroke-width="2.4"/><polygon class="h" points="386,180 376,185 376,175"/></g>
+<rect x="390" y="166" width="25" height="28" rx="4" class="mla-rope-bar"/>
+<text x="427" y="188" text-anchor="start" class="mla-nd"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">i</tspan><tspan class="mla-nsub mla-sup" dy="-17">R</tspan><tspan dy="0"> · 64</tspan></text>
+<text x="416" y="226" text-anchor="middle" class="mla-nd t-orange">rotated once</text>
+<line x1="20" y1="252" x2="580" y2="252" class="mla-base"/>
+<text x="20" y="290" text-anchor="start" class="mla-nt">Cached</text>
+<rect x="150" y="270" width="355.56" height="28" rx="4" class="mla-cache-bar mla-lat-c"/>
+<rect x="505.56" y="270" width="44.44" height="28" rx="4" class="mla-rope-bar"/>
+<text x="300" y="340" text-anchor="middle" class="mla-nd">512 + 64 = 576 numbers per token per layer</text>
+<text x="300" y="378" text-anchor="middle" class="mla-nt t-green">shared by all heads</text>
+</svg>
+<div class="legend"><span><i class="chip" style="--c:var(--green)"></i>cached latent</span><span><i class="chip" style="--c:var(--orange)"></i>rotated position key</span></div>
+<figcaption>Figure 1. What one token caches at one layer. The latent carries content and is never rotated; the 64-number key carries position and is rotated once, by its own position \(i\).</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="mla-section" id="mla-dr-heads">
+<div class="prose">
+<h2>Every head reads both parts</h2>
+<p data-l5="2">A head’s score adds two dot products:</p>
+$$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= \bigl(W_{UK,j}^{\boldsymbol{\mathsf{T}}}\, q^C_j\bigr)^{\boldsymbol{\mathsf{T}}} c_i \\[6pt] &\quad + (R_t\, q^R_j)^{\boldsymbol{\mathsf{T}}} k^R_i \end{aligned}$$
+<p data-l5="2">The first is Part 3’s absorbed score: no rotation touches it, so \(W_{UK,j}\) still folds into the query once per step. The second is ordinary RoPE on a 64-number key. Its rotation acts on a vector already in the cache, not on a matrix in front of it, so there is nothing to fold. DeepSeek-V2 divides the sum by \(\sqrt{128 + 64}\). Values come from the latent alone, so \(W_{UV,j}\) still runs once after averaging and can fold into \(W_O\).</p>
+</div>
+
+<div class="wide">
+<figure id="mla-fig-dheads" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 430" role="img" aria-label="Earlier token i's cache entry, 512 latent numbers and 64 rotated position numbers, is read by every head. Heads 1, 2 and 32 each place an absorbed 512-number content query under the latent and a 64-number rotated query under the position key: 512 + 64 MACs per head" xmlns="http://www.w3.org/2000/svg">
+<text x="20" y="34" text-anchor="start" class="mla-nt">Token i’s cache entry</text>
+<text x="20" y="64" text-anchor="start" class="mla-nd">read by every head</text>
+<rect x="150" y="80" width="355.56" height="30" rx="4" class="mla-cache-bar mla-lat-c"/>
+<rect x="505.56" y="80" width="44.44" height="30" rx="4" class="mla-rope-bar"/>
+<text x="327.78" y="102" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">c</tspan><tspan class="mla-nsub" dy="7">i</tspan><tspan dy="-7"> · 512</tspan></text>
+<text x="527.78" y="140" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">i</tspan><tspan class="mla-nsub mla-sup" dy="-17">R</tspan></text>
+<text x="20" y="180" text-anchor="start" class="mla-nd">head 1</text>
+<rect x="150" y="160" width="355.56" height="26" rx="3" class="mla-fwd-bar mla-dq"/>
+<rect x="505.56" y="160" width="44.44" height="26" rx="3" class="mla-rope-q mla-dq"/>
+<text x="327.78" y="181" text-anchor="middle" class="mla-nd mla-onbar">absorbed <tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">1</tspan><tspan dy="-7"> · 512</tspan></text>
+<text x="20" y="222" text-anchor="start" class="mla-nd">head 2</text>
+<rect x="150" y="202" width="355.56" height="26" rx="3" class="mla-fwd-bar mla-dq"/>
+<rect x="505.56" y="202" width="44.44" height="26" rx="3" class="mla-rope-q mla-dq"/>
+<text x="327.78" y="223" text-anchor="middle" class="mla-nd mla-onbar">absorbed <tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">2</tspan><tspan dy="-7"> · 512</tspan></text>
+<text x="60" y="266" text-anchor="middle" class="mla-nt">⋮</text>
+<text x="327.78" y="266" text-anchor="middle" class="mla-nt">⋮</text>
+<text x="20" y="306" text-anchor="start" class="mla-nd">head 32</text>
+<rect x="150" y="286" width="355.56" height="26" rx="3" class="mla-fwd-bar mla-dq"/>
+<rect x="505.56" y="286" width="44.44" height="26" rx="3" class="mla-rope-q mla-dq"/>
+<text x="327.78" y="307" text-anchor="middle" class="mla-nd mla-onbar">absorbed <tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">32</tspan><tspan dy="-7"> · 512</tspan></text>
+<text x="300" y="366" text-anchor="middle" class="mla-nd t-red">per head: 512 + 64 MACs per earlier token</text>
+<text x="300" y="402" text-anchor="middle" class="mla-nd">the 576 cached numbers serve all 32 heads</text>
+</svg>
+<div class="legend"><span><i class="chip" style="--c:var(--green)"></i>cached latent</span><span><i class="chip" style="--c:var(--orange)"></i>position, rotated</span><span><i class="chip" style="--c:var(--blue)"></i>absorbed content query</span></div>
+<figcaption>Figure 2. Every head reads the same cached entry, drawn to scale: its absorbed content query against the 512-number latent, and its own rotated 64-number query against the shared position key.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="mla-section" id="mla-dr-cost">
+<div class="prose">
+<h2>What it costs</h2>
+<p data-l5="3">Per earlier token, each head now does 512 + 64 MACs for its score and 512 for averaging: 4.25 times the arithmetic of ordinary attention at 32 heads, while reading 1,152 bytes instead of 16 KiB. Decoding one token at a time is usually limited by memory bandwidth, not arithmetic. An <a href="https://www.nvidia.com/en-us/data-center/h100/">H100</a> does about 148 MACs in the time it reads one byte (989.5 dense BF16 TFLOPS, 3.35 TB/s); ordinary attention does 0.5 per byte. MLA’s MACs per byte grow with the number of heads, because every head reuses the same cached entry:</p>
+</div>
+
+<div class="wide">
+<figure class="sim mla-sim" id="mla-dsim" aria-label="Simulator: MACs per byte and time per earlier token for ordinary attention and MLA on an H100">
+<svg class="mla-plane" viewBox="0 0 600 300" role="img" aria-label="A log axis of MACs per byte from 0.1 to 1,000 with the H100 ridge at about 148; dots for ordinary attention and MLA" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="mla-row"><label for="mla-ds-h">Heads</label><output id="mla-ds-h-out">32</output></div>
+<input type="range" id="mla-ds-h" class="mla-range" min="0" max="5" step="1" value="2">
+<hr class="mla-hr">
+<p class="mla-small mla-eq" id="mla-ds-mha"></p>
+<p class="mla-small mla-eq" id="mla-ds-mla"></p>
+<p class="mla-k" id="mla-ds-speed" aria-live="polite"></p>
+<figcaption>Attention over the cache only, one earlier token, one layer, 128-number heads, FP16. Time is the larger of arithmetic time and reading time on an H100; projections and weights are left out. DeepSeek-V2 uses 128 heads.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="mla-section" id="mla-dr-summary">
+<div class="prose">
+<h2>Summary</h2>
+<div class="mla-summary">
+<ul>
+<li><strong>Smaller cache.</strong> MLA caches one shared 512-number latent and one 64-number rotated key per token per layer: 576 numbers instead of 8,192 here. DeepSeek-V2 reports a cache the size of grouped-query attention with only 2.25 groups.</li>
+<li><strong>Absorption survives RoPE.</strong> \(W_{UK}\) folds into the query and \(W_{UV}\) into \(W_O\), so no key or value is ever rebuilt; decoupled RoPE keeps position without breaking that.</li>
+<li><strong>The trade.</strong> Heads score and average over 512-number latents instead of 128-number keys and values: more arithmetic per earlier token, far fewer bytes read.</li>
+<li><strong>Why it pays in decoding.</strong> Generating one token at a time reads the whole cache for little arithmetic, so memory bandwidth sets the speed. Spending cheap arithmetic to read 14.2 times fewer bytes makes each step faster and fits longer contexts and bigger batches. With enough heads, 256 here, attention turns compute-bound and the extra arithmetic starts to cost time.</li>
+</ul>
+</div>
 </div>
 </section>
 </main>
+<script>
+// SPDX-License-Identifier: GPL-2.0
+// Part 5 simulator: attention over the cache for one earlier token, one layer, one decoding step, on an H100 roofline:
+// ordinary attention (128-number keys and values per head) against MLA (one shared 512 + 64 entry read by every head).
+(function () {
+  'use strict';
+
+  const core = (() => {
+    const HD = 128, DC = 512, DR = 64, FP16 = 2;
+    const MACS = 989.5e12 / 2, BW = 3.35e12;       // H100 SXM: dense BF16 multiply-accumulates per second, bytes per second
+    const RIDGE = MACS / BW;                        // MACs per byte where arithmetic starts to take longer than reading
+    const HEADS = [8, 16, 32, 64, 128, 256];
+
+    function one(bytes, macs) {
+      return { bytes, macs, ai: macs / bytes, ns: 1e9 * Math.max(macs / MACS, bytes / BW), bound: macs / bytes > RIDGE ? 'compute' : 'memory' };
+    }
+
+    // per earlier token: score and value averaging for every head
+    function costs(h) {
+      return { mha: one(FP16 * 2 * h * HD, 2 * h * HD), mla: one(FP16 * (DC + DR), h * (DC + DR) + h * DC) };
+    }
+
+    return { HEADS, RIDGE, costs };
+  })();
+
+  if (typeof module === 'object' && module.exports) {
+    module.exports = core;
+    return;
+  }
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const X0 = 60, XW = 500, LO = -1, HI = 3;        // log10 MACs per byte, 0.1 to 1,000
+  const x = (v) => X0 + XW * (Math.log10(v) - LO) / (HI - LO);
+  const num = (v, d) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const size = (b) => (b % 1024 ? num(b, 0) + ' bytes' : num(b / 1024, 0) + ' KiB');
+  const ns = (v) => (v >= 10 ? num(v, 1) : v >= 1 ? num(v, 2) : num(v, 3)) + ' ns';
+
+  function el(tag, attrs, parent, body) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (body !== undefined) e.textContent = body;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  const root = document.getElementById('mla-dsim');
+  if (!root) return;
+  const svg = root.querySelector('svg'), slider = root.querySelector('#mla-ds-h');
+
+  function render() {
+    const h = core.HEADS[+slider.value], r = core.costs(h);
+    root.querySelector('#mla-ds-h-out').textContent = String(h);
+    svg.textContent = '';
+    // the roofline axis: memory-bound left of the ridge, compute-bound right of it
+    el('text', { x: 20, y: 34, class: 'mla-nt' }, svg, 'MACs per byte read');
+    el('rect', { x: x(core.RIDGE), y: 60, width: X0 + XW - x(core.RIDGE), height: 150, class: 'mla-ds-region' }, svg);
+    el('line', { x1: X0, y1: 210, x2: X0 + XW, y2: 210, class: 'mla-base' }, svg);
+    for (const v of [0.1, 1, 10, 100, 1000]) {
+      el('line', { x1: x(v), y1: 204, x2: x(v), y2: 216, class: 'mla-base' }, svg);
+      el('text', { x: x(v), y: 246, 'text-anchor': 'middle', class: 'mla-nd' }, svg, v.toLocaleString('en-US'));
+    }
+    el('line', { x1: x(core.RIDGE), y1: 60, x2: x(core.RIDGE), y2: 214, class: 'mla-ds-ridge' }, svg);
+    el('text', { x: x(core.RIDGE) - 8, y: 80, 'text-anchor': 'end', class: 'mla-nd t-red' }, svg, 'H100 ridge');
+    el('text', { x: X0, y: 284, class: 'mla-nd' }, svg, '← memory-bound');
+    el('text', { x: X0 + XW, y: 284, 'text-anchor': 'end', class: 'mla-nd' }, svg, 'compute-bound →');
+    [['mha', 'ordinary', 't-blue', 120], ['mla', 'MLA', 't-green', 172]].forEach(([k, label, cls, y]) => {
+      el('circle', { cx: x(r[k].ai), cy: y, r: 11, class: 'mla-ds-dot ' + cls }, svg);
+      const right = x(r[k].ai) < 360;
+      el('text', { x: x(r[k].ai) + (right ? 20 : -20), y: y + 8, 'text-anchor': right ? 'start' : 'end', class: 'mla-nd ' + cls }, svg,
+        label + ' ' + num(r[k].ai, r[k].ai < 10 ? 1 : 0));
+    });
+    const line = (k, label) => label + ': ' + size(r[k].bytes) + ', ' + num(r[k].macs, 0) + ' MACs, ' + ns(r[k].ns) + ' (' + r[k].bound + '-bound)';
+    root.querySelector('#mla-ds-mha').textContent = line('mha', 'Ordinary');
+    root.querySelector('#mla-ds-mla').textContent = line('mla', 'MLA');
+    root.querySelector('#mla-ds-speed').textContent = 'MLA is ' + num(r.mha.ns / r.mla.ns, 1) + '× faster per earlier token';
+  }
+
+  slider.addEventListener('input', render);
+  render();
+})();
+
+</script>
 </div>
 
 
