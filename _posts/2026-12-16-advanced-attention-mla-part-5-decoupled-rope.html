@@ -230,9 +230,9 @@ published: true
 <section class="mla-section" id="mla-dr-split">
 <div class="prose">
 <h2>Split position off the latent</h2>
-<p data-l5="1"><a href="/blog/2026-12-18/advanced-attention-mla-part-3-enter-latents.html">Part 3</a> cached a latent \(c_i\) per token and folded each head’s \(W_{UK,j}\) into its query. <a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html">Part 4</a>’s rotation broke that: RoPE puts \(R_{i-t}\) between the query and \(W_{UK,j}\), and it changes with every earlier token. <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2</a>’s fix is to keep position out of the latent. The latent is never rotated. Position goes on a separate, small key \(k^R_i\), projected straight from \(h_i\) and rotated once, when it is cached:</p>
+<p data-l5="1"><a href="/blog/2026-12-18/advanced-attention-mla-part-3-enter-latents.html">Part 3</a> cached a latent \(c_i\) per token and folded each head’s \(W_{UK,j}\) into its query, then ended on a clash with <a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html">Part 4</a>’s rotation: RoPE puts \(R_{i-t}\) between the query and \(W_{UK,j}\), and it changes with every earlier token. <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2</a>’s fix is to keep position out of the latent. The latent is never rotated. Position goes on a separate, small key \(k^R_i\), projected straight from \(h_i\) and rotated once, when it is cached:</p>
 $$c_i = W_{DKV}\, h_i \qquad k^R_i = R_i\, W_{KR}\, h_i$$
-<p data-l5="1">Both parts are cached and shared by all heads: 512 numbers of content and 64 of position, 576 per token per layer, 14.2 times fewer than the 8,192 of Llama 2 7B-sized keys and values. Each head’s query is split the same way: a content part \(q^C_j\), never rotated, and a 64-number position part \(q^R_j\), rotated by the current position \(t\).</p>
+<p data-l5="1">Both parts are cached and shared by all heads: 512 numbers of content and 64 of position, 576 per token per layer, 14.2 times fewer than the 8,192 of Llama 2 7B-sized keys and values. Each head’s query, projected from \(h_t\), is split the same way: a 128-number content part \(q^C_j\), never rotated, and a 64-number position part \(q^R_j\), which \(R_t\) rotates by the current position \(t\). (DeepSeek-V2 first compresses the query too, which saves training memory, not cache.)</p>
 </div>
 
 <div class="wide">
@@ -270,9 +270,9 @@ $$c_i = W_{DKV}\, h_i \qquad k^R_i = R_i\, W_{KR}\, h_i$$
 <section class="mla-section" id="mla-dr-heads">
 <div class="prose">
 <h2>Every head reads both parts</h2>
-<p data-l5="2">A head’s score adds two dot products:</p>
+<p data-l5="2">A head’s query and key are each two parts joined end to end, \(q_j = [q^C_j;\, R_t\, q^R_j]\) and \(k_{j,i} = [W_{UK,j}\, c_i;\, k^R_i]\), 128 + 64 numbers, so its score adds two dot products:</p>
 $$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= \bigl(W_{UK,j}^{\boldsymbol{\mathsf{T}}}\, q^C_j\bigr)^{\boldsymbol{\mathsf{T}}} c_i \\[6pt] &\quad + (R_t\, q^R_j)^{\boldsymbol{\mathsf{T}}} k^R_i \end{aligned}$$
-<p data-l5="2">The first is Part 3’s absorbed score: no rotation touches it, so \(W_{UK,j}\) still folds into the query once per step. The second is ordinary RoPE on a 64-number key. Its rotation acts on a vector already in the cache, not on a matrix in front of it, so there is nothing to fold. DeepSeek-V2 divides the sum by \(\sqrt{128 + 64}\). Values come from the latent alone, so \(W_{UV,j}\) still runs once after averaging and can fold into \(W_O\).</p>
+<p data-l5="2">The first is Part 3’s absorbed score: no rotation touches it, so \(W_{UK,j}\) still folds into the query once per step. The second is ordinary RoPE on a 64-number key: \(k^R_i\) is cached already rotated, with no matrix after it, so only the query’s \(R_t\) is applied, once per step, and there is nothing to fold. DeepSeek-V2 divides the sum by \(\sqrt{128 + 64}\), the key’s full length. Values come from the latent alone, so \(W_{UV,j}\) still runs once after averaging and can fold into \(W_O\).</p>
 </div>
 
 <div class="wide">
@@ -287,22 +287,22 @@ $$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= \bigl(W_{UK,j}^{\bold
 <text x="20" y="180" text-anchor="start" class="mla-nd">head 1</text>
 <rect x="150" y="160" width="355.56" height="26" rx="3" class="mla-fwd-bar mla-dq"/>
 <rect x="505.56" y="160" width="44.44" height="26" rx="3" class="mla-rope-q mla-dq"/>
-<text x="327.78" y="181" text-anchor="middle" class="mla-nd mla-onbar">absorbed <tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">1</tspan><tspan dy="-7"> · 512</tspan></text>
+<text x="327.78" y="181" text-anchor="middle" class="mla-nd mla-onbar">absorbed <tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">1</tspan><tspan class="mla-nsub mla-sup" dy="-17">C</tspan><tspan dy="10"> · 512</tspan></text>
 <text x="20" y="222" text-anchor="start" class="mla-nd">head 2</text>
 <rect x="150" y="202" width="355.56" height="26" rx="3" class="mla-fwd-bar mla-dq"/>
 <rect x="505.56" y="202" width="44.44" height="26" rx="3" class="mla-rope-q mla-dq"/>
-<text x="327.78" y="223" text-anchor="middle" class="mla-nd mla-onbar">absorbed <tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">2</tspan><tspan dy="-7"> · 512</tspan></text>
+<text x="327.78" y="223" text-anchor="middle" class="mla-nd mla-onbar">absorbed <tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">2</tspan><tspan class="mla-nsub mla-sup" dy="-17">C</tspan><tspan dy="10"> · 512</tspan></text>
 <text x="60" y="266" text-anchor="middle" class="mla-nt">⋮</text>
 <text x="327.78" y="266" text-anchor="middle" class="mla-nt">⋮</text>
 <text x="20" y="306" text-anchor="start" class="mla-nd">head 32</text>
 <rect x="150" y="286" width="355.56" height="26" rx="3" class="mla-fwd-bar mla-dq"/>
 <rect x="505.56" y="286" width="44.44" height="26" rx="3" class="mla-rope-q mla-dq"/>
-<text x="327.78" y="307" text-anchor="middle" class="mla-nd mla-onbar">absorbed <tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">32</tspan><tspan dy="-7"> · 512</tspan></text>
-<text x="300" y="366" text-anchor="middle" class="mla-nd t-red">per head: 512 + 64 MACs per earlier token</text>
+<text x="327.78" y="307" text-anchor="middle" class="mla-nd mla-onbar">absorbed <tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">32</tspan><tspan class="mla-nsub mla-sup" dy="-17">C</tspan><tspan dy="10"> · 512</tspan></text>
+<text x="300" y="366" text-anchor="middle" class="mla-nd t-red">per head: 512 + 64 MACs for the score</text>
 <text x="300" y="402" text-anchor="middle" class="mla-nd">the 576 cached numbers serve all 32 heads</text>
 </svg>
 <div class="legend"><span><i class="chip" style="--c:var(--green)"></i>cached latent</span><span><i class="chip" style="--c:var(--orange)"></i>position, rotated</span><span><i class="chip" style="--c:var(--blue)"></i>absorbed content query</span></div>
-<figcaption>Figure 2. Every head reads the same cached entry, drawn to scale: its absorbed content query against the 512-number latent, and its own rotated 64-number query against the shared position key.</figcaption>
+<figcaption>Figure 2. Every head reads the same cached entry, drawn to scale: its absorbed content query against the 512-number latent, and its own rotated 64-number query \(R_t\, q^R_j\), in orange, against the shared position key.</figcaption>
 </figure>
 </div>
 </section>
@@ -310,7 +310,7 @@ $$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= \bigl(W_{UK,j}^{\bold
 <section class="mla-section" id="mla-dr-cost">
 <div class="prose">
 <h2>What it costs</h2>
-<p data-l5="3">Per earlier token, each head now does 512 + 64 MACs for its score and 512 for averaging: 4.25 times the arithmetic of ordinary attention at 32 heads, while reading 1,152 bytes instead of 16 KiB. Decoding one token at a time is usually limited by memory bandwidth, not arithmetic. An <a href="https://www.nvidia.com/en-us/data-center/h100/">H100</a> does about 148 MACs in the time it reads one byte (989.5 dense BF16 TFLOPS, 3.35 TB/s); ordinary attention does 0.5 per byte. MLA’s MACs per byte grow with the number of heads, because every head reuses the same cached entry:</p>
+<p data-l5="3">Per earlier token, each head now does 512 + 64 MACs for its score and 512 for averaging: 4.25 times the arithmetic of ordinary attention, while reading 1,152 bytes instead of 16 KiB at 32 heads. Decoding one token at a time is usually limited by memory bandwidth, not arithmetic. An <a href="https://www.nvidia.com/en-us/data-center/h100/">H100 SXM</a> does about 148 MACs in the time it reads one byte (989.5 dense BF16 TFLOPS, 3.35 TB/s); ordinary attention does 0.5 per byte. MLA’s MACs per byte grow with the number of heads, because every head reuses the same cached entry:</p>
 </div>
 
 <div class="wide">
@@ -322,7 +322,7 @@ $$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= \bigl(W_{UK,j}^{\bold
 <p class="mla-small mla-eq" id="mla-ds-mha"></p>
 <p class="mla-small mla-eq" id="mla-ds-mla"></p>
 <p class="mla-k" id="mla-ds-speed" aria-live="polite"></p>
-<figcaption>Attention over the cache only, one earlier token, one layer, 128-number heads, FP16. Time is the larger of arithmetic time and reading time on an H100; projections and weights are left out. DeepSeek-V2 uses 128 heads.</figcaption>
+<figcaption>Attention over the cache only, one query token, one earlier token, one layer, 128-number heads, FP16. Time is the larger of arithmetic time and reading time on an H100; projections and weights are left out. MACs per byte do not change with batch size, since each sequence reads its own cache. DeepSeek-V2 uses 128 heads.</figcaption>
 </figure>
 </div>
 </section>
@@ -333,9 +333,9 @@ $$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= \bigl(W_{UK,j}^{\bold
 <div class="mla-summary">
 <ul>
 <li><strong>Smaller cache.</strong> MLA caches one shared 512-number latent and one 64-number rotated key per token per layer: 576 numbers instead of 8,192 here. DeepSeek-V2 reports a cache the size of grouped-query attention with only 2.25 groups.</li>
-<li><strong>Absorption survives RoPE.</strong> \(W_{UK}\) folds into the query and \(W_{UV}\) into \(W_O\), so no key or value is ever rebuilt; decoupled RoPE keeps position without breaking that.</li>
+<li><strong>Absorption survives RoPE.</strong> \(W_{UK}\) folds into the query and \(W_{UV}\) into \(W_O\), so during decoding no key or value is rebuilt; decoupled RoPE keeps position without breaking that.</li>
 <li><strong>The trade.</strong> Heads score and average over 512-number latents instead of 128-number keys and values: more arithmetic per earlier token, far fewer bytes read.</li>
-<li><strong>Why it pays in decoding.</strong> Generating one token at a time reads the whole cache for little arithmetic, so memory bandwidth sets the speed. Spending cheap arithmetic to read 14.2 times fewer bytes makes each step faster and fits longer contexts and bigger batches. With enough heads, 256 here, attention turns compute-bound and the extra arithmetic starts to cost time.</li>
+<li><strong>Why it pays in decoding.</strong> Generating one token at a time reads the whole cache for little arithmetic, so memory bandwidth sets the speed. Spending cheap arithmetic to read 14.2 times fewer bytes makes each step faster and fits longer contexts and bigger batches. At DeepSeek-V2’s 128 heads attention already reaches 82% of the ridge; 256 heads, or two query tokens per step as in speculative decoding, push it compute-bound, and the extra arithmetic starts to cost time.</li>
 </ul>
 </div>
 </div>
