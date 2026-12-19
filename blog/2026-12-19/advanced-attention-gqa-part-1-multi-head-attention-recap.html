@@ -767,18 +767,18 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 <section class="mla-section" id="gqa-mha-mech">
 <div class="prose">
 <h2>The mechanics</h2>
-<p data-g1="2">Take <a href="https://huggingface.co/meta-llama/Llama-2-13b-hf">Llama 2 13B</a>. At each layer, every token’s hidden representation \(h\) has 5,120 numbers, and attention splits it into 40 heads of 128 (40 × 128 = 5,120). Head \(j\) has its own \(W_{Q,j}\), \(W_{K,j}\) and \(W_{V,j}\), each 128 × 5,120. For the current token \(t\) and each earlier token \(i\):</p>
+<p data-g1="2">Take <a href="https://huggingface.co/meta-llama/Llama-2-13b-hf">Llama 2 13B</a>. At each layer, attention reads every token’s hidden representation \(h\), the normalized residual stream, 5,120 numbers, and runs 40 heads, each 128 wide (40 × 128 = 5,120). Head \(j\) has its own \(W_{Q,j}\), \(W_{K,j}\) and \(W_{V,j}\), each 128 × 5,120. For the current token \(t\) and each token \(i\) up to and including \(t\) (RoPE left out for now):</p>
 $$\begin{aligned} q_j &= W_{Q,j}\, h_t \\[4pt] k_{j,i} &= W_{K,j}\, h_i \qquad v_{j,i} = W_{V,j}\, h_i \end{aligned}$$
 <p data-g1="2">Each matrix reads all 5,120 numbers, so a head’s 128 numbers are a learned mix of the whole vector, not a slice of it. Each head then scores, normalizes and averages on its own:</p>
 $$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbol{\mathsf{T}}} k_{j,i}}{\sqrt{128}}\Bigr) \\[6pt] o_j &= \sum_i a_{j,i}\, v_{j,i} \end{aligned}$$
-<p data-g1="2">The 40 head outputs are joined end to end into 5,120 numbers, and \(W_O\) (5,120 × 5,120) mixes them back into the residual stream:</p>
+<p data-g1="2">The 40 head outputs are joined end to end into 5,120 numbers, and \(W_O\) (5,120 × 5,120) mixes them into an update that is added to the residual stream:</p>
 $$o = W_O\,[o_1;\, o_2;\, \dots;\, o_{40}]$$
 </div>
 
 <div class="wide">
 <figure id="gqa-fig-mha" class="narrow">
-<svg class="mla-kvfig" viewBox="0 0 600 620" role="img" aria-label="Multi-head attention in Llama 2 13B. One token's h of 5,120 numbers feeds 40 heads; heads 1, 2 and 40 are drawn, with 37 more in between. Each head has its own W Q, W K and W V, making a 128-number query, key and value, and its own softmax, giving a 128-number output. The 40 outputs are joined into 5,120 numbers and mixed by W O. The keys and values are cached: 10,240 numbers per token per layer" xmlns="http://www.w3.org/2000/svg">
-<text x="300" y="30" text-anchor="middle" class="mla-nt t-blue">hidden state <tspan class="mla-nw">h</tspan> · 5,120 numbers</text>
+<svg class="mla-kvfig" viewBox="0 0 600 656" role="img" aria-label="Multi-head attention in Llama 2 13B. One token's h of 5,120 numbers feeds 40 heads; heads 1, 2 and 40 are drawn, with 37 more in between. Each head has its own W Q, W K and W V, making a 128-number query, key and value, and its own softmax, giving a 128-number output. The 40 outputs are joined into 5,120 numbers and mixed by W O. The keys and values are cached: 10,240 numbers per token per layer" xmlns="http://www.w3.org/2000/svg">
+<text x="300" y="30" text-anchor="middle" class="mla-nt t-blue">hidden representation <tspan class="mla-nw">h</tspan> · 5,120</text>
 <rect x="60" y="42" width="480" height="32" rx="4" class="mla-fwd-bar"/><line x1="90" y1="45" x2="90" y2="71" class="mla-cellline"/><line x1="120" y1="45" x2="120" y2="71" class="mla-cellline"/><line x1="150" y1="45" x2="150" y2="71" class="mla-cellline"/><line x1="180" y1="45" x2="180" y2="71" class="mla-cellline"/><line x1="210" y1="45" x2="210" y2="71" class="mla-cellline"/><line x1="240" y1="45" x2="240" y2="71" class="mla-cellline"/><line x1="270" y1="45" x2="270" y2="71" class="mla-cellline"/><line x1="300" y1="45" x2="300" y2="71" class="mla-cellline"/><line x1="330" y1="45" x2="330" y2="71" class="mla-cellline"/><line x1="360" y1="45" x2="360" y2="71" class="mla-cellline"/><line x1="390" y1="45" x2="390" y2="71" class="mla-cellline"/><line x1="420" y1="45" x2="420" y2="71" class="mla-cellline"/><line x1="450" y1="45" x2="450" y2="71" class="mla-cellline"/><line x1="480" y1="45" x2="480" y2="71" class="mla-cellline"/><line x1="510" y1="45" x2="510" y2="71" class="mla-cellline"/>
 <g style="--c:var(--blue)" ><line x1="300" y1="76" x2="96.84" y2="114.33" class="a" stroke-width="2"/><polygon class="h" points="88,116 96.01,109.91 97.68,118.75"/></g>
 <text x="88" y="140" text-anchor="middle" class="mla-nd">head 1</text>
@@ -843,8 +843,9 @@ $$o = W_O\,[o_1;\, o_2;\, \dots;\, o_{40}]$$
 <text x="300" y="470" text-anchor="middle" class="mla-nd">40 head outputs joined · 5,120</text>
 <g style="--c:var(--blue)" ><line x1="300" y1="480" x2="300" y2="491" class="a" stroke-width="2"/><polygon class="h" points="300,500 295.5,491 304.5,491"/></g>
 <rect x="265" y="502" width="70" height="40" rx="6" class="mla-fwd-mat"/><text x="300" y="530" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">O</tspan></text>
-<text x="300" y="572" text-anchor="middle" class="mla-nd">back into the residual stream · 5,120</text>
-<text x="300" y="608" text-anchor="middle" class="mla-nd t-green">cached: 40 × (128 + 128) = 10,240 numbers</text>
+<text x="300" y="572" text-anchor="middle" class="mla-nd">added to the residual stream · 5,120</text>
+<text x="300" y="610" text-anchor="middle" class="mla-nd t-green">cached per token per layer:</text>
+<text x="300" y="642" text-anchor="middle" class="mla-nd t-green">40 × (128 + 128) = 10,240 numbers</text>
 </svg>
 <div class="legend"><span><i class="chip" style="--c:var(--blue)"></i>query and projections</span><span><i class="chip" style="--c:var(--green)"></i>cached keys and values</span></div>
 <figcaption>Figure 1. Multi-head attention in one layer of Llama 2 13B. Every head projects the same \(h\) with its own matrices and runs its own softmax; \(W_O\) mixes the 40 outputs.</figcaption>
