@@ -464,7 +464,7 @@ $$\begin{aligned} (R_{m\theta}\,q)^{\boldsymbol{\mathsf{T}}}(R_{n\theta}\,k) &= 
 
 <div class="prose">
 <p data-s3="3">The relative rotation does change the score, on purpose: it is the position signal.</p>
-<p data-s3="3">This matters for MLA. Values are never rotated, so their projection can still be absorbed, as in <a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">part 2</a>. Keys are rotated between \(W_K h\) and the dot product: the complication part 2 set aside.</p>
+<p data-s3="3">This creates a challenge for implementing MLA, because it affects <a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">matrix absorption</a>, as <a href="/blog/2026-12-18/advanced-attention-mla-part-3-enter-latents.html">Part 3</a> showed: keys are rotated after \(W_K\), so \(W_K\) can no longer be folded into the query. Values are never rotated, so their projection still can.</p>
 </div>
 </section>
 
