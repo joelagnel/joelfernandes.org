@@ -219,8 +219,8 @@ published: true
 <section class="mla-section" id="gqa-before">
 <div class="prose">
 <h2>Before: every head has its own keys and values</h2>
-<p data-g2="1"><a href="/blog/2026-12-19/advanced-attention-gqa-part-1-multi-head-attention-recap.html">Part 1</a> walked through multi-head attention (MHA) with Llama 2 13B. This part switches to <a href="https://huggingface.co/meta-llama/Llama-2-7b-hf">Llama 2 7B</a>, because its attention has exactly the shape of a well-known GQA model we will meet in a moment. Its hidden representation \(h\) has 4,096 numbers, and attention runs 32 heads of 128.</p>
-<p data-g2="1">As in part 1, every head \(j\) projects \(h\) with its own three matrices:</p>
+<p data-g2="1"><a href="/blog/2026-12-19/advanced-attention-gqa-part-1-multi-head-attention-recap.html">Part 1</a> walked through multi-head attention (MHA) with Llama 2 13B. This part switches to <a href="https://huggingface.co/meta-llama/Llama-2-7b-hf">Llama 2 7B</a>, because its query side has exactly the shape of a well-known GQA model we will meet in a moment. Its hidden representation \(h\) has 4,096 numbers, and attention runs 32 heads of 128.</p>
+<p data-g2="1">As in part 1, the current token \(t\) attends to itself and to the earlier tokens \(i\), and every head \(j\) projects \(h\) with its own three matrices:</p>
 $$\begin{aligned} q_j &= W_{Q,j}\, h_t \\[4pt] k_{j,i} &= W_{K,j}\, h_i \qquad v_{j,i} = W_{V,j}\, h_i \end{aligned}$$
 <p data-g2="1">and then scores, normalizes and averages on its own:</p>
 $$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbol{\mathsf{T}}} k_{j,i}}{\sqrt{128}}\Bigr) \\[6pt] o_j &= \sum_i a_{j,i}\, v_{j,i} \end{aligned}$$
@@ -372,7 +372,8 @@ $$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbo
 <section class="mla-section" id="gqa-groups">
 <div class="prose">
 <h2>Group size and compression</h2>
-<p data-g2="3">The group size is the number of query heads that share one key and value head: 32 / 8 = 4 in Llama 3 8B. The cache shrinks by the same factor. Each token now stores 8 keys and 8 values per layer, 2,048 numbers, 4 KiB in FP16: 4 times smaller than MHA. For a full 8,192-token context over 32 layers, that is 1 GiB per sequence instead of 4 GiB.</p>
+<p data-g2="3">The group size is the number of query heads that share one key and value head: 32 / 8 = 4 in Llama 3 8B. The cache shrinks by the same factor. Each token now stores 8 keys and 8 values per layer, 2,048 numbers, 4 KiB in FP16: 4 times smaller than MHA.</p>
+<p data-g2="3">For a full 8,192-token context over 32 layers, that is 1 GiB per sequence instead of 4 GiB.</p>
 <p data-g2="3">The weights shrink too. \(W_K\) and \(W_V\) together hold 8.4M numbers per layer instead of 33.6M, so projecting a new token’s keys and values also costs 4 times less.</p>
 <p data-g2="3">Group size is a dial. A group size of 1 is plain MHA. A group size of 32 puts every head in one group with a single key and value head; that is <a href="https://arxiv.org/abs/1911.02150">multi-query attention</a> (MQA), which saves the most memory but can cost quality. GQA sits in between, and the GQA paper reports quality close to MHA at a speed close to MQA.</p>
 </div>
@@ -381,9 +382,9 @@ $$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbo
 <section class="mla-section" id="gqa-arith">
 <div class="prose">
 <h2>Same arithmetic, fewer bytes</h2>
-<p data-g2="4">Sharing saves memory, not arithmetic. For each earlier token, every one of the 32 heads still does a 128-number dot product for its score and 128 MACs to average its value: 8,192 MACs, exactly as in MHA.</p>
-<p data-g2="4">What changes is how many bytes those MACs need. MHA reads 16 KiB of keys and values per earlier token; GQA reads 4 KiB, and every key and value it loads serves four heads. The arithmetic intensity, MACs per byte read, rises by the group size, from 0.5 to 2.0.</p>
-<p data-g2="4">That matters because decoding is limited by memory bandwidth. As <a href="/blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html">MLA part 5</a> showed, an H100 does about 148 MACs in the time it reads one byte. At 2.0, attention is still waiting on memory, so reading 4 times fewer bytes makes it about 4 times faster. Try other group sizes:</p>
+<p data-g2="4">Inside attention, sharing saves memory, not arithmetic. For each earlier token, every one of the 32 heads still does a 128-number dot product for its score and 128 MACs to average its value: 8,192 MACs, exactly as in MHA.</p>
+<p data-g2="4">What changes is how many bytes those MACs need. MHA reads 16 KiB of keys and values per earlier token per layer; GQA reads 4 KiB, and a kernel that loads each shared key and value once uses it for all four heads. The arithmetic intensity, MACs per byte read, rises by the group size, from 0.5 to 2.0.</p>
+<p data-g2="4">That matters because decoding is limited by memory bandwidth. As <a href="/blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html">MLA part 5</a> showed, an H100 does about 148 MACs in the time it reads one byte. At 2.0, attention is still waiting on memory, so reading 4 times fewer bytes makes the attention step about 4 times faster; the weights, read once per step, are unchanged. Try other group sizes:</p>
 </div>
 
 <div class="wide">
