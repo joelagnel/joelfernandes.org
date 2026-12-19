@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html data-theme="">
 <head>
-<title>[wip] Advanced Attention: MLA, part 2: What if we just cached the hidden representation? - Joel Fernandes</title>
+<title>Advanced Attention: MLA, part 2: What if we just cached the hidden representation? - Joel Fernandes</title>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta name="author" content="Joel Fernandes">
 <meta name="viewport" content="width=device-width">
@@ -59,35 +59,35 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 
 
 
-<li class="recent">2026-12-18 &raquo;<br><a href="/blog/2026-12-18/advanced-attention-mla-part-3-enter-latents.html">[wip] Advanced Attention: MLA, part 3: Enter latents</a></li>
+<li class="recent">2026-12-18 &raquo;<br><a href="/blog/2026-12-18/advanced-attention-mla-part-3-enter-latents.html">Advanced Attention: MLA, part 3: Enter latents</a></li>
 
 
 
 
 
 
-<li class="recent">2026-12-16 &raquo;<br><a href="/blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html">[wip] Advanced Attention: MLA, part 5: Decoupled RoPE</a></li>
+<li class="recent">2026-12-16 &raquo;<br><a href="/blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html">Advanced Attention: MLA, part 5: Decoupled RoPE</a></li>
 
 
 
 
 
 
-<li class="recent">2026-12-16 &raquo;<br><a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html">[wip] Advanced Attention: MLA, part 4: Rotary position embeddings (RoPE)</a></li>
+<li class="recent">2026-12-16 &raquo;<br><a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html">Advanced Attention: MLA, part 4: Rotary position embeddings (RoPE)</a></li>
 
 
 
 
 
 
-<li class="recent">2026-12-15 &raquo;<br><a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">[wip] Advanced Attention: MLA, part 2: What if we just cached the hidden representation?</a></li>
+<li class="recent">2026-12-15 &raquo;<br><a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">Advanced Attention: MLA, part 2: What if we just cached the hidden representation?</a></li>
 
 
 
 
 
 
-<li class="recent">2026-12-14 &raquo;<br><a href="/blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html">[wip] Advanced Attention: MLA, part 1: But what is a latent?</a></li>
+<li class="recent">2026-12-14 &raquo;<br><a href="/blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html">Advanced Attention: MLA, part 1: But what is a latent?</a></li>
 
 
 
@@ -524,7 +524,7 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 
 <p><a href="/">&laquo; Back to Home</a></p>
 
-<h1 class="title">[wip] Advanced Attention: MLA, part 2: What if we just cached the hidden representation?</h1>
+<h1 class="title">Advanced Attention: MLA, part 2: What if we just cached the hidden representation?</h1>
 <p class="meta">15 Dec 2026</p>
 
 
@@ -533,7 +533,7 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 
 <div class="post">
 <nav class="series-box" aria-label="Posts in this series">
-<p class="series-box-title">[wip] Advanced Attention: Multi-Headed Latent Attention (MLA): a 5-part series</p>
+<p class="series-box-title">Advanced Attention: Multi-Headed Latent Attention (MLA): a 5-part series</p>
 <ol><li><a href="/blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html"><strong>But what is a latent?</strong></a> An autoencoder, PCA as a dot product with an interactive simulator, and projections learned from a reconstruction loss.</li><li class="series-current" aria-current="page"><strong>What if we just cached the hidden representation?</strong> <span class="series-here">(this post)</span> Caching Llama 2 7B's attention input instead of its keys and values: half the storage, 32 times the score arithmetic.</li><li><a href="/blog/2026-12-18/advanced-attention-mla-part-3-enter-latents.html"><strong>Enter latents</strong></a> Caching h costs 11.3 times the arithmetic; a small learned latent fixes the cost and still absorbs, until RoPE gets in the way.</li><li><a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html"><strong>Rotary position embeddings (RoPE)</strong></a> Attention has no sense of position; RoPE rotates queries and keys by position, leaves values alone, and why that matters for MLA.</li><li><a href="/blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html"><strong>Decoupled RoPE</strong></a> A small rotated key beside the latent keeps RoPE and absorption together; MLA trades arithmetic for far less memory traffic.</li></ol>
 </nav><style>
 .mla-post{--bg: #fbfbfd; --ink: #1f2937; --ink2: #4b5563; --line: #d7dce3; --panel: #f3f5f9; --grid: #e3e7ee;
