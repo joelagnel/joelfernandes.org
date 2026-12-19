@@ -310,7 +310,16 @@ $$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= \bigl(W_{UK,j}^{\bold
 <section class="mla-section" id="mla-dr-cost">
 <div class="prose">
 <h2>What it costs</h2>
-<p data-l5="3">Per earlier token, each head now does 512 + 64 MACs for its score and 512 for averaging: 4.25 times the arithmetic of ordinary attention, while reading 1,152 bytes instead of 16 KiB at 32 heads. Decoding one token at a time is usually limited by memory bandwidth, not arithmetic. An <a href="https://www.nvidia.com/en-us/data-center/h100/">H100 SXM</a> does about 148 MACs in the time it reads one byte (989.5 dense BF16 TFLOPS, 3.35 TB/s); ordinary attention does 0.5 per byte. MLA’s MACs per byte grow with the number of heads, because every head reuses the same cached entry:</p>
+<p data-l5="3">Take one earlier token at 32 heads. Each head does 512 + 64 MACs for its score and 512 for averaging:</p>
+<div class="mla-ex-wrap"><table class="mla-ex mla-kvt" id="mla-dr-t">
+<thead><tr><th scope="col">one earlier token, 32 heads</th><th scope="col">ordinary</th><th scope="col">MLA</th></tr></thead>
+<tbody>
+<tr><th scope="row">bytes read from the cache</th><td>16 KiB</td><td>1,152 bytes</td></tr>
+<tr><th scope="row">MACs, scores and averaging</th><td>8,192</td><td>34,816</td></tr>
+<tr><th scope="row">MACs per byte read</th><td>0.5</td><td>30.2</td></tr>
+</tbody></table></div>
+<p data-l5="3">MLA does 4.25 times the arithmetic but reads 14.2 times fewer bytes. Which matters depends on the GPU. An <a href="https://www.nvidia.com/en-us/data-center/h100/">H100 SXM</a> does 989.5 trillion dense BF16 operations per second, or about 495 trillion MACs (a MAC is two operations), and reads 3.35 trillion bytes per second. So it does about 148 MACs in the time it reads one byte.</p>
+<p data-l5="3">Below about 148 MACs per byte, the GPU waits on memory, and reading fewer bytes is what makes a step faster. Both columns are far below, so MLA’s attention runs 14.2 times faster. More heads raise MLA’s MACs per byte, because they all reuse the same cached entry:</p>
 </div>
 
 <div class="wide">
