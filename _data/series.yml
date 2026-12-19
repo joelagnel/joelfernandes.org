@@ -48,7 +48,7 @@
       blurb: "Why attention uses several heads, and the equations for Llama 2 13B's 40 heads of 128, with a per-head KV cache."
     - url: /blog/2026-12-19/advanced-attention-gqa-part-2-grouped-query-attention.html
       name: "Grouped-query attention"
-      blurb: "Work in progress: query heads in a group share one key head and one value head."
+      blurb: "Query heads in a group share one key and value head: Llama 3 8B caches 4 times less with the same arithmetic."
     - url: /blog/2026-12-19/advanced-attention-gqa-part-3-gqa-versus-mla.html
       name: "GQA versus MLA"
       blurb: "Work in progress: cache size against arithmetic, for memory-bound decoding."

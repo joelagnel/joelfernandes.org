@@ -5,7 +5,7 @@ date: 2026-12-19 12:30:00 -0500
 categories: [artificial-intelligence, machine-learning, neural-networks, transformers, attention]
 tags: [artificial-intelligence, machine-learning, neural-networks, transformers, attention, kv-cache, gqa, mha]
 author: Joel Fernandes
-description: "Work in progress, part 2 of a series on grouped-query attention: query heads in a group share one key head and one value head."
+description: "Part 2 of a series on grouped-query attention: Llama 2 7B against Llama 3 8B, before and after equations, group size, a 4 times smaller KV cache, and why the same arithmetic over fewer bytes speeds up decoding."
 math: true
 published: true
 ---
@@ -196,6 +196,8 @@ published: true
 .mla-post .mla-kvt thead th:nth-child(n){color: var(--ink); font-weight: 700;}
 .mla-post .mla-kvt td:nth-child(n+2){font-variant-numeric: tabular-nums;}
 @media (max-width: 480px){.mla-post .mla-muted{font-size: 24px;}}
+.mla-post .gqa-qa{fill: color-mix(in srgb, var(--blue) 30%, var(--bg)); stroke: var(--blue); stroke-width: 1.5;}
+.mla-post .gqa-qb{fill: color-mix(in srgb, var(--blue) 10%, var(--bg)); stroke: var(--blue); stroke-width: 1.5;}
 [data-theme="dark"] .mla-post{--bg: #1a1d27; --ink: #d0d0dc; --ink2: #a3a8ba; --line: #343a4d; --panel: #222636; --grid: #2a3042; --blue: #6aa6ff; --green: #4ade80; --gray: #9aa5b5; --purple: #c28bff; --red: #ff7b7b; --amber: #3a3413;}
 .mla-post{background: transparent; font-size: 17px; line-height: 1.6; margin: 0; overflow-x: visible;}
 .mla-post .prose, .mla-post .wide {max-width: none; padding: 0;}
@@ -214,11 +216,255 @@ published: true
 {% raw %}
 <div class="mla-post">
 <main>
-<section class="mla-section" id="gqa-part2">
+<section class="mla-section" id="gqa-before">
 <div class="prose">
-<p>Work in progress. <a href="/blog/2026-12-19/advanced-attention-gqa-part-1-multi-head-attention-recap.html">Part 1</a> gave each of Llama 2 13B’s 40 query heads its own keys and values. This part will rewrite those equations for <a href="https://arxiv.org/abs/2305.13245">grouped-query attention</a>, where a group of query heads shares one key head and one value head, as in Llama 2 70B: its 64 query heads share 8 key and value heads.</p>
+<h2>Before: every head has its own keys and values</h2>
+<p data-g2="1"><a href="/blog/2026-12-19/advanced-attention-gqa-part-1-multi-head-attention-recap.html">Part 1</a> walked through multi-head attention (MHA) with Llama 2 13B. This part switches to <a href="https://huggingface.co/meta-llama/Llama-2-7b-hf">Llama 2 7B</a>, because its attention has exactly the shape of a well-known GQA model we will meet in a moment. Its hidden representation \(h\) has 4,096 numbers, and attention runs 32 heads of 128.</p>
+<p data-g2="1">As in part 1, every head \(j\) projects \(h\) with its own three matrices:</p>
+$$\begin{aligned} q_j &= W_{Q,j}\, h_t \\[4pt] k_{j,i} &= W_{K,j}\, h_i \qquad v_{j,i} = W_{V,j}\, h_i \end{aligned}$$
+<p data-g2="1">and then scores, normalizes and averages on its own:</p>
+$$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbol{\mathsf{T}}} k_{j,i}}{\sqrt{128}}\Bigr) \\[6pt] o_j &= \sum_i a_{j,i}\, v_{j,i} \end{aligned}$$
+<p data-g2="1">Figure 1 draws one row per head. Every row has its own query, its own key and its own value. The keys and values go into the KV cache, so each token stores 32 keys and 32 values per layer: 8,192 numbers, 16 KiB in FP16.</p>
+</div>
+
+<div class="wide">
+<figure id="gqa-fig-before" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 470" role="img" aria-label="Multi-head attention, 32 heads: heads 1 to 4 and 29 to 32 are drawn, each with its own query, key and value of 128 numbers. Cached per token per layer: 32 × (128 + 128) = 8,192 numbers" xmlns="http://www.w3.org/2000/svg">
+<text x="200" y="34" text-anchor="middle" class="mla-nt">queries</text>
+<text x="355" y="34" text-anchor="middle" class="mla-nt">keys</text>
+<text x="485" y="34" text-anchor="middle" class="mla-nt">values</text>
+<text x="20" y="77" text-anchor="start" class="mla-nd">head 1</text>
+<rect x="150" y="56" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
+<text x="200" y="77" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
+<rect x="300" y="56" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
+<text x="355" y="77" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
+<rect x="430" y="56" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
+<text x="485" y="77" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
+<text x="20" y="115" text-anchor="start" class="mla-nd">head 2</text>
+<rect x="150" y="94" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
+<text x="200" y="115" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">2</tspan></text>
+<rect x="300" y="94" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
+<text x="355" y="115" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">2</tspan></text>
+<rect x="430" y="94" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
+<text x="485" y="115" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">2</tspan></text>
+<text x="20" y="153" text-anchor="start" class="mla-nd">head 3</text>
+<rect x="150" y="132" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
+<text x="200" y="153" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">3</tspan></text>
+<rect x="300" y="132" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
+<text x="355" y="153" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">3</tspan></text>
+<rect x="430" y="132" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
+<text x="485" y="153" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">3</tspan></text>
+<text x="20" y="191" text-anchor="start" class="mla-nd">head 4</text>
+<rect x="150" y="170" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
+<text x="200" y="191" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">4</tspan></text>
+<rect x="300" y="170" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
+<text x="355" y="191" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">4</tspan></text>
+<rect x="430" y="170" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
+<text x="485" y="191" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">4</tspan></text>
+<text x="60" y="230" text-anchor="middle" class="mla-nt">⋮</text>
+<text x="200" y="230" text-anchor="middle" class="mla-nt">⋮</text>
+<text x="355" y="230" text-anchor="middle" class="mla-nt">⋮</text>
+<text x="485" y="230" text-anchor="middle" class="mla-nt">⋮</text>
+<text x="20" y="267" text-anchor="start" class="mla-nd">head 29</text>
+<rect x="150" y="246" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
+<text x="200" y="267" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">29</tspan></text>
+<rect x="300" y="246" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
+<text x="355" y="267" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">29</tspan></text>
+<rect x="430" y="246" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
+<text x="485" y="267" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">29</tspan></text>
+<text x="20" y="305" text-anchor="start" class="mla-nd">head 30</text>
+<rect x="150" y="284" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
+<text x="200" y="305" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">30</tspan></text>
+<rect x="300" y="284" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
+<text x="355" y="305" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">30</tspan></text>
+<rect x="430" y="284" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
+<text x="485" y="305" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">30</tspan></text>
+<text x="20" y="343" text-anchor="start" class="mla-nd">head 31</text>
+<rect x="150" y="322" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
+<text x="200" y="343" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">31</tspan></text>
+<rect x="300" y="322" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
+<text x="355" y="343" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">31</tspan></text>
+<rect x="430" y="322" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
+<text x="485" y="343" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">31</tspan></text>
+<text x="20" y="381" text-anchor="start" class="mla-nd">head 32</text>
+<rect x="150" y="360" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
+<text x="200" y="381" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">32</tspan></text>
+<rect x="300" y="360" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
+<text x="355" y="381" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">32</tspan></text>
+<rect x="430" y="360" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
+<text x="485" y="381" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">32</tspan></text>
+<text x="300" y="424" text-anchor="middle" class="mla-nd t-green">cached per token per layer:</text>
+<text x="300" y="456" text-anchor="middle" class="mla-nd t-green">32 × (128 + 128) = 8,192 numbers</text>
+</svg>
+<div class="legend"><span><i class="chip" style="--c:var(--blue)"></i>query</span><span><i class="chip" style="--c:var(--green)"></i>cached key and value</span></div>
+<figcaption>Figure 1. Multi-head attention in Llama 2 7B: every one of the 32 heads has its own query, key and value. Heads 5 to 28 are left out.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="mla-section" id="gqa-after">
+<div class="prose">
+<h2>After: heads share keys and values in groups</h2>
+<p data-g2="2">Here is the idea of grouped-query attention (GQA), from <a href="https://arxiv.org/abs/2305.13245">Ainslie and others (2023)</a>. Keep all 32 queries, so every head still asks its own question. But let a group of neighboring heads read from the same key and the same value.</p>
+<p data-g2="2"><a href="https://huggingface.co/meta-llama/Meta-Llama-3-8B">Llama 3 8B</a> does exactly this. Its attention matches Llama 2 7B’s, 32 query heads of 128, but it has only 8 key heads and 8 value heads. Heads 1 to 4 form group 1 and share one key and one value, heads 5 to 8 form group 2, and so on up to heads 29 to 32 in group 8.</p>
+<p data-g2="2">In equations, head \(j\) belongs to group \(g(j)\), and keys and values now belong to groups instead of heads:</p>
+$$\begin{aligned} g(j) &= \Bigl\lceil \frac{j}{4} \Bigr\rceil \\[6pt] k_{g,i} &= W_{K,g}\, h_i \qquad v_{g,i} = W_{V,g}\, h_i \end{aligned}$$
+<p data-g2="2">The query does not change, \(q_j = W_{Q,j}\, h_t\). Each head still has its own softmax and its own weights \(a_{j,i}\); it just looks up its group’s key and value:</p>
+$$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbol{\mathsf{T}}} k_{g(j),i}}{\sqrt{128}}\Bigr) \\[6pt] o_j &= \sum_i a_{j,i}\, v_{g(j),i} \end{aligned}$$
+<p data-g2="2">Figure 2 draws the same rows after sharing. The queries are untouched, and every four rows now point at one key and one value. Nothing after \(o_j\) changes either: the 32 outputs are joined and mixed by \(W_O\) as before.</p>
+</div>
+
+<div class="wide">
+<figure id="gqa-fig-after" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 470" role="img" aria-label="Grouped-query attention, 32 query heads: heads 1 to 4 and 29 to 32 are drawn. Every head keeps its own query, but heads 1 to 4 share one key and one value, group 1, and heads 29 to 32 share group 8's. Cached per token per layer: 8 × (128 + 128) = 2,048 numbers" xmlns="http://www.w3.org/2000/svg">
+<text x="200" y="34" text-anchor="middle" class="mla-nt">queries</text>
+<text x="355" y="34" text-anchor="middle" class="mla-nt">keys</text>
+<text x="485" y="34" text-anchor="middle" class="mla-nt">values</text>
+<text x="20" y="77" text-anchor="start" class="mla-nd">head 1</text>
+<rect x="150" y="56" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
+<text x="200" y="77" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
+<text x="20" y="115" text-anchor="start" class="mla-nd">head 2</text>
+<rect x="150" y="94" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
+<text x="200" y="115" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">2</tspan></text>
+<text x="20" y="153" text-anchor="start" class="mla-nd">head 3</text>
+<rect x="150" y="132" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
+<text x="200" y="153" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">3</tspan></text>
+<text x="20" y="191" text-anchor="start" class="mla-nd">head 4</text>
+<rect x="150" y="170" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
+<text x="200" y="191" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">4</tspan></text>
+<text x="60" y="230" text-anchor="middle" class="mla-nt">⋮</text>
+<text x="200" y="230" text-anchor="middle" class="mla-nt">⋮</text>
+<text x="355" y="230" text-anchor="middle" class="mla-nt">⋮</text>
+<text x="485" y="230" text-anchor="middle" class="mla-nt">⋮</text>
+<text x="20" y="267" text-anchor="start" class="mla-nd">head 29</text>
+<rect x="150" y="246" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
+<text x="200" y="267" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">29</tspan></text>
+<text x="20" y="305" text-anchor="start" class="mla-nd">head 30</text>
+<rect x="150" y="284" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
+<text x="200" y="305" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">30</tspan></text>
+<text x="20" y="343" text-anchor="start" class="mla-nd">head 31</text>
+<rect x="150" y="322" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
+<text x="200" y="343" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">31</tspan></text>
+<text x="20" y="381" text-anchor="start" class="mla-nd">head 32</text>
+<rect x="150" y="360" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
+<text x="200" y="381" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">32</tspan></text>
+<rect x="300" y="56" width="110" height="142" rx="5" class="mla-cache-bar gqa-kv"/>
+<text x="355" y="123" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
+<text x="355" y="153" text-anchor="middle" class="mla-nd">group 1</text>
+<rect x="430" y="56" width="110" height="142" rx="5" class="mla-cache-bar gqa-kv"/>
+<text x="485" y="123" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
+<text x="485" y="153" text-anchor="middle" class="mla-nd">shared</text>
+<rect x="300" y="246" width="110" height="142" rx="5" class="mla-cache-bar gqa-kv"/>
+<text x="355" y="313" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">8</tspan></text>
+<text x="355" y="343" text-anchor="middle" class="mla-nd">group 8</text>
+<rect x="430" y="246" width="110" height="142" rx="5" class="mla-cache-bar gqa-kv"/>
+<text x="485" y="313" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">8</tspan></text>
+<text x="485" y="343" text-anchor="middle" class="mla-nd">shared</text>
+<text x="300" y="424" text-anchor="middle" class="mla-nd t-green">cached per token per layer:</text>
+<text x="300" y="456" text-anchor="middle" class="mla-nd t-green">8 × (128 + 128) = 2,048 numbers</text>
+</svg>
+<div class="legend"><span><i class="chip" style="--c:var(--blue)"></i>query</span><span><i class="chip" style="--c:var(--green)"></i>shared, cached key and value</span></div>
+<figcaption>Figure 2. Grouped-query attention in Llama 3 8B: 32 queries, but only 8 keys and 8 values, each shared by a group of 4 heads. Groups 2 to 7 are left out.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="mla-section" id="gqa-groups">
+<div class="prose">
+<h2>Group size and compression</h2>
+<p data-g2="3">The group size is the number of query heads that share one key and value head: 32 / 8 = 4 in Llama 3 8B. The cache shrinks by the same factor. Each token now stores 8 keys and 8 values per layer, 2,048 numbers, 4 KiB in FP16: 4 times smaller than MHA. For a full 8,192-token context over 32 layers, that is 1 GiB per sequence instead of 4 GiB.</p>
+<p data-g2="3">The weights shrink too. \(W_K\) and \(W_V\) together hold 8.4M numbers per layer instead of 33.6M, so projecting a new token’s keys and values also costs 4 times less.</p>
+<p data-g2="3">Group size is a dial. A group size of 1 is plain MHA. A group size of 32 puts every head in one group with a single key and value head; that is <a href="https://arxiv.org/abs/1911.02150">multi-query attention</a> (MQA), which saves the most memory but can cost quality. GQA sits in between, and the GQA paper reports quality close to MHA at a speed close to MQA.</p>
+</div>
+</section>
+
+<section class="mla-section" id="gqa-arith">
+<div class="prose">
+<h2>Same arithmetic, fewer bytes</h2>
+<p data-g2="4">Sharing saves memory, not arithmetic. For each earlier token, every one of the 32 heads still does a 128-number dot product for its score and 128 MACs to average its value: 8,192 MACs, exactly as in MHA.</p>
+<p data-g2="4">What changes is how many bytes those MACs need. MHA reads 16 KiB of keys and values per earlier token; GQA reads 4 KiB, and every key and value it loads serves four heads. The arithmetic intensity, MACs per byte read, rises by the group size, from 0.5 to 2.0.</p>
+<p data-g2="4">That matters because decoding is limited by memory bandwidth. As <a href="/blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html">MLA part 5</a> showed, an H100 does about 148 MACs in the time it reads one byte. At 2.0, attention is still waiting on memory, so reading 4 times fewer bytes makes it about 4 times faster. Try other group sizes:</p>
+</div>
+
+<div class="wide">
+<figure class="sim mla-sim" id="gqa-sim" aria-label="Simulator: query heads grouped onto shared key and value heads">
+<svg class="mla-plane" viewBox="0 0 600 180" role="img" aria-label="32 query heads in a row, shaded by group, above the key and value heads each group shares" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="mla-row"><label for="gqa-s-g">Group size</label><output id="gqa-s-g-out">4</output></div>
+<input type="range" id="gqa-s-g" class="mla-range" min="0" max="5" step="1" value="2">
+<hr class="mla-hr">
+<p class="mla-small mla-eq" id="gqa-s-cache"></p>
+<p class="mla-small mla-eq" id="gqa-s-ai"></p>
+<figcaption>Llama 3 8B-sized attention: 32 query heads of 128, 32 layers, FP16. Group size 1 is MHA, 4 is Llama 3 8B, 32 is MQA.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p data-g2="4">Even MQA, with all 32 heads in one group, reaches only 16 MACs per byte, far below 148. For GQA, the limit on group size is quality, not arithmetic. <a href="/blog/2026-12-19/advanced-attention-gqa-part-3-gqa-versus-mla.html">Part 3</a> compares this with MLA, which spends extra arithmetic to shrink the cache further.</p>
 </div>
 </section>
 </main>
+<script>
+// SPDX-License-Identifier: GPL-2.0
+// GQA part 2 simulator: Llama 3 8B-sized attention (32 query heads of 128, 32 layers, 8,192 tokens, FP16) at any group size.
+(function () {
+  'use strict';
+
+  const core = (() => {
+    const NQ = 32, HD = 128, LAYERS = 32, CTX = 8192, FP16 = 2;
+    const GROUPS = [1, 2, 4, 8, 16, 32];
+
+    // cache per token per layer, cache for a full sequence, and attention work per earlier token per layer
+    function costs(g) {
+      const kvHeads = NQ / g, numbers = 2 * kvHeads * HD, bytes = FP16 * numbers, macs = 2 * NQ * HD;
+      return { kv_heads: kvHeads, numbers, bytes, seq: bytes * CTX * LAYERS, macs, ai: macs / bytes };
+    }
+
+    return { NQ, GROUPS, costs };
+  })();
+
+  if (typeof module === 'object' && module.exports) {
+    module.exports = core;
+    return;
+  }
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const num = (v) => v.toLocaleString('en-US');
+  const size = (b) => (b >= 2 ** 30 ? num(b / 2 ** 30) + ' GiB' : num(b / 2 ** 20) + ' MiB');
+
+  function el(tag, attrs, parent, body) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (body !== undefined) e.textContent = body;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  const root = document.getElementById('gqa-sim');
+  if (!root) return;
+  const svg = root.querySelector('svg'), slider = root.querySelector('#gqa-s-g');
+
+  function render() {
+    const g = core.GROUPS[+slider.value], r = core.costs(g), mha = core.costs(1);
+    root.querySelector('#gqa-s-g-out').textContent = String(g);
+    svg.textContent = '';
+    el('text', { x: 12, y: 30, class: 'mla-nd' }, svg, core.NQ + ' query heads');
+    for (let j = 0; j < core.NQ; j++) {
+      el('rect', { x: 12 + 18 * j, y: 44, width: 15, height: 30, rx: 2, class: Math.floor(j / g) % 2 ? 'gqa-qb' : 'gqa-qa' }, svg);
+    }
+    for (let k = 0; k < r.kv_heads; k++) {
+      el('rect', { x: 12 + 18 * g * k, y: 96, width: 18 * g - 3, height: 30, rx: 3, class: 'mla-cache-bar' }, svg);
+    }
+    el('text', { x: 12, y: 160, class: 'mla-nd' }, svg, r.kv_heads + (r.kv_heads === 1 ? ' key and value head' : ' key and value heads'));
+    root.querySelector('#gqa-s-cache').textContent = 'Cache: ' + num(r.numbers) + ' numbers per token per layer, ' + size(r.seq) +
+      ' for 8,192 tokens over 32 layers (' + g + '× smaller than MHA)';
+    root.querySelector('#gqa-s-ai').textContent = 'Attention: ' + num(r.macs) + ' MACs per earlier token at every group size; ' +
+      r.ai.toFixed(1) + ' MACs per byte read (MHA: ' + mha.ai.toFixed(1) + ')';
+  }
+
+  slider.addEventListener('input', render);
+  render();
+})();
+
+</script>
 </div>
 {% endraw %}
