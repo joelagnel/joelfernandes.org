@@ -198,6 +198,10 @@ published: true
 @media (max-width: 480px){.mla-post .mla-muted{font-size: 24px;}}
 .mla-post .gqa-qa{fill: color-mix(in srgb, var(--blue) 30%, var(--bg)); stroke: var(--blue); stroke-width: 1.5;}
 .mla-post .gqa-qb{fill: color-mix(in srgb, var(--blue) 10%, var(--bg)); stroke: var(--blue); stroke-width: 1.5;}
+.mla-post .gqa-fan{stroke: var(--ink2); stroke-width: 1.5; opacity: .7;}
+.mla-post .mla-vbar{stroke-width: 0;}
+.mla-post .mla-vbar.t-blue{fill: var(--blue);}
+.mla-post .mla-vbar.t-orange{fill: var(--orange);}
 [data-theme="dark"] .mla-post{--bg: #1a1d27; --ink: #d0d0dc; --ink2: #a3a8ba; --line: #343a4d; --panel: #222636; --grid: #2a3042; --blue: #6aa6ff; --green: #4ade80; --gray: #9aa5b5; --purple: #c28bff; --red: #ff7b7b; --amber: #3a3413;}
 .mla-post{background: transparent; font-size: 17px; line-height: 1.6; margin: 0; overflow-x: visible;}
 .mla-post .prose, .mla-post .wide {max-width: none; padding: 0;}
@@ -231,68 +235,44 @@ $$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbo
 <figure id="gqa-fig-before" class="narrow">
 <svg class="mla-kvfig" viewBox="0 0 600 470" role="img" aria-label="Multi-head attention, 32 heads: heads 1 to 4 and 29 to 32 are drawn, each with its own query, key and value of 128 numbers. Cached per token per layer: 32 × (128 + 128) = 8,192 numbers" xmlns="http://www.w3.org/2000/svg">
 <text x="200" y="34" text-anchor="middle" class="mla-nt">queries</text>
-<text x="355" y="34" text-anchor="middle" class="mla-nt">keys</text>
-<text x="485" y="34" text-anchor="middle" class="mla-nt">values</text>
+<text x="360" y="34" text-anchor="middle" class="mla-nt">keys</text>
+<text x="500" y="34" text-anchor="middle" class="mla-nt">values</text>
 <text x="20" y="77" text-anchor="start" class="mla-nd">head 1</text>
-<rect x="150" y="56" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
-<text x="200" y="77" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
-<rect x="300" y="56" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
-<text x="355" y="77" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
-<rect x="430" y="56" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
-<text x="485" y="77" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
+<rect x="140" y="56" width="120" height="28" rx="3" class="mla-fwd-bar gqa-q"/><text x="200" y="77" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">1</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="300" y="56" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="360" y="77" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">1</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="440" y="56" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="500" y="77" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">1</tspan><tspan dy="-7"> · 128</tspan></text>
 <text x="20" y="115" text-anchor="start" class="mla-nd">head 2</text>
-<rect x="150" y="94" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
-<text x="200" y="115" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">2</tspan></text>
-<rect x="300" y="94" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
-<text x="355" y="115" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">2</tspan></text>
-<rect x="430" y="94" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
-<text x="485" y="115" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">2</tspan></text>
+<rect x="140" y="94" width="120" height="28" rx="3" class="mla-fwd-bar gqa-q"/><text x="200" y="115" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">2</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="300" y="94" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="360" y="115" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">2</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="440" y="94" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="500" y="115" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">2</tspan><tspan dy="-7"> · 128</tspan></text>
 <text x="20" y="153" text-anchor="start" class="mla-nd">head 3</text>
-<rect x="150" y="132" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
-<text x="200" y="153" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">3</tspan></text>
-<rect x="300" y="132" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
-<text x="355" y="153" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">3</tspan></text>
-<rect x="430" y="132" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
-<text x="485" y="153" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">3</tspan></text>
+<rect x="140" y="132" width="120" height="28" rx="3" class="mla-fwd-bar gqa-q"/><text x="200" y="153" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">3</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="300" y="132" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="360" y="153" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">3</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="440" y="132" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="500" y="153" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">3</tspan><tspan dy="-7"> · 128</tspan></text>
 <text x="20" y="191" text-anchor="start" class="mla-nd">head 4</text>
-<rect x="150" y="170" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
-<text x="200" y="191" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">4</tspan></text>
-<rect x="300" y="170" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
-<text x="355" y="191" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">4</tspan></text>
-<rect x="430" y="170" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
-<text x="485" y="191" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">4</tspan></text>
+<rect x="140" y="170" width="120" height="28" rx="3" class="mla-fwd-bar gqa-q"/><text x="200" y="191" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">4</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="300" y="170" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="360" y="191" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">4</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="440" y="170" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="500" y="191" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">4</tspan><tspan dy="-7"> · 128</tspan></text>
 <text x="60" y="230" text-anchor="middle" class="mla-nt">⋮</text>
 <text x="200" y="230" text-anchor="middle" class="mla-nt">⋮</text>
-<text x="355" y="230" text-anchor="middle" class="mla-nt">⋮</text>
-<text x="485" y="230" text-anchor="middle" class="mla-nt">⋮</text>
+<text x="360" y="230" text-anchor="middle" class="mla-nt">⋮</text>
+<text x="500" y="230" text-anchor="middle" class="mla-nt">⋮</text>
 <text x="20" y="267" text-anchor="start" class="mla-nd">head 29</text>
-<rect x="150" y="246" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
-<text x="200" y="267" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">29</tspan></text>
-<rect x="300" y="246" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
-<text x="355" y="267" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">29</tspan></text>
-<rect x="430" y="246" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
-<text x="485" y="267" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">29</tspan></text>
+<rect x="140" y="246" width="120" height="28" rx="3" class="mla-fwd-bar gqa-q"/><text x="200" y="267" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">29</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="300" y="246" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="360" y="267" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">29</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="440" y="246" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="500" y="267" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">29</tspan><tspan dy="-7"> · 128</tspan></text>
 <text x="20" y="305" text-anchor="start" class="mla-nd">head 30</text>
-<rect x="150" y="284" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
-<text x="200" y="305" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">30</tspan></text>
-<rect x="300" y="284" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
-<text x="355" y="305" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">30</tspan></text>
-<rect x="430" y="284" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
-<text x="485" y="305" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">30</tspan></text>
+<rect x="140" y="284" width="120" height="28" rx="3" class="mla-fwd-bar gqa-q"/><text x="200" y="305" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">30</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="300" y="284" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="360" y="305" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">30</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="440" y="284" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="500" y="305" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">30</tspan><tspan dy="-7"> · 128</tspan></text>
 <text x="20" y="343" text-anchor="start" class="mla-nd">head 31</text>
-<rect x="150" y="322" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
-<text x="200" y="343" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">31</tspan></text>
-<rect x="300" y="322" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
-<text x="355" y="343" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">31</tspan></text>
-<rect x="430" y="322" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
-<text x="485" y="343" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">31</tspan></text>
+<rect x="140" y="322" width="120" height="28" rx="3" class="mla-fwd-bar gqa-q"/><text x="200" y="343" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">31</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="300" y="322" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="360" y="343" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">31</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="440" y="322" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="500" y="343" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">31</tspan><tspan dy="-7"> · 128</tspan></text>
 <text x="20" y="381" text-anchor="start" class="mla-nd">head 32</text>
-<rect x="150" y="360" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
-<text x="200" y="381" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">32</tspan></text>
-<rect x="300" y="360" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
-<text x="355" y="381" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">32</tspan></text>
-<rect x="430" y="360" width="110" height="28" rx="3" class="mla-cache-bar gqa-kv"/>
-<text x="485" y="381" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">32</tspan></text>
+<rect x="140" y="360" width="120" height="28" rx="3" class="mla-fwd-bar gqa-q"/><text x="200" y="381" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">32</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="300" y="360" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="360" y="381" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">32</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="440" y="360" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="500" y="381" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">32</tspan><tspan dy="-7"> · 128</tspan></text>
 <text x="300" y="424" text-anchor="middle" class="mla-nd t-green">cached per token per layer:</text>
 <text x="300" y="456" text-anchor="middle" class="mla-nd t-green">32 × (128 + 128) = 8,192 numbers</text>
 </svg>
@@ -316,56 +296,162 @@ $$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbo
 
 <div class="wide">
 <figure id="gqa-fig-after" class="narrow">
-<svg class="mla-kvfig" viewBox="0 0 600 470" role="img" aria-label="Grouped-query attention, 32 query heads: heads 1 to 4 and 29 to 32 are drawn. Every head keeps its own query, but heads 1 to 4 share one key and one value, group 1, and heads 29 to 32 share group 8's. Cached per token per layer: 8 × (128 + 128) = 2,048 numbers" xmlns="http://www.w3.org/2000/svg">
+<svg class="mla-kvfig" viewBox="0 0 600 470" role="img" aria-label="Grouped-query attention, 32 query heads: heads 1 to 4 and 29 to 32 are drawn. Every head keeps its own query of 128 numbers, but heads 1 to 4 read one shared key and one shared value, group 1, and heads 29 to 32 read group 8's; every key and value is still 128 numbers. Cached per token per layer: 8 × (128 + 128) = 2,048 numbers" xmlns="http://www.w3.org/2000/svg">
 <text x="200" y="34" text-anchor="middle" class="mla-nt">queries</text>
-<text x="355" y="34" text-anchor="middle" class="mla-nt">keys</text>
-<text x="485" y="34" text-anchor="middle" class="mla-nt">values</text>
+<text x="360" y="34" text-anchor="middle" class="mla-nt">keys</text>
+<text x="500" y="34" text-anchor="middle" class="mla-nt">values</text>
 <text x="20" y="77" text-anchor="start" class="mla-nd">head 1</text>
-<rect x="150" y="56" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
-<text x="200" y="77" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
+<rect x="140" y="56" width="120" height="28" rx="3" class="mla-fwd-bar gqa-q"/><text x="200" y="77" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">1</tspan><tspan dy="-7"> · 128</tspan></text>
 <text x="20" y="115" text-anchor="start" class="mla-nd">head 2</text>
-<rect x="150" y="94" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
-<text x="200" y="115" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">2</tspan></text>
+<rect x="140" y="94" width="120" height="28" rx="3" class="mla-fwd-bar gqa-q"/><text x="200" y="115" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">2</tspan><tspan dy="-7"> · 128</tspan></text>
 <text x="20" y="153" text-anchor="start" class="mla-nd">head 3</text>
-<rect x="150" y="132" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
-<text x="200" y="153" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">3</tspan></text>
+<rect x="140" y="132" width="120" height="28" rx="3" class="mla-fwd-bar gqa-q"/><text x="200" y="153" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">3</tspan><tspan dy="-7"> · 128</tspan></text>
 <text x="20" y="191" text-anchor="start" class="mla-nd">head 4</text>
-<rect x="150" y="170" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
-<text x="200" y="191" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">4</tspan></text>
+<rect x="140" y="170" width="120" height="28" rx="3" class="mla-fwd-bar gqa-q"/><text x="200" y="191" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">4</tspan><tspan dy="-7"> · 128</tspan></text>
 <text x="60" y="230" text-anchor="middle" class="mla-nt">⋮</text>
 <text x="200" y="230" text-anchor="middle" class="mla-nt">⋮</text>
-<text x="355" y="230" text-anchor="middle" class="mla-nt">⋮</text>
-<text x="485" y="230" text-anchor="middle" class="mla-nt">⋮</text>
+<text x="360" y="230" text-anchor="middle" class="mla-nt">⋮</text>
+<text x="500" y="230" text-anchor="middle" class="mla-nt">⋮</text>
 <text x="20" y="267" text-anchor="start" class="mla-nd">head 29</text>
-<rect x="150" y="246" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
-<text x="200" y="267" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">29</tspan></text>
+<rect x="140" y="246" width="120" height="28" rx="3" class="mla-fwd-bar gqa-q"/><text x="200" y="267" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">29</tspan><tspan dy="-7"> · 128</tspan></text>
 <text x="20" y="305" text-anchor="start" class="mla-nd">head 30</text>
-<rect x="150" y="284" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
-<text x="200" y="305" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">30</tspan></text>
+<rect x="140" y="284" width="120" height="28" rx="3" class="mla-fwd-bar gqa-q"/><text x="200" y="305" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">30</tspan><tspan dy="-7"> · 128</tspan></text>
 <text x="20" y="343" text-anchor="start" class="mla-nd">head 31</text>
-<rect x="150" y="322" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
-<text x="200" y="343" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">31</tspan></text>
+<rect x="140" y="322" width="120" height="28" rx="3" class="mla-fwd-bar gqa-q"/><text x="200" y="343" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">31</tspan><tspan dy="-7"> · 128</tspan></text>
 <text x="20" y="381" text-anchor="start" class="mla-nd">head 32</text>
-<rect x="150" y="360" width="100" height="28" rx="3" class="mla-fwd-bar gqa-q"/>
-<text x="200" y="381" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">32</tspan></text>
-<rect x="300" y="56" width="110" height="142" rx="5" class="mla-cache-bar gqa-kv"/>
-<text x="355" y="123" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
-<text x="355" y="153" text-anchor="middle" class="mla-nd">group 1</text>
-<rect x="430" y="56" width="110" height="142" rx="5" class="mla-cache-bar gqa-kv"/>
-<text x="485" y="123" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
-<text x="485" y="153" text-anchor="middle" class="mla-nd">shared</text>
-<rect x="300" y="246" width="110" height="142" rx="5" class="mla-cache-bar gqa-kv"/>
-<text x="355" y="313" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">8</tspan></text>
-<text x="355" y="343" text-anchor="middle" class="mla-nd">group 8</text>
-<rect x="430" y="246" width="110" height="142" rx="5" class="mla-cache-bar gqa-kv"/>
-<text x="485" y="313" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">8</tspan></text>
-<text x="485" y="343" text-anchor="middle" class="mla-nd">shared</text>
+<rect x="140" y="360" width="120" height="28" rx="3" class="mla-fwd-bar gqa-q"/><text x="200" y="381" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">32</tspan><tspan dy="-7"> · 128</tspan></text>
+<line x1="260" y1="70" x2="300" y2="127" class="gqa-fan"/>
+<line x1="260" y1="108" x2="300" y2="127" class="gqa-fan"/>
+<line x1="260" y1="146" x2="300" y2="127" class="gqa-fan"/>
+<line x1="260" y1="184" x2="300" y2="127" class="gqa-fan"/>
+<rect x="300" y="113" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="360" y="134" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">1</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="440" y="113" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="500" y="134" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">1</tspan><tspan dy="-7"> · 128</tspan></text>
+<text x="360" y="167" text-anchor="middle" class="mla-nd">group 1</text>
+<text x="500" y="167" text-anchor="middle" class="mla-nd">shared</text>
+<line x1="260" y1="260" x2="300" y2="317" class="gqa-fan"/>
+<line x1="260" y1="298" x2="300" y2="317" class="gqa-fan"/>
+<line x1="260" y1="336" x2="300" y2="317" class="gqa-fan"/>
+<line x1="260" y1="374" x2="300" y2="317" class="gqa-fan"/>
+<rect x="300" y="303" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="360" y="324" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">8</tspan><tspan dy="-7"> · 128</tspan></text>
+<rect x="440" y="303" width="120" height="28" rx="3" class="mla-cache-bar gqa-kv"/><text x="500" y="324" text-anchor="middle" class="mla-nd mla-onbar"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">8</tspan><tspan dy="-7"> · 128</tspan></text>
+<text x="360" y="357" text-anchor="middle" class="mla-nd">group 8</text>
+<text x="500" y="357" text-anchor="middle" class="mla-nd">shared</text>
 <text x="300" y="424" text-anchor="middle" class="mla-nd t-green">cached per token per layer:</text>
 <text x="300" y="456" text-anchor="middle" class="mla-nd t-green">8 × (128 + 128) = 2,048 numbers</text>
 </svg>
 <div class="legend"><span><i class="chip" style="--c:var(--blue)"></i>query</span><span><i class="chip" style="--c:var(--green)"></i>shared, cached key and value</span></div>
 <figcaption>Figure 2. Grouped-query attention in Llama 3 8B: 32 queries, but only 8 keys and 8 values, each shared by a group of 4 heads. Groups 2 to 7 are left out.</figcaption>
 </figure>
+</div>
+</section>
+
+<section class="mla-section" id="gqa-single">
+<div class="prose">
+<h2>Isn’t this going back to the problems that come with single-headed attention?</h2>
+<p data-g2="s">MHA exists because one head has one softmax: a single budget that every question has to share (<a href="/blog/2026-12-19/advanced-attention-gqa-part-1-multi-head-attention-recap.html">part 1</a>). Sharing keys and values can look like a step back toward that. It is not, because GQA never shares the budget.</p>
+<p data-g2="s">Take “bank” in “the river bank”, with the two heads from my <a href="/resources/attention-from-dot-products-to-sparse-part-1.pdf">attention slides</a>: head 1 asks about the topic, river or money, and head 2 asks whether “the” comes right before it. In MHA (Figure 3), each token posts a separate key and value for each head. In GQA (Figure 4), each token posts one key and one value, and both heads read them.</p>
+</div>
+
+<div class="wide">
+<figure id="gqa-fig-toy-mha" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 436" role="img" aria-label="Multi-head attention on the river bank: each token posts a key and a value for each of the two heads. Each head still runs its own softmax with its own 100% budget: head 1 gives the 20.1%, river 45.3%, bank 34.6%; head 2 gives the 75.2%, river 12.4%, bank 12.4%" xmlns="http://www.w3.org/2000/svg">
+<text x="220" y="30" text-anchor="middle" class="mla-nt">“the”</text>
+<text x="360" y="30" text-anchor="middle" class="mla-nt">“river”</text>
+<text x="500" y="30" text-anchor="middle" class="mla-nt">“bank”</text>
+<text x="20" y="71" text-anchor="start" class="mla-nd">head 1 key</text>
+<rect x="165" y="48" width="110" height="32" rx="4" class="mla-cache-bar"/>
+<text x="220" y="71" text-anchor="middle" class="mla-nd mla-onbar">(0, 0)</text>
+<rect x="305" y="48" width="110" height="32" rx="4" class="mla-cache-bar"/>
+<text x="360" y="71" text-anchor="middle" class="mla-nd mla-onbar">(0.9, 0)</text>
+<rect x="445" y="48" width="110" height="32" rx="4" class="mla-cache-bar"/>
+<text x="500" y="71" text-anchor="middle" class="mla-nd mla-onbar">(0.3, 0.3)</text>
+<text x="20" y="115" text-anchor="start" class="mla-nd">head 2 key</text>
+<rect x="165" y="92" width="110" height="32" rx="4" class="mla-cache-bar"/>
+<text x="220" y="115" text-anchor="middle" class="mla-nd mla-onbar">(1, 0)</text>
+<rect x="305" y="92" width="110" height="32" rx="4" class="mla-cache-bar"/>
+<text x="360" y="115" text-anchor="middle" class="mla-nd mla-onbar">(0, 0.3)</text>
+<rect x="445" y="92" width="110" height="32" rx="4" class="mla-cache-bar"/>
+<text x="500" y="115" text-anchor="middle" class="mla-nd mla-onbar">(0, 0.9)</text>
+<text x="300" y="166" text-anchor="middle" class="mla-nd t-green">2 keys and 2 values per token, one per head</text>
+<text x="155" y="210" text-anchor="middle" class="mla-nt">head 1: topic</text>
+<text x="155" y="238" text-anchor="middle" class="mla-nd">q = (0.9, 0.9)</text>
+<rect x="42" y="333.84" width="62" height="22.16" rx="3" class="mla-vbar t-blue"/>
+<text x="73" y="325.84" text-anchor="middle" class="mla-nd">20.1%</text>
+<text x="73" y="384" text-anchor="middle" class="mla-nd">the</text>
+<rect x="124" y="306.19" width="62" height="49.81" rx="3" class="mla-vbar t-blue"/>
+<text x="155" y="298.19" text-anchor="middle" class="mla-nd">45.3%</text>
+<text x="155" y="384" text-anchor="middle" class="mla-nd">river</text>
+<rect x="206" y="317.97" width="62" height="38.03" rx="3" class="mla-vbar t-blue"/>
+<text x="237" y="309.97" text-anchor="middle" class="mla-nd">34.6%</text>
+<text x="237" y="384" text-anchor="middle" class="mla-nd">bank</text>
+<line x1="30" y1="356" x2="280" y2="356" class="mla-base"/>
+<text x="155" y="418" text-anchor="middle" class="mla-nd t-red">own softmax, 100%</text>
+<text x="445" y="210" text-anchor="middle" class="mla-nt">head 2: article</text>
+<text x="445" y="238" text-anchor="middle" class="mla-nd">q = (1.8, 0)</text>
+<rect x="332" y="273.33" width="62" height="82.67" rx="3" class="mla-vbar t-orange"/>
+<text x="363" y="265.33" text-anchor="middle" class="mla-nd">75.2%</text>
+<text x="363" y="384" text-anchor="middle" class="mla-nd">the</text>
+<rect x="414" y="342.33" width="62" height="13.67" rx="3" class="mla-vbar t-orange"/>
+<text x="445" y="334.33" text-anchor="middle" class="mla-nd">12.4%</text>
+<text x="445" y="384" text-anchor="middle" class="mla-nd">river</text>
+<rect x="496" y="342.33" width="62" height="13.67" rx="3" class="mla-vbar t-orange"/>
+<text x="527" y="334.33" text-anchor="middle" class="mla-nd">12.4%</text>
+<text x="527" y="384" text-anchor="middle" class="mla-nd">bank</text>
+<line x1="320" y1="356" x2="570" y2="356" class="mla-base"/>
+<text x="445" y="418" text-anchor="middle" class="mla-nd t-red">own softmax, 100%</text>
+</svg>
+<figcaption>Figure 3. MHA on “the river bank”: each token posts a 2-number key for each head, and each head scores its own keys with its own query and runs its own softmax.</figcaption>
+</figure>
+</div>
+
+<div class="wide">
+<figure id="gqa-fig-toy-gqa" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 392" role="img" aria-label="Grouped-query attention on the river bank: each token posts one shared key and one value, read by both heads. Each head still runs its own softmax with its own 100% budget: head 1 gives the 21.9%, river 49.3%, bank 28.7%; head 2 gives the 75.2%, river 12.4%, bank 12.4%" xmlns="http://www.w3.org/2000/svg">
+<text x="220" y="30" text-anchor="middle" class="mla-nt">“the”</text>
+<text x="360" y="30" text-anchor="middle" class="mla-nt">“river”</text>
+<text x="500" y="30" text-anchor="middle" class="mla-nt">“bank”</text>
+<text x="20" y="71" text-anchor="start" class="mla-nd">shared key</text>
+<rect x="165" y="48" width="110" height="32" rx="4" class="mla-cache-bar"/>
+<text x="220" y="71" text-anchor="middle" class="mla-nd mla-onbar">(0, 1)</text>
+<rect x="305" y="48" width="110" height="32" rx="4" class="mla-cache-bar"/>
+<text x="360" y="71" text-anchor="middle" class="mla-nd mla-onbar">(0.9, 0)</text>
+<rect x="445" y="48" width="110" height="32" rx="4" class="mla-cache-bar"/>
+<text x="500" y="71" text-anchor="middle" class="mla-nd mla-onbar">(0.3, 0)</text>
+<text x="300" y="122" text-anchor="middle" class="mla-nd t-green">1 key and 1 value per token, read by both heads</text>
+<text x="155" y="166" text-anchor="middle" class="mla-nt">head 1: topic</text>
+<text x="155" y="194" text-anchor="middle" class="mla-nd">q = (0.9, 0)</text>
+<rect x="42" y="287.87" width="62" height="24.13" rx="3" class="mla-vbar t-blue"/>
+<text x="73" y="279.87" text-anchor="middle" class="mla-nd">21.9%</text>
+<text x="73" y="340" text-anchor="middle" class="mla-nd">the</text>
+<rect x="124" y="257.75" width="62" height="54.25" rx="3" class="mla-vbar t-blue"/>
+<text x="155" y="249.75" text-anchor="middle" class="mla-nd">49.3%</text>
+<text x="155" y="340" text-anchor="middle" class="mla-nd">river</text>
+<rect x="206" y="280.39" width="62" height="31.61" rx="3" class="mla-vbar t-blue"/>
+<text x="237" y="272.39" text-anchor="middle" class="mla-nd">28.7%</text>
+<text x="237" y="340" text-anchor="middle" class="mla-nd">bank</text>
+<line x1="30" y1="312" x2="280" y2="312" class="mla-base"/>
+<text x="155" y="374" text-anchor="middle" class="mla-nd t-red">own softmax, 100%</text>
+<text x="445" y="166" text-anchor="middle" class="mla-nt">head 2: article</text>
+<text x="445" y="194" text-anchor="middle" class="mla-nd">q = (0, 1.8)</text>
+<rect x="332" y="229.33" width="62" height="82.67" rx="3" class="mla-vbar t-orange"/>
+<text x="363" y="221.33" text-anchor="middle" class="mla-nd">75.2%</text>
+<text x="363" y="340" text-anchor="middle" class="mla-nd">the</text>
+<rect x="414" y="298.33" width="62" height="13.67" rx="3" class="mla-vbar t-orange"/>
+<text x="445" y="290.33" text-anchor="middle" class="mla-nd">12.4%</text>
+<text x="445" y="340" text-anchor="middle" class="mla-nd">river</text>
+<rect x="496" y="298.33" width="62" height="13.67" rx="3" class="mla-vbar t-orange"/>
+<text x="527" y="290.33" text-anchor="middle" class="mla-nd">12.4%</text>
+<text x="527" y="340" text-anchor="middle" class="mla-nd">bank</text>
+<line x1="320" y1="312" x2="570" y2="312" class="mla-base"/>
+<text x="445" y="374" text-anchor="middle" class="mla-nd t-red">own softmax, 100%</text>
+</svg>
+<figcaption>Figure 4. GQA on the same tokens: one shared key per token, keeping the water and filler channels, read by both heads. Each head keeps its own query and its own softmax.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p data-g2="s">Each head still sends its own query through its own softmax, with its own 100%. Head 1 still puts most of its attention on “river”, and head 2 on “the”. A single head asking both questions gave “river” only 22.4%.</p>
+<p data-g2="s">What GQA gives up is room, not budget. The shared key has to carry what both heads look for; here it keeps water and filler but drops money, so head 1’s weights shift a little. Trained models get away with this because their heads’ keys and values overlap heavily: the <a href="https://arxiv.org/abs/2305.13245">GQA paper</a> builds each shared head by averaging its group’s heads, and a short retraining recovers the quality.</p>
 </div>
 </section>
 
