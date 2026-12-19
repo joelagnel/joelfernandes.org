@@ -1,0 +1,224 @@
+---
+layout: post
+title: "Advanced Attention: GQA, part 3: GQA versus MLA"
+date: 2026-12-19 13:00:00 -0500
+categories: [artificial-intelligence, machine-learning, neural-networks, transformers, attention]
+tags: [artificial-intelligence, machine-learning, neural-networks, transformers, attention, kv-cache, gqa, mha]
+author: Joel Fernandes
+description: "Work in progress, part 3 of a series on grouped-query attention: GQA against MLA, KV cache size against arithmetic, for memory-bound decoding."
+math: true
+published: true
+---
+
+<style>
+.mla-post{--bg: #fbfbfd; --ink: #1f2937; --ink2: #4b5563; --line: #d7dce3; --panel: #f3f5f9; --grid: #e3e7ee;
+  --blue: #2563eb; --green: #15803d; --gray: #6b7280; --purple: #9333ea; --red: #dc2626; --amber: #fff3c4;
+  --sans: "Helvetica Neue", Helvetica, Arial, "Segoe UI", system-ui, sans-serif;
+  --serif: Charter, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;}
+.mla-post *{box-sizing: border-box;}
+.mla-post{-webkit-text-size-adjust: 100%;}
+.mla-post{margin: 0; background: var(--bg); color: var(--ink); font-family: var(--serif); font-size: 19px; line-height: 1.62; overflow-x: hidden;}
+.mla-post a{color: var(--blue);}
+.mla-post .prose,.mla-post .wide{margin: 0 auto; padding: 0 16px;}
+.mla-post .prose{max-width: 42rem;}
+.mla-post .wide{max-width: 62rem;}
+.mla-post header.prose{padding-top: 34px;}
+.mla-post h1{font-family: var(--sans); font-size: clamp(28px, 5.2vw, 44px); line-height: 1.12; margin: 0 0 8px; letter-spacing: -0.01em;}
+.mla-post .by{font-family: var(--sans); color: var(--ink2); font-size: 16px; margin: 0 0 4px;}
+.mla-post h2{font-family: var(--sans); font-size: clamp(22px, 3.4vw, 28px); line-height: 1.2; margin: 2.1em 0 .5em; letter-spacing: -0.005em;}
+.mla-post p{margin: .8em 0;}
+.mla-post .cover{margin: 10px auto 6px; max-width: 520px; padding: 0 16px;}
+.mla-post .cover svg{display: block; width: 100%; height: auto;}
+.mla-post figure{margin: 26px 0;}
+.mla-post figure svg{display: block; width: 100%; height: auto;}
+.mla-post figcaption,.mla-post .cap{font-family: var(--sans); font-size: 15px; line-height: 1.45; color: var(--ink2); margin: 8px 0 0;}
+.mla-post .cap{margin: 6px 0;}
+.mla-post .fig-row{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; align-items: end;}
+.mla-post .fig-pair{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 22px; align-items: start;}
+.mla-post .card{border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 12px;}
+.mla-post svg text{font-family: var(--sans);}
+.mla-post .lbl{font: 600 19px var(--sans); fill: var(--ink);}
+.mla-post .big{font-size: 22px;}
+.mla-post .num{font-family: var(--mono); font-weight: 600;}
+.mla-post .cl{font: 500 13px var(--sans); fill: var(--ink2);}
+.mla-post .t-blue{fill: var(--blue);}
+.mla-post .t-green{fill: var(--green);}
+.mla-post .t-gray{fill: var(--gray);}
+.mla-post .t-purple{fill: var(--purple);}
+.mla-post .t-red{fill: var(--red);}
+.mla-post .a{stroke: var(--c); stroke-linecap: round; fill: none;}
+.mla-post .h{fill: var(--c);}
+.mla-post .grid{stroke: var(--grid); stroke-width: 1;}
+.mla-post .axis{stroke: var(--ink2); stroke-width: 1.4; opacity: .55;}
+.mla-post .faint{stroke: var(--grid); fill: none; stroke-width: 1.3;}
+.mla-post .dash{stroke: var(--ink2); stroke-dasharray: 6 6; stroke-width: 1.7; fill: none;}
+.mla-post .arc{stroke: var(--ink2); stroke-width: 2; fill: none; stroke-dasharray: 4 4;}
+.mla-post .box{fill: var(--panel); stroke: var(--line); stroke-width: 2;}
+.mla-post .node{fill: var(--bg); stroke: var(--blue); stroke-width: 2.4;}
+.mla-post .plus{stroke: var(--blue); stroke-width: 2.4; fill: none;}
+.mla-post .hubdisc{fill: color-mix(in srgb, var(--blue) 9%, transparent);}
+.mla-post .handle{fill: var(--purple); stroke: var(--bg); stroke-width: 3;}
+.mla-post math{font-size: 1.12em;}
+.mla-post math[display="block"]{margin: 1.1em 0;}
+.mla-post math .v,.mla-post mi.v{font-weight: 700;}
+.mla-post .eqrow{display: flex; flex-wrap: wrap; gap: 6px 26px; justify-content: center; margin: 1.1em 0 .4em;}
+.mla-post .eqrow math{margin: 0; math-style: normal; font-size: 1.2em;}
+.mla-post .ctrls{display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0;}
+.mla-post .btn,.mla-post .tab{font: 600 17px var(--sans); min-height: 44px; min-width: 88px; padding: 8px 18px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; cursor: pointer; touch-action: manipulation;}
+.mla-post .btn:hover,.mla-post .tab:hover{border-color: var(--blue);}
+.mla-post .btn:focus-visible,.mla-post .tab:focus-visible,.mla-post input:focus-visible{outline: 3px solid var(--blue); outline-offset: 2px;}
+.mla-post .tab{min-width: 0; flex: 1 1 14em; text-align: center;}
+.mla-post .tab[aria-selected="true"]{border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, var(--bg));}
+.mla-post .tabs{display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;}
+.mla-post .sl{display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 10px 0; font: 600 16px var(--sans);}
+.mla-post .sl .t{flex: 1 1 100%; display: flex; justify-content: space-between; gap: 10px;}
+.mla-post .sl input[type=range]{flex: 1 1 180px; min-height: 44px; margin: 0; accent-color: var(--purple);}
+.mla-post .chk{display: flex; align-items: center; gap: 10px; font: 600 16px var(--sans); min-height: 44px; margin: 6px 0;}
+.mla-post .chk input{width: 24px; height: 24px; accent-color: var(--blue);}
+.mla-post output{font-family: var(--mono);}
+.mla-post .readout{font: 500 16px/1.45 var(--sans); margin: 8px 0;}
+.mla-post .legend{display: flex; flex-wrap: wrap; gap: 4px 16px; font: 600 14px var(--sans); margin: 8px 0 0; color: var(--ink2);}
+.mla-post .chip{display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; background: var(--c);}
+.mla-post .sim{border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 14px; margin: 22px 0;}
+.mla-post .ctrlbar{display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 24px; align-items: center; margin-bottom: 12px;}
+.mla-post .ctrlbar .chk{grid-column: 1 / -1;}
+.mla-post .sim-grid{display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 18px; align-items: start;}
+.mla-post svg.plane{background: var(--bg); border-radius: 10px; border: 1px solid var(--line);}
+.mla-post .mini{display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;}
+.mla-post .mini figure{margin: 0;}
+.mla-post .mini svg{background: var(--bg); border-radius: 8px; border: 1px solid var(--line);}
+.mla-post table.scores{width: 100%; border-collapse: collapse; font: 500 15px var(--sans); table-layout: fixed; margin: 8px 0;}
+.mla-post table.scores th,.mla-post table.scores td{border-bottom: 1px solid var(--line); padding: 5px 4px; text-align: left;}
+.mla-post table.scores th[scope=row]{font-weight: 700;}
+.mla-post table.scores .num{text-align: right; font-family: var(--mono);}
+.mla-post table.scores td.pbar{width: 32%;}
+.mla-post table.scores tr.top{background: var(--amber);}
+.mla-post table.scores tr.tgt th{color: var(--green);}
+.mla-post td.pbar{position: relative;}
+.mla-post td.pbar span{position: absolute; left: 0; top: 4px; bottom: 4px; background: color-mix(in srgb, var(--green) 30%, transparent); border-radius: 3px;}
+.mla-post td.pbar b{position: relative; padding-left: 4px; font-family: var(--mono); font-weight: 600;}
+.mla-post .pull{font: 600 clamp(20px, 3vw, 24px)/1.35 var(--sans); border-left: 4px solid var(--purple); padding: 4px 0 4px 16px; margin: 1.4em 0;}
+.mla-post .foot{font: 14px/1.5 var(--sans); color: var(--ink2); margin-top: 3em; padding-bottom: 48px; border-top: 1px solid var(--line); padding-top: 14px;}
+.mla-post .bdg circle{fill: var(--blue); stroke: var(--bg); stroke-width: 2;}
+.mla-post .bdg text{fill: var(--bg); font: 700 13px var(--sans);}
+.mla-post .narrow{max-width: 36rem; margin-left: auto; margin-right: auto;}
+.mla-post [hidden]{display: none !important;}
+@media (max-width: 860px){.mla-post .sim-grid{grid-template-columns: minmax(0, 1fr);}
+.mla-post{font-size: 18px;}}
+@media (max-width: 640px){.mla-post .ctrlbar{grid-template-columns: minmax(0, 1fr);}}
+@media (max-width: 520px){.mla-post .lbl{font-size: 24px;}
+.mla-post .big{font-size: 27px;}
+.mla-post .cl{font-size: 16px;}}
+@media (max-width: 480px){.mla-post table.scores{font-size: 13px;}
+.mla-post table.scores th,.mla-post table.scores td{padding: 5px 2px;}
+.mla-post .sim{padding: 10px; border-radius: 12px;}
+.mla-post .mini{grid-template-columns: minmax(0, 1fr);}}
+@media (prefers-reduced-motion: reduce){.mla-post *{scroll-behavior: auto !important;}}
+.mla-post{--orange: #ea580c;}
+.mla-post .t-orange{fill: var(--orange);}
+.mla-post h3{font-family: var(--sans); font-size: clamp(19px, 2.6vw, 22px); line-height: 1.25; margin: 1.8em 0 .4em;}
+.mla-post .wip{font: 600 15px/1.45 var(--sans); color: var(--ink2); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px;}
+.mla-post .mla-net{display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto;}
+.mla-post .mla-nt{font: 700 24px var(--sans); fill: var(--ink);}
+.mla-post .mla-nd{font: 500 22px var(--sans); fill: var(--ink2);}
+.mla-post .mla-nsym{font: italic 500 28px var(--serif); fill: var(--ink);}
+.mla-post .mla-nw{font-family: var(--serif); font-style: italic; fill: var(--ink);}
+.mla-post .mla-nsub{font-size: 18px; font-style: normal;}
+.mla-post .mla-edge{stroke: var(--gray); stroke-width: 1.2; opacity: .5;}
+.mla-post .mla-latbox{fill: color-mix(in srgb, var(--orange) 10%, var(--panel)); stroke: var(--orange); stroke-width: 2; stroke-dasharray: 7 6;}
+.mla-post .mla-nin{fill: var(--blue);}
+.mla-post .mla-nlat{fill: var(--orange);}
+@media (max-width: 480px){.mla-post .mla-nt{font-size: 26px;}
+.mla-post .mla-nd{font-size: 26px;}
+.mla-post .mla-nsym{font-size: 32px;}
+.mla-post .mla-nsub{font-size: 21px;}}
+.mla-post .mla-t{font: 700 20px var(--sans); fill: var(--ink);}
+.mla-post .mla-s{font: 500 18px var(--sans); fill: var(--ink2);}
+.mla-post .mla-sub{font-size: 18px;}
+.mla-post .mla-sub2{font-size: 18px;}
+.mla-post .mla-fwd-bar{fill: color-mix(in srgb, var(--blue) 22%, var(--bg)); stroke: var(--blue); stroke-width: 2;}
+.mla-post .mla-fwd-mat{fill: color-mix(in srgb, var(--blue) 10%, var(--bg)); stroke: var(--blue); stroke-width: 2;}
+.mla-post .mla-lat-bar{fill: color-mix(in srgb, var(--orange) 45%, var(--bg)); stroke: var(--orange); stroke-width: 2.4;}
+.mla-post .mla-cellline{stroke: var(--bg); stroke-width: 1; opacity: .7;}
+.mla-post .mla-loss{fill: color-mix(in srgb, var(--red) 10%, var(--bg)); stroke: var(--red); stroke-width: 2.4;}
+.mla-post .mla-cmp{fill: none; stroke: var(--gray); stroke-width: 2.4;}
+.mla-post .mla-bar{stroke: var(--red); stroke-width: 2;}
+.mla-post .mla-bwd{fill: none; stroke: var(--red); stroke-width: 2.6; stroke-dasharray: 8 6;}
+.mla-post .mla-bwd-a line{stroke-dasharray: 8 6;}
+.mla-post .mla-ae{max-width: 520px; margin: 0 auto;}
+.mla-post .mla-serif{font-family: var(--serif); font-size: 22px;}
+.mla-post .mla-sim{max-width: 640px; margin-left: auto; margin-right: auto; padding: 18px;}
+.mla-post .mla-sim .mla-plane{display: block; width: 100%; height: auto;}
+.mla-post .mla-ax{stroke: var(--ink2); stroke-width: 1.3; opacity: .6;}
+.mla-post .mla-axis{stroke: var(--orange); stroke-width: 4; stroke-linecap: round;}
+.mla-post .mla-pt{fill: var(--blue);}
+.mla-post .mla-rec{fill: var(--orange);}
+.mla-post .mla-mean{fill: var(--gray); stroke: var(--panel); stroke-width: 2;}
+.mla-post .mla-sim figcaption{font: 500 14px var(--sans); color: var(--ink2); margin: 8px 0 0;}
+.mla-post .mla-legend{display: flex; flex-wrap: wrap; gap: 4px 22px; font: 500 17px var(--sans); color: var(--ink2); margin: 8px 0 14px;}
+.mla-post .mla-dot{display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 8px; vertical-align: -1px;}
+.mla-post .mla-dot-b{background: var(--blue);}
+.mla-post .mla-dot-o{background: var(--orange);}
+.mla-post .mla-row{display: flex; justify-content: space-between; align-items: baseline; font: 600 19px var(--sans); color: var(--ink2);}
+.mla-post .mla-row output{font: 700 21px var(--sans); color: var(--ink);}
+.mla-post .mla-range{width: 100%; min-height: 44px; margin: 6px 0; accent-color: var(--orange);}
+.mla-post .mla-hr{border: 0; border-top: 1px solid var(--line); margin: 12px 0 14px;}
+.mla-post .mla-k{font: 500 17px var(--sans); color: var(--ink2); margin: 0;}
+.mla-post .mla-big{font: 700 34px/1.2 var(--sans); color: var(--green); margin: 4px 0 8px; font-variant-numeric: tabular-nums;}
+.mla-post .mla-hint{font: 500 16px/1.45 var(--sans); color: var(--ink2); margin: 0 0 12px;}
+.mla-post .mla-small{font: 500 14px var(--sans); color: var(--ink2); margin: 0 0 8px;}
+.mla-post .mla-btns{display: flex; flex-wrap: wrap; gap: 8px;}
+.mla-post .mla-sim .mla-btn{font-size: 14px; min-height: 44px; min-width: 0; padding: 6px 12px; color: var(--ink2);}
+@media (max-width: 480px){.mla-post .mla-sim{padding: 8px;}}
+.mla-post .mla-ex-wrap{overflow-x: auto; margin: .6em 0 1em;}
+.mla-post .mla-ex{width: 100%; border-collapse: collapse; font: 500 16px var(--sans);}
+.mla-post .mla-ex th,.mla-post .mla-ex td{border-bottom: 1px solid var(--line); padding: 6px 6px; text-align: left; vertical-align: top;}
+.mla-post .mla-ex thead th{font-weight: 700;}
+.mla-post .mla-ex thead th:nth-child(2){color: var(--green);}
+.mla-post .mla-ex thead th:nth-child(3){color: var(--red);}
+.mla-post .mla-ex tbody th{font-weight: 600; color: var(--ink2);}
+@media (max-width: 480px){.mla-post .mla-ex{font-size: 14px;}
+.mla-post .mla-ex th,.mla-post .mla-ex td{padding: 5px 3px;}
+.mla-post .mla-ex mjx-container{font-size: 88% !important;}}
+@media (max-width: 360px){.mla-post .mla-ex{font-size: 13px;}
+.mla-post .mla-ex th,.mla-post .mla-ex td{padding: 4px 2px;}
+.mla-post .mla-ex mjx-container{font-size: 80% !important;}}
+.mla-post .mla-kvfig{display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto;}
+.mla-post .mla-cache-bar{fill: color-mix(in srgb, var(--green) 24%, var(--bg)); stroke: var(--green); stroke-width: 2;}
+.mla-post .mla-cache-box{fill: none; stroke: var(--green); stroke-width: 2.4; stroke-dasharray: 8 6;}
+.mla-post .mla-ghost{fill: none; stroke: var(--green); stroke-width: 2; stroke-dasharray: 6 6;}
+.mla-post .mla-base{stroke: var(--line); stroke-width: 2;}
+.mla-post .mla-dotop{fill: var(--red);}
+.mla-post .mla-sup{font-weight: 700;}
+.mla-post .mla-muted{font-size: 20px;}
+.mla-post .mla-onbar{fill: var(--ink);}
+.mla-post .mla-kvt thead th:nth-child(n){color: var(--ink); font-weight: 700;}
+.mla-post .mla-kvt td:nth-child(n+2){font-variant-numeric: tabular-nums;}
+@media (max-width: 480px){.mla-post .mla-muted{font-size: 24px;}}
+[data-theme="dark"] .mla-post{--bg: #1a1d27; --ink: #d0d0dc; --ink2: #a3a8ba; --line: #343a4d; --panel: #222636; --grid: #2a3042; --blue: #6aa6ff; --green: #4ade80; --gray: #9aa5b5; --purple: #c28bff; --red: #ff7b7b; --amber: #3a3413;}
+.mla-post{background: transparent; font-size: 17px; line-height: 1.6; margin: 0; overflow-x: visible;}
+.mla-post .prose, .mla-post .wide {max-width: none; padding: 0;}
+.mla-post .cover {padding: 0;}
+.mla-post a, .mla-post a:visited {color: var(--blue);}
+.mla-post a:hover {text-decoration: underline;}
+.mla-post h2 {font-weight: 700; padding: 0; line-height: 1.2;}
+.mla-post p {margin: .8em 0; line-height: 1.6;}
+.mla-post .sim-grid {grid-template-columns: minmax(0, 1fr);}
+.mla-post table.scores {margin: 8px 0;}
+.mla-post table.scores th, .mla-post table.scores td {line-height: 1.3;}
+[data-theme="dark"] .mla-post{--orange: #fb923c;}
+.mla-post h3 {font-weight: 700; padding: 0;}
+</style>
+
+{% raw %}
+<div class="mla-post">
+<main>
+<section class="mla-section" id="gqa-part3">
+<div class="prose">
+<p>Work in progress. This part will compare GQA from <a href="/blog/2026-12-19/advanced-attention-gqa-part-2-grouped-query-attention.html">part 2</a> with MLA from <a href="/blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html">the MLA series</a>: how much each shrinks the KV cache, how much arithmetic each adds per earlier token, and what that trade means for decoding, which is usually limited by memory bandwidth.</p>
+</div>
+</section>
+</main>
+</div>
+{% endraw %}

@@ -39,3 +39,16 @@
     - url: /blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html
       name: "Decoupled RoPE"
       blurb: "A small rotated key beside the latent keeps RoPE and absorption together; MLA trades arithmetic for far less memory traffic."
+
+- key: gqa
+  title: "Advanced Attention: Grouped-Query Attention (GQA)"
+  parts:
+    - url: /blog/2026-12-19/advanced-attention-gqa-part-1-multi-head-attention-recap.html
+      name: "Multi-head attention recap"
+      blurb: "Why attention uses several heads, and the equations for Llama 2 13B's 40 heads of 128, with a per-head KV cache."
+    - url: /blog/2026-12-19/advanced-attention-gqa-part-2-grouped-query-attention.html
+      name: "Grouped-query attention"
+      blurb: "Work in progress: query heads in a group share one key head and one value head."
+    - url: /blog/2026-12-19/advanced-attention-gqa-part-3-gqa-versus-mla.html
+      name: "GQA versus MLA"
+      blurb: "Work in progress: cache size against arithmetic, for memory-bound decoding."
