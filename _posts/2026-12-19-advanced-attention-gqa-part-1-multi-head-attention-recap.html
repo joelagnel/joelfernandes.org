@@ -217,18 +217,23 @@ published: true
 <section class="mla-section" id="gqa-mha-why">
 <div class="prose">
 <h2>Why several heads</h2>
-<p data-g1="1">Grouped-query attention (GQA) changes multi-head attention (MHA), so this part recaps MHA first. One head has one softmax: a single attention budget, shared by everything its query asks. MHA splits the work. Each head has its own query, key and value projections and its own softmax, so it asks its own question and hands back its own answer. Different heads learn different things, much as different neurons in an MLP learn different features; that is the benefit of several heads. For a worked example of what a head’s channels mean, see section 5, “Why several heads”, of my <a href="/resources/attention-from-dot-products-to-sparse-part-1.pdf">attention slides</a>.</p>
+<p data-g1="1">Grouped-query attention (GQA) is a change to multi-head attention (MHA), so let’s start with MHA.</p>
+<p data-g1="1">Think of one attention head as one reader. For the current token, it forms a query, compares it with every token’s key, and turns the scores into weights with one softmax: one budget of attention that adds up to 100%. Everything the query looks for has to share that budget. If “bank” wants to know both which kind of bank it is, river or money, and whether “the” sits right before it, a single head splits its attention between the two questions, and both answers come out weaker.</p>
+<p data-g1="1">MHA gives each question its own reader. Every head has its own query, key and value projections and its own softmax, so it asks its own question and hands back its own answer. Nobody assigns the questions; training finds them. Different heads end up learning different things, much as different neurons in an MLP learn different features. That is the benefit of several heads.</p>
+<p data-g1="1">My <a href="/resources/attention-from-dot-products-to-sparse-part-1.pdf">attention slides</a> work through this with two heads in section 5, “Why several heads”, including which channels each head reads.</p>
 </div>
 </section>
 
 <section class="mla-section" id="gqa-mha-mech">
 <div class="prose">
 <h2>The mechanics</h2>
-<p data-g1="2">Take <a href="https://huggingface.co/meta-llama/Llama-2-13b-hf">Llama 2 13B</a>. At each layer, attention reads every token’s hidden representation \(h\), the normalized residual stream, 5,120 numbers, and runs 40 heads, each 128 wide (40 × 128 = 5,120). Head \(j\) has its own \(W_{Q,j}\), \(W_{K,j}\) and \(W_{V,j}\), each 128 × 5,120. For the current token \(t\) and each token \(i\) up to and including \(t\) (RoPE left out for now):</p>
+<p data-g1="2">To make it concrete, take <a href="https://huggingface.co/meta-llama/Llama-2-13b-hf">Llama 2 13B</a>. At every layer, each token arrives at attention as a hidden representation \(h\): the normalized residual stream, 5,120 numbers. Attention runs 40 heads on it, each 128 numbers wide, and 40 × 128 = 5,120.</p>
+<p data-g1="2">Each head \(j\) owns three matrices, \(W_{Q,j}\), \(W_{K,j}\) and \(W_{V,j}\), each 128 × 5,120. They turn 5,120 numbers into three short vectors of 128: a query, which the current token \(t\) uses to ask; a key, which every token \(i\) up to and including \(t\) uses to advertise what it holds; and a value, what token \(i\) hands over if the query picks it:</p>
 $$\begin{aligned} q_j &= W_{Q,j}\, h_t \\[4pt] k_{j,i} &= W_{K,j}\, h_i \qquad v_{j,i} = W_{V,j}\, h_i \end{aligned}$$
-<p data-g1="2">Each matrix reads all 5,120 numbers, so a head’s 128 numbers are a learned mix of the whole vector, not a slice of it. Each head then scores, normalizes and averages on its own:</p>
+<p data-g1="2">Llama 2 also rotates queries and keys by position with <a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html">RoPE</a>, which changes nothing in this part. Each matrix reads all 5,120 numbers, so a head’s 128 numbers are a learned mix of the whole vector, not a slice of it.</p>
+<p data-g1="2">Then each head works on its own. It scores its query against every key, scales by \(\sqrt{128}\), and a softmax turns the scores into weights \(a_{j,i}\) that add up to 1. The head’s output is the weighted average of its values:</p>
 $$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbol{\mathsf{T}}} k_{j,i}}{\sqrt{128}}\Bigr) \\[6pt] o_j &= \sum_i a_{j,i}\, v_{j,i} \end{aligned}$$
-<p data-g1="2">The 40 head outputs are joined end to end into 5,120 numbers, and \(W_O\) (5,120 × 5,120) mixes them into an update that is added to the residual stream:</p>
+<p data-g1="2">That leaves 40 outputs of 128 numbers, one answer per head. They are joined end to end into 5,120 numbers, and \(W_O\) (5,120 × 5,120) mixes them into one update that is added to the residual stream:</p>
 $$o = W_O\,[o_1;\, o_2;\, \dots;\, o_{40}]$$
 </div>
 
@@ -310,7 +315,7 @@ $$o = W_O\,[o_1;\, o_2;\, \dots;\, o_{40}]$$
 </div>
 
 <div class="prose">
-<p data-g1="2">Every head has its own keys and values, so decoding caches 40 keys and 40 values per token per layer: 2 × 40 × 128 = 10,240 numbers, 20 KiB in FP16, or 3.1 GiB for one 4,096-token sequence across 40 layers. <a href="/blog/2026-12-19/advanced-attention-gqa-part-2-grouped-query-attention.html">Part 2</a> replaces the per-head \(W_{K,j}\) and \(W_{V,j}\) with ones that a group of query heads shares.</p>
+<p data-g1="2">One more detail matters for GQA. When the model generates text one token at a time, earlier tokens’ keys and values never change, so they are computed once and kept in the KV cache. Every head has its own, so each token stores 40 keys and 40 values per layer: 2 × 40 × 128 = 10,240 numbers, 20 KiB in FP16. For one 4,096-token sequence across 40 layers that is 3.1 GiB, all of it read back for every new token. <a href="/blog/2026-12-19/advanced-attention-gqa-part-2-grouped-query-attention.html">Part 2</a> shrinks it by letting a group of query heads share one key head and one value head.</p>
 </div>
 </section>
 </main>
