@@ -382,9 +382,10 @@ $$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbo
 <section class="mla-section" id="gqa-arith">
 <div class="prose">
 <h2>Same arithmetic, fewer bytes</h2>
-<p data-g2="4">Inside attention, sharing saves memory, not arithmetic. For each earlier token, every one of the 32 heads still does a 128-number dot product for its score and 128 MACs to average its value: 8,192 MACs, exactly as in MHA.</p>
-<p data-g2="4">What changes is how many bytes those MACs need. MHA reads 16 KiB of keys and values per earlier token per layer; GQA reads 4 KiB, and a kernel that loads each shared key and value once uses it for all four heads. The arithmetic intensity, MACs per byte read, rises by the group size, from 0.5 to 2.0.</p>
-<p data-g2="4">That matters because decoding is limited by memory bandwidth. As <a href="/blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html">MLA part 5</a> showed, an H100 does about 148 MACs in the time it reads one byte. At 2.0, attention is still waiting on memory, so reading 4 times fewer bytes makes the attention step about 4 times faster; the weights, read once per step, are unchanged. Try other group sizes:</p>
+<p data-g2="4">Unlike MLA, the arithmetic doesn’t change with the compression. For each earlier token, every one of the 32 heads still does a 128-number dot product for its score and 128 MACs to average its value: 8,192 MACs per layer, exactly as in MHA.</p>
+<p data-g2="4">What does change is how many bytes those same MACs have to wait for. MHA reads 16 KiB of keys and values per earlier token per layer. GQA reads 4 KiB, because a kernel that loads each shared key and value once uses it for all four heads in the group.</p>
+<p data-g2="4">To compare the two, divide the work by the bytes: MACs per byte read, called the arithmetic intensity. The work stays at 8,192 MACs while the bytes drop 4 times, so the ratio goes from 0.5 to 2.0. The arithmetic is the same; it is just spread over fewer bytes.</p>
+<p data-g2="4">That ratio decides the speed of decoding. As <a href="/blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html">MLA part 5</a> showed, an H100 does about 148 MACs in the time it reads one byte. At 2.0, attention still spends most of its time waiting on memory, so reading 4 times fewer bytes makes the attention step about 4 times faster; the weights, read once per step, are unchanged. Try other group sizes:</p>
 </div>
 
 <div class="wide">
@@ -400,7 +401,7 @@ $$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbo
 </div>
 
 <div class="prose">
-<p data-g2="4">Even MQA, with all 32 heads in one group, reaches only 16 MACs per byte, far below 148. For GQA, the limit on group size is quality, not arithmetic. <a href="/blog/2026-12-19/advanced-attention-gqa-part-3-gqa-versus-mla.html">Part 3</a> compares this with MLA, which spends extra arithmetic to shrink the cache further.</p>
+<p data-g2="4">Even MQA, with all 32 heads in one group, does only 16 MACs per byte read, far below 148. So GQA can shrink the cache all the way without arithmetic becoming the bottleneck; what limits the group size is quality. <a href="/blog/2026-12-19/advanced-attention-gqa-part-3-gqa-versus-mla.html">Part 3</a> compares this with MLA, which does more arithmetic per earlier token in exchange for an even smaller cache.</p>
 </div>
 </section>
 </main>
