@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html data-theme="">
+<head>
+<title>Advanced Attention: GQA, part 1: Multi-head attention recap - Joel Fernandes</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="author" content="Joel Fernandes">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="/page.css">
+<link rel="stylesheet" href="/css/syntax.css">
+<link rel="stylesheet" href="/css/main.css">
+
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['$', '$'], ['\\(', '\\)']],
+    displayMath: [['$$', '$$'], ['\\[', '\\]']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+mjx-container[jax="CHTML"] { color: inherit; }
+mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; overflow-y: hidden; }
+</style>
+
+</head>
+<body>
+
+<div class="page">
+
+<div class="navmobile">
+<b>Joel's site:</b>
+<a href="/">Home</a> <span class="navsep">&middot;</span>
+<a href="/joel/">Resume</a> <span class="navsep">&middot;</span>
+<a href="/technical.html">Technical Posts</a> <span class="navsep">&middot;</span>
+<a href="/personal.html">Personal Posts</a> <span class="navsep">&middot;</span>
+<a href="/how.html">How!</a> <span class="navsep">&middot;</span>
+<a href="/simulators.html">Simulators</a>
+</div>
+
+<div class="nav">
+<p class="navhdr">Joel's site:</p>
+<a href="/">Home</a><br>
+<a href="/joel/">Resume</a><br>
+<a href="/technical.html">Technical Posts</a><br>
+<a href="/personal.html">Personal Posts</a><br>
+<a href="/how.html">How!</a><br>
+<a href="/simulators.html">Simulators</a><br>
+</div>
+
+<div class="recent">
+<p class="navhdr">Recent technical posts:</p>
+<ul>
+
+
+
+
+<li class="recent">2026-12-19 &raquo;<br><a href="/blog/2026-12-19/advanced-attention-gqa-part-3-gqa-versus-mla.html">Advanced Attention: GQA, part 3: GQA versus MLA</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-19 &raquo;<br><a href="/blog/2026-12-19/advanced-attention-gqa-part-2-grouped-query-attention.html">Advanced Attention: GQA, part 2: Grouped-query attention</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-19 &raquo;<br><a href="/blog/2026-12-19/advanced-attention-gqa-part-1-multi-head-attention-recap.html">Advanced Attention: GQA, part 1: Multi-head attention recap</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-18 &raquo;<br><a href="/blog/2026-12-18/advanced-attention-mla-part-3-enter-latents.html">Advanced Attention: MLA, part 3: Enter latents</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-16 &raquo;<br><a href="/blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html">Advanced Attention: MLA, part 5: Decoupled RoPE</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-16 &raquo;<br><a href="/blog/2026-12-16/advanced-attention-mla-part-4-rotary-position-embeddings-rope.html">Advanced Attention: MLA, part 4: Rotary position embeddings (RoPE)</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-15 &raquo;<br><a href="/blog/2026-12-15/advanced-attention-mla-part-2-what-if-we-just-cached-the-hidden-representation.html">Advanced Attention: MLA, part 2: What if we just cached the hidden representation?</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-14 &raquo;<br><a href="/blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html">Advanced Attention: MLA, part 1: But what is a latent?</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-14 &raquo;<br><a href="/blog/2026-12-14/weight-tying-in-llms-why-embedding-and-unembedding-can-share-the-same-matrix.html">Weight tying, part 4: why embedding and unembedding can share the same matrix</a></li>
+
+
+
+
+
+
+<li class="recent">2026-12-13 &raquo;<br><a href="/blog/2026-12-13/information-is-surprise-loss-is-surprise.html">Information is surprise. Loss is how surprised, so information is loss.</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</ul>
+
+<hr>
+
+<p class="navhdr">Recent personal posts:</p>
+<ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<li class="recent">2026-03-20 &raquo;<br><a href="/blog/2026-03-20/waymo-san-francisco.html">My First Waymo Ride in San Francisco</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+<li class="recent">2026-02-24 &raquo;<br><a href="/blog/2026-02-24/happy-accidents.html">Happy Accidents</a></li>
+
+
+
+
+
+
+<li class="recent">2026-02-10 &raquo;<br><a href="/blog/2026-02-10/new-york-trip.html">New York Trip - Celebrating 40</a></li>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</ul>
+
+<hr>
+
+<p><a href="/technical.html">All technical posts</a><br>
+<a href="/personal.html">All personal posts</a></p>
+</div>
+
+<div class="site">
+
+<p><a href="/">&laquo; Back to Home</a></p>
+
+<h1 class="title">Advanced Attention: GQA, part 1: Multi-head attention recap</h1>
+<p class="meta">19 Dec 2026</p>
+
+
+<p class="post-tags"><a class="tag" href="/categories.html#artificial-intelligence">Artificial intelligence</a><a class="tag" href="/categories.html#machine-learning">Machine learning</a><a class="tag" href="/categories.html#neural-networks">Neural networks</a><a class="tag" href="/categories.html#transformers">Transformers</a><a class="tag" href="/categories.html#attention">Attention</a></p>
+
+
+<div class="post">
+<nav class="series-box" aria-label="Posts in this series">
+<p class="series-box-title">Advanced Attention: Grouped-Query Attention (GQA): a 3-part series</p>
+<ol><li class="series-current" aria-current="page"><strong>Multi-head attention recap</strong> <span class="series-here">(this post)</span> Why attention uses several heads, and the equations for Llama 2 13B's 40 heads of 128, with a per-head KV cache.</li><li><a href="/blog/2026-12-19/advanced-attention-gqa-part-2-grouped-query-attention.html"><strong>Grouped-query attention</strong></a> Work in progress: query heads in a group share one key head and one value head.</li><li><a href="/blog/2026-12-19/advanced-attention-gqa-part-3-gqa-versus-mla.html"><strong>GQA versus MLA</strong></a> Work in progress: cache size against arithmetic, for memory-bound decoding.</li></ol>
+</nav><style>
+.mla-post{--bg: #fbfbfd; --ink: #1f2937; --ink2: #4b5563; --line: #d7dce3; --panel: #f3f5f9; --grid: #e3e7ee;
+  --blue: #2563eb; --green: #15803d; --gray: #6b7280; --purple: #9333ea; --red: #dc2626; --amber: #fff3c4;
+  --sans: "Helvetica Neue", Helvetica, Arial, "Segoe UI", system-ui, sans-serif;
+  --serif: Charter, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;}
+.mla-post *{box-sizing: border-box;}
+.mla-post{-webkit-text-size-adjust: 100%;}
+.mla-post{margin: 0; background: var(--bg); color: var(--ink); font-family: var(--serif); font-size: 19px; line-height: 1.62; overflow-x: hidden;}
+.mla-post a{color: var(--blue);}
+.mla-post .prose,.mla-post .wide{margin: 0 auto; padding: 0 16px;}
+.mla-post .prose{max-width: 42rem;}
+.mla-post .wide{max-width: 62rem;}
+.mla-post header.prose{padding-top: 34px;}
+.mla-post h1{font-family: var(--sans); font-size: clamp(28px, 5.2vw, 44px); line-height: 1.12; margin: 0 0 8px; letter-spacing: -0.01em;}
+.mla-post .by{font-family: var(--sans); color: var(--ink2); font-size: 16px; margin: 0 0 4px;}
+.mla-post h2{font-family: var(--sans); font-size: clamp(22px, 3.4vw, 28px); line-height: 1.2; margin: 2.1em 0 .5em; letter-spacing: -0.005em;}
+.mla-post p{margin: .8em 0;}
+.mla-post .cover{margin: 10px auto 6px; max-width: 520px; padding: 0 16px;}
+.mla-post .cover svg{display: block; width: 100%; height: auto;}
+.mla-post figure{margin: 26px 0;}
+.mla-post figure svg{display: block; width: 100%; height: auto;}
+.mla-post figcaption,.mla-post .cap{font-family: var(--sans); font-size: 15px; line-height: 1.45; color: var(--ink2); margin: 8px 0 0;}
+.mla-post .cap{margin: 6px 0;}
+.mla-post .fig-row{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; align-items: end;}
+.mla-post .fig-pair{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 22px; align-items: start;}
+.mla-post .card{border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 12px;}
+.mla-post svg text{font-family: var(--sans);}
+.mla-post .lbl{font: 600 19px var(--sans); fill: var(--ink);}
+.mla-post .big{font-size: 22px;}
+.mla-post .num{font-family: var(--mono); font-weight: 600;}
+.mla-post .cl{font: 500 13px var(--sans); fill: var(--ink2);}
+.mla-post .t-blue{fill: var(--blue);}
+.mla-post .t-green{fill: var(--green);}
+.mla-post .t-gray{fill: var(--gray);}
+.mla-post .t-purple{fill: var(--purple);}
+.mla-post .t-red{fill: var(--red);}
+.mla-post .a{stroke: var(--c); stroke-linecap: round; fill: none;}
+.mla-post .h{fill: var(--c);}
+.mla-post .grid{stroke: var(--grid); stroke-width: 1;}
+.mla-post .axis{stroke: var(--ink2); stroke-width: 1.4; opacity: .55;}
+.mla-post .faint{stroke: var(--grid); fill: none; stroke-width: 1.3;}
+.mla-post .dash{stroke: var(--ink2); stroke-dasharray: 6 6; stroke-width: 1.7; fill: none;}
+.mla-post .arc{stroke: var(--ink2); stroke-width: 2; fill: none; stroke-dasharray: 4 4;}
+.mla-post .box{fill: var(--panel); stroke: var(--line); stroke-width: 2;}
+.mla-post .node{fill: var(--bg); stroke: var(--blue); stroke-width: 2.4;}
+.mla-post .plus{stroke: var(--blue); stroke-width: 2.4; fill: none;}
+.mla-post .hubdisc{fill: color-mix(in srgb, var(--blue) 9%, transparent);}
+.mla-post .handle{fill: var(--purple); stroke: var(--bg); stroke-width: 3;}
+.mla-post math{font-size: 1.12em;}
+.mla-post math[display="block"]{margin: 1.1em 0;}
+.mla-post math .v,.mla-post mi.v{font-weight: 700;}
+.mla-post .eqrow{display: flex; flex-wrap: wrap; gap: 6px 26px; justify-content: center; margin: 1.1em 0 .4em;}
+.mla-post .eqrow math{margin: 0; math-style: normal; font-size: 1.2em;}
+.mla-post .ctrls{display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0;}
+.mla-post .btn,.mla-post .tab{font: 600 17px var(--sans); min-height: 44px; min-width: 88px; padding: 8px 18px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; cursor: pointer; touch-action: manipulation;}
+.mla-post .btn:hover,.mla-post .tab:hover{border-color: var(--blue);}
+.mla-post .btn:focus-visible,.mla-post .tab:focus-visible,.mla-post input:focus-visible{outline: 3px solid var(--blue); outline-offset: 2px;}
+.mla-post .tab{min-width: 0; flex: 1 1 14em; text-align: center;}
+.mla-post .tab[aria-selected="true"]{border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, var(--bg));}
+.mla-post .tabs{display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;}
+.mla-post .sl{display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 10px 0; font: 600 16px var(--sans);}
+.mla-post .sl .t{flex: 1 1 100%; display: flex; justify-content: space-between; gap: 10px;}
+.mla-post .sl input[type=range]{flex: 1 1 180px; min-height: 44px; margin: 0; accent-color: var(--purple);}
+.mla-post .chk{display: flex; align-items: center; gap: 10px; font: 600 16px var(--sans); min-height: 44px; margin: 6px 0;}
+.mla-post .chk input{width: 24px; height: 24px; accent-color: var(--blue);}
+.mla-post output{font-family: var(--mono);}
+.mla-post .readout{font: 500 16px/1.45 var(--sans); margin: 8px 0;}
+.mla-post .legend{display: flex; flex-wrap: wrap; gap: 4px 16px; font: 600 14px var(--sans); margin: 8px 0 0; color: var(--ink2);}
+.mla-post .chip{display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; background: var(--c);}
+.mla-post .sim{border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 14px; margin: 22px 0;}
+.mla-post .ctrlbar{display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 24px; align-items: center; margin-bottom: 12px;}
+.mla-post .ctrlbar .chk{grid-column: 1 / -1;}
+.mla-post .sim-grid{display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 18px; align-items: start;}
+.mla-post svg.plane{background: var(--bg); border-radius: 10px; border: 1px solid var(--line);}
+.mla-post .mini{display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;}
+.mla-post .mini figure{margin: 0;}
+.mla-post .mini svg{background: var(--bg); border-radius: 8px; border: 1px solid var(--line);}
+.mla-post table.scores{width: 100%; border-collapse: collapse; font: 500 15px var(--sans); table-layout: fixed; margin: 8px 0;}
+.mla-post table.scores th,.mla-post table.scores td{border-bottom: 1px solid var(--line); padding: 5px 4px; text-align: left;}
+.mla-post table.scores th[scope=row]{font-weight: 700;}
+.mla-post table.scores .num{text-align: right; font-family: var(--mono);}
+.mla-post table.scores td.pbar{width: 32%;}
+.mla-post table.scores tr.top{background: var(--amber);}
+.mla-post table.scores tr.tgt th{color: var(--green);}
+.mla-post td.pbar{position: relative;}
+.mla-post td.pbar span{position: absolute; left: 0; top: 4px; bottom: 4px; background: color-mix(in srgb, var(--green) 30%, transparent); border-radius: 3px;}
+.mla-post td.pbar b{position: relative; padding-left: 4px; font-family: var(--mono); font-weight: 600;}
+.mla-post .pull{font: 600 clamp(20px, 3vw, 24px)/1.35 var(--sans); border-left: 4px solid var(--purple); padding: 4px 0 4px 16px; margin: 1.4em 0;}
+.mla-post .foot{font: 14px/1.5 var(--sans); color: var(--ink2); margin-top: 3em; padding-bottom: 48px; border-top: 1px solid var(--line); padding-top: 14px;}
+.mla-post .bdg circle{fill: var(--blue); stroke: var(--bg); stroke-width: 2;}
+.mla-post .bdg text{fill: var(--bg); font: 700 13px var(--sans);}
+.mla-post .narrow{max-width: 36rem; margin-left: auto; margin-right: auto;}
+.mla-post [hidden]{display: none !important;}
+@media (max-width: 860px){.mla-post .sim-grid{grid-template-columns: minmax(0, 1fr);}
+.mla-post{font-size: 18px;}}
+@media (max-width: 640px){.mla-post .ctrlbar{grid-template-columns: minmax(0, 1fr);}}
+@media (max-width: 520px){.mla-post .lbl{font-size: 24px;}
+.mla-post .big{font-size: 27px;}
+.mla-post .cl{font-size: 16px;}}
+@media (max-width: 480px){.mla-post table.scores{font-size: 13px;}
+.mla-post table.scores th,.mla-post table.scores td{padding: 5px 2px;}
+.mla-post .sim{padding: 10px; border-radius: 12px;}
+.mla-post .mini{grid-template-columns: minmax(0, 1fr);}}
+@media (prefers-reduced-motion: reduce){.mla-post *{scroll-behavior: auto !important;}}
+.mla-post{--orange: #ea580c;}
+.mla-post .t-orange{fill: var(--orange);}
+.mla-post h3{font-family: var(--sans); font-size: clamp(19px, 2.6vw, 22px); line-height: 1.25; margin: 1.8em 0 .4em;}
+.mla-post .wip{font: 600 15px/1.45 var(--sans); color: var(--ink2); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px;}
+.mla-post .mla-net{display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto;}
+.mla-post .mla-nt{font: 700 24px var(--sans); fill: var(--ink);}
+.mla-post .mla-nd{font: 500 22px var(--sans); fill: var(--ink2);}
+.mla-post .mla-nsym{font: italic 500 28px var(--serif); fill: var(--ink);}
+.mla-post .mla-nw{font-family: var(--serif); font-style: italic; fill: var(--ink);}
+.mla-post .mla-nsub{font-size: 18px; font-style: normal;}
+.mla-post .mla-edge{stroke: var(--gray); stroke-width: 1.2; opacity: .5;}
+.mla-post .mla-latbox{fill: color-mix(in srgb, var(--orange) 10%, var(--panel)); stroke: var(--orange); stroke-width: 2; stroke-dasharray: 7 6;}
+.mla-post .mla-nin{fill: var(--blue);}
+.mla-post .mla-nlat{fill: var(--orange);}
+@media (max-width: 480px){.mla-post .mla-nt{font-size: 26px;}
+.mla-post .mla-nd{font-size: 26px;}
+.mla-post .mla-nsym{font-size: 32px;}
+.mla-post .mla-nsub{font-size: 21px;}}
+.mla-post .mla-t{font: 700 20px var(--sans); fill: var(--ink);}
+.mla-post .mla-s{font: 500 18px var(--sans); fill: var(--ink2);}
+.mla-post .mla-sub{font-size: 18px;}
+.mla-post .mla-sub2{font-size: 18px;}
+.mla-post .mla-fwd-bar{fill: color-mix(in srgb, var(--blue) 22%, var(--bg)); stroke: var(--blue); stroke-width: 2;}
+.mla-post .mla-fwd-mat{fill: color-mix(in srgb, var(--blue) 10%, var(--bg)); stroke: var(--blue); stroke-width: 2;}
+.mla-post .mla-lat-bar{fill: color-mix(in srgb, var(--orange) 45%, var(--bg)); stroke: var(--orange); stroke-width: 2.4;}
+.mla-post .mla-cellline{stroke: var(--bg); stroke-width: 1; opacity: .7;}
+.mla-post .mla-loss{fill: color-mix(in srgb, var(--red) 10%, var(--bg)); stroke: var(--red); stroke-width: 2.4;}
+.mla-post .mla-cmp{fill: none; stroke: var(--gray); stroke-width: 2.4;}
+.mla-post .mla-bar{stroke: var(--red); stroke-width: 2;}
+.mla-post .mla-bwd{fill: none; stroke: var(--red); stroke-width: 2.6; stroke-dasharray: 8 6;}
+.mla-post .mla-bwd-a line{stroke-dasharray: 8 6;}
+.mla-post .mla-ae{max-width: 520px; margin: 0 auto;}
+.mla-post .mla-serif{font-family: var(--serif); font-size: 22px;}
+.mla-post .mla-sim{max-width: 640px; margin-left: auto; margin-right: auto; padding: 18px;}
+.mla-post .mla-sim .mla-plane{display: block; width: 100%; height: auto;}
+.mla-post .mla-ax{stroke: var(--ink2); stroke-width: 1.3; opacity: .6;}
+.mla-post .mla-axis{stroke: var(--orange); stroke-width: 4; stroke-linecap: round;}
+.mla-post .mla-pt{fill: var(--blue);}
+.mla-post .mla-rec{fill: var(--orange);}
+.mla-post .mla-mean{fill: var(--gray); stroke: var(--panel); stroke-width: 2;}
+.mla-post .mla-sim figcaption{font: 500 14px var(--sans); color: var(--ink2); margin: 8px 0 0;}
+.mla-post .mla-legend{display: flex; flex-wrap: wrap; gap: 4px 22px; font: 500 17px var(--sans); color: var(--ink2); margin: 8px 0 14px;}
+.mla-post .mla-dot{display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 8px; vertical-align: -1px;}
+.mla-post .mla-dot-b{background: var(--blue);}
+.mla-post .mla-dot-o{background: var(--orange);}
+.mla-post .mla-row{display: flex; justify-content: space-between; align-items: baseline; font: 600 19px var(--sans); color: var(--ink2);}
+.mla-post .mla-row output{font: 700 21px var(--sans); color: var(--ink);}
+.mla-post .mla-range{width: 100%; min-height: 44px; margin: 6px 0; accent-color: var(--orange);}
+.mla-post .mla-hr{border: 0; border-top: 1px solid var(--line); margin: 12px 0 14px;}
+.mla-post .mla-k{font: 500 17px var(--sans); color: var(--ink2); margin: 0;}
+.mla-post .mla-big{font: 700 34px/1.2 var(--sans); color: var(--green); margin: 4px 0 8px; font-variant-numeric: tabular-nums;}
+.mla-post .mla-hint{font: 500 16px/1.45 var(--sans); color: var(--ink2); margin: 0 0 12px;}
+.mla-post .mla-small{font: 500 14px var(--sans); color: var(--ink2); margin: 0 0 8px;}
+.mla-post .mla-btns{display: flex; flex-wrap: wrap; gap: 8px;}
+.mla-post .mla-sim .mla-btn{font-size: 14px; min-height: 44px; min-width: 0; padding: 6px 12px; color: var(--ink2);}
+@media (max-width: 480px){.mla-post .mla-sim{padding: 8px;}}
+.mla-post .mla-ex-wrap{overflow-x: auto; margin: .6em 0 1em;}
+.mla-post .mla-ex{width: 100%; border-collapse: collapse; font: 500 16px var(--sans);}
+.mla-post .mla-ex th,.mla-post .mla-ex td{border-bottom: 1px solid var(--line); padding: 6px 6px; text-align: left; vertical-align: top;}
+.mla-post .mla-ex thead th{font-weight: 700;}
+.mla-post .mla-ex thead th:nth-child(2){color: var(--green);}
+.mla-post .mla-ex thead th:nth-child(3){color: var(--red);}
+.mla-post .mla-ex tbody th{font-weight: 600; color: var(--ink2);}
+@media (max-width: 480px){.mla-post .mla-ex{font-size: 14px;}
+.mla-post .mla-ex th,.mla-post .mla-ex td{padding: 5px 3px;}
+.mla-post .mla-ex mjx-container{font-size: 88% !important;}}
+@media (max-width: 360px){.mla-post .mla-ex{font-size: 13px;}
+.mla-post .mla-ex th,.mla-post .mla-ex td{padding: 4px 2px;}
+.mla-post .mla-ex mjx-container{font-size: 80% !important;}}
+.mla-post .mla-kvfig{display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto;}
+.mla-post .mla-cache-bar{fill: color-mix(in srgb, var(--green) 24%, var(--bg)); stroke: var(--green); stroke-width: 2;}
+.mla-post .mla-cache-box{fill: none; stroke: var(--green); stroke-width: 2.4; stroke-dasharray: 8 6;}
+.mla-post .mla-ghost{fill: none; stroke: var(--green); stroke-width: 2; stroke-dasharray: 6 6;}
+.mla-post .mla-base{stroke: var(--line); stroke-width: 2;}
+.mla-post .mla-dotop{fill: var(--red);}
+.mla-post .mla-sup{font-weight: 700;}
+.mla-post .mla-muted{font-size: 20px;}
+.mla-post .mla-onbar{fill: var(--ink);}
+.mla-post .mla-kvt thead th:nth-child(n){color: var(--ink); font-weight: 700;}
+.mla-post .mla-kvt td:nth-child(n+2){font-variant-numeric: tabular-nums;}
+@media (max-width: 480px){.mla-post .mla-muted{font-size: 24px;}}
+[data-theme="dark"] .mla-post{--bg: #1a1d27; --ink: #d0d0dc; --ink2: #a3a8ba; --line: #343a4d; --panel: #222636; --grid: #2a3042; --blue: #6aa6ff; --green: #4ade80; --gray: #9aa5b5; --purple: #c28bff; --red: #ff7b7b; --amber: #3a3413;}
+.mla-post{background: transparent; font-size: 17px; line-height: 1.6; margin: 0; overflow-x: visible;}
+.mla-post .prose, .mla-post .wide {max-width: none; padding: 0;}
+.mla-post .cover {padding: 0;}
+.mla-post a, .mla-post a:visited {color: var(--blue);}
+.mla-post a:hover {text-decoration: underline;}
+.mla-post h2 {font-weight: 700; padding: 0; line-height: 1.2;}
+.mla-post p {margin: .8em 0; line-height: 1.6;}
+.mla-post .sim-grid {grid-template-columns: minmax(0, 1fr);}
+.mla-post table.scores {margin: 8px 0;}
+.mla-post table.scores th, .mla-post table.scores td {line-height: 1.3;}
+[data-theme="dark"] .mla-post{--orange: #fb923c;}
+.mla-post h3 {font-weight: 700; padding: 0;}
+</style>
+
+
+<div class="mla-post">
+<main>
+<section class="mla-section" id="gqa-mha-why">
+<div class="prose">
+<h2>Why several heads</h2>
+<p data-g1="1">Grouped-query attention (GQA) changes multi-head attention (MHA), so this part recaps MHA first. One head has one softmax: a single attention budget, shared by everything its query asks. MHA splits the work. Each head has its own query, key and value projections and its own softmax, so it asks its own question and hands back its own answer. Different heads learn different things, much as different neurons in an MLP learn different features; that is the benefit of several heads. For a worked example of what a head’s channels mean, see section 5, “Why several heads”, of my <a href="/resources/attention-from-dot-products-to-sparse-part-1.pdf">attention slides</a>.</p>
+</div>
+</section>
+
+<section class="mla-section" id="gqa-mha-mech">
+<div class="prose">
+<h2>The mechanics</h2>
+<p data-g1="2">Take <a href="https://huggingface.co/meta-llama/Llama-2-13b-hf">Llama 2 13B</a>. At each layer, every token’s hidden representation \(h\) has 5,120 numbers, and attention splits it into 40 heads of 128 (40 × 128 = 5,120). Head \(j\) has its own \(W_{Q,j}\), \(W_{K,j}\) and \(W_{V,j}\), each 128 × 5,120. For the current token \(t\) and each earlier token \(i\):</p>
+$$\begin{aligned} q_j &= W_{Q,j}\, h_t \\[4pt] k_{j,i} &= W_{K,j}\, h_i \qquad v_{j,i} = W_{V,j}\, h_i \end{aligned}$$
+<p data-g1="2">Each matrix reads all 5,120 numbers, so a head’s 128 numbers are a learned mix of the whole vector, not a slice of it. Each head then scores, normalizes and averages on its own:</p>
+$$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbol{\mathsf{T}}} k_{j,i}}{\sqrt{128}}\Bigr) \\[6pt] o_j &= \sum_i a_{j,i}\, v_{j,i} \end{aligned}$$
+<p data-g1="2">The 40 head outputs are joined end to end into 5,120 numbers, and \(W_O\) (5,120 × 5,120) mixes them back into the residual stream:</p>
+$$o = W_O\,[o_1;\, o_2;\, \dots;\, o_{40}]$$
+</div>
+
+<div class="wide">
+<figure id="gqa-fig-mha" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 620" role="img" aria-label="Multi-head attention in Llama 2 13B. One token's h of 5,120 numbers feeds 40 heads; heads 1, 2 and 40 are drawn, with 37 more in between. Each head has its own W Q, W K and W V, making a 128-number query, key and value, and its own softmax, giving a 128-number output. The 40 outputs are joined into 5,120 numbers and mixed by W O. The keys and values are cached: 10,240 numbers per token per layer" xmlns="http://www.w3.org/2000/svg">
+<text x="300" y="30" text-anchor="middle" class="mla-nt t-blue">hidden state <tspan class="mla-nw">h</tspan> · 5,120 numbers</text>
+<rect x="60" y="42" width="480" height="32" rx="4" class="mla-fwd-bar"/><line x1="90" y1="45" x2="90" y2="71" class="mla-cellline"/><line x1="120" y1="45" x2="120" y2="71" class="mla-cellline"/><line x1="150" y1="45" x2="150" y2="71" class="mla-cellline"/><line x1="180" y1="45" x2="180" y2="71" class="mla-cellline"/><line x1="210" y1="45" x2="210" y2="71" class="mla-cellline"/><line x1="240" y1="45" x2="240" y2="71" class="mla-cellline"/><line x1="270" y1="45" x2="270" y2="71" class="mla-cellline"/><line x1="300" y1="45" x2="300" y2="71" class="mla-cellline"/><line x1="330" y1="45" x2="330" y2="71" class="mla-cellline"/><line x1="360" y1="45" x2="360" y2="71" class="mla-cellline"/><line x1="390" y1="45" x2="390" y2="71" class="mla-cellline"/><line x1="420" y1="45" x2="420" y2="71" class="mla-cellline"/><line x1="450" y1="45" x2="450" y2="71" class="mla-cellline"/><line x1="480" y1="45" x2="480" y2="71" class="mla-cellline"/><line x1="510" y1="45" x2="510" y2="71" class="mla-cellline"/>
+<g style="--c:var(--blue)" ><line x1="300" y1="76" x2="96.84" y2="114.33" class="a" stroke-width="2"/><polygon class="h" points="88,116 96.01,109.91 97.68,118.75"/></g>
+<text x="88" y="140" text-anchor="middle" class="mla-nd">head 1</text>
+<rect x="26" y="157" width="40" height="38" rx="6" class="mla-fwd-mat"/><text x="46" y="184" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">Q</tspan></text>
+<g style="--c:var(--blue)" ><line x1="46" y1="196" x2="46" y2="213" class="a" stroke-width="2"/><polygon class="h" points="46,222 41.5,213 50.5,213"/></g>
+<rect x="32" y="224" width="28" height="26" rx="4" class="mla-fwd-bar"/>
+<text x="46" y="280" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
+<rect x="68" y="157" width="40" height="38" rx="6" class="mla-fwd-mat"/><text x="88" y="184" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">K</tspan></text>
+<g style="--c:var(--blue)" ><line x1="88" y1="196" x2="88" y2="213" class="a" stroke-width="2"/><polygon class="h" points="88,222 83.5,213 92.5,213"/></g>
+<rect x="74" y="224" width="28" height="26" rx="4" class="mla-cache-bar"/>
+<text x="88" y="280" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
+<rect x="110" y="157" width="40" height="38" rx="6" class="mla-fwd-mat"/><text x="130" y="184" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">V</tspan></text>
+<g style="--c:var(--blue)" ><line x1="130" y1="196" x2="130" y2="213" class="a" stroke-width="2"/><polygon class="h" points="130,222 125.5,213 134.5,213"/></g>
+<rect x="116" y="224" width="28" height="26" rx="4" class="mla-cache-bar"/>
+<text x="130" y="280" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">1</tspan></text>
+<text x="88" y="314" text-anchor="middle" class="mla-nd">128 each</text>
+<text x="88" y="342" text-anchor="middle" class="mla-nd t-red">own</text>
+<text x="88" y="368" text-anchor="middle" class="mla-nd t-red">softmax</text>
+<g style="--c:var(--ink2)" ><line x1="88" y1="376" x2="88" y2="387" class="a" stroke-width="2"/><polygon class="h" points="88,396 83.5,387 92.5,387"/></g>
+<g style="--c:var(--blue)" ><line x1="300" y1="76" x2="239.76" y2="111.44" class="a" stroke-width="2"/><polygon class="h" points="232,116 237.48,107.56 242.04,115.32"/></g>
+<text x="232" y="140" text-anchor="middle" class="mla-nd">head 2</text>
+<rect x="170" y="157" width="40" height="38" rx="6" class="mla-fwd-mat"/><text x="190" y="184" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">Q</tspan></text>
+<g style="--c:var(--blue)" ><line x1="190" y1="196" x2="190" y2="213" class="a" stroke-width="2"/><polygon class="h" points="190,222 185.5,213 194.5,213"/></g>
+<rect x="176" y="224" width="28" height="26" rx="4" class="mla-fwd-bar"/>
+<text x="190" y="280" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">2</tspan></text>
+<rect x="212" y="157" width="40" height="38" rx="6" class="mla-fwd-mat"/><text x="232" y="184" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">K</tspan></text>
+<g style="--c:var(--blue)" ><line x1="232" y1="196" x2="232" y2="213" class="a" stroke-width="2"/><polygon class="h" points="232,222 227.5,213 236.5,213"/></g>
+<rect x="218" y="224" width="28" height="26" rx="4" class="mla-cache-bar"/>
+<text x="232" y="280" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">2</tspan></text>
+<rect x="254" y="157" width="40" height="38" rx="6" class="mla-fwd-mat"/><text x="274" y="184" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">V</tspan></text>
+<g style="--c:var(--blue)" ><line x1="274" y1="196" x2="274" y2="213" class="a" stroke-width="2"/><polygon class="h" points="274,222 269.5,213 278.5,213"/></g>
+<rect x="260" y="224" width="28" height="26" rx="4" class="mla-cache-bar"/>
+<text x="274" y="280" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">2</tspan></text>
+<text x="232" y="314" text-anchor="middle" class="mla-nd">128 each</text>
+<text x="232" y="342" text-anchor="middle" class="mla-nd t-red">own</text>
+<text x="232" y="368" text-anchor="middle" class="mla-nd t-red">softmax</text>
+<g style="--c:var(--ink2)" ><line x1="232" y1="376" x2="232" y2="387" class="a" stroke-width="2"/><polygon class="h" points="232,396 227.5,387 236.5,387"/></g>
+<g style="--c:var(--blue)" stroke-dasharray="5 5"><line x1="300" y1="76" x2="368.04" y2="111.81" class="a" stroke-width="2"/><polygon class="h" points="376,116 365.94,115.79 370.13,107.83"/></g>
+<text x="376" y="140" text-anchor="middle" class="mla-nd">37 more</text>
+<text x="376" y="186" text-anchor="middle" class="mla-nt">⋯</text>
+<text x="376" y="262" text-anchor="middle" class="mla-nt">⋯</text>
+<text x="376" y="356" text-anchor="middle" class="mla-nt">⋯</text>
+<g style="--c:var(--blue)" ><line x1="300" y1="76" x2="511.15" y2="114.39" class="a" stroke-width="2"/><polygon class="h" points="520,116 510.34,118.82 511.95,109.96"/></g>
+<text x="520" y="140" text-anchor="middle" class="mla-nd">head 40</text>
+<rect x="458" y="157" width="40" height="38" rx="6" class="mla-fwd-mat"/><text x="478" y="184" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">Q</tspan></text>
+<g style="--c:var(--blue)" ><line x1="478" y1="196" x2="478" y2="213" class="a" stroke-width="2"/><polygon class="h" points="478,222 473.5,213 482.5,213"/></g>
+<rect x="464" y="224" width="28" height="26" rx="4" class="mla-fwd-bar"/>
+<text x="478" y="280" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">q</tspan><tspan class="mla-nsub" dy="7">40</tspan></text>
+<rect x="500" y="157" width="40" height="38" rx="6" class="mla-fwd-mat"/><text x="520" y="184" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">K</tspan></text>
+<g style="--c:var(--blue)" ><line x1="520" y1="196" x2="520" y2="213" class="a" stroke-width="2"/><polygon class="h" points="520,222 515.5,213 524.5,213"/></g>
+<rect x="506" y="224" width="28" height="26" rx="4" class="mla-cache-bar"/>
+<text x="520" y="280" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">k</tspan><tspan class="mla-nsub" dy="7">40</tspan></text>
+<rect x="542" y="157" width="40" height="38" rx="6" class="mla-fwd-mat"/><text x="562" y="184" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">V</tspan></text>
+<g style="--c:var(--blue)" ><line x1="562" y1="196" x2="562" y2="213" class="a" stroke-width="2"/><polygon class="h" points="562,222 557.5,213 566.5,213"/></g>
+<rect x="548" y="224" width="28" height="26" rx="4" class="mla-cache-bar"/>
+<text x="562" y="280" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">v</tspan><tspan class="mla-nsub" dy="7">40</tspan></text>
+<text x="520" y="314" text-anchor="middle" class="mla-nd">128 each</text>
+<text x="520" y="342" text-anchor="middle" class="mla-nd t-red">own</text>
+<text x="520" y="368" text-anchor="middle" class="mla-nd t-red">softmax</text>
+<g style="--c:var(--ink2)" ><line x1="520" y1="376" x2="520" y2="387" class="a" stroke-width="2"/><polygon class="h" points="520,396 515.5,387 524.5,387"/></g>
+<rect x="60" y="400" width="480" height="32" rx="4" class="mla-fwd-bar"/><line x1="72" y1="403" x2="72" y2="429" class="mla-cellline"/><line x1="84" y1="403" x2="84" y2="429" class="mla-cellline"/><line x1="96" y1="403" x2="96" y2="429" class="mla-cellline"/><line x1="108" y1="403" x2="108" y2="429" class="mla-cellline"/><line x1="120" y1="403" x2="120" y2="429" class="mla-cellline"/><line x1="132" y1="403" x2="132" y2="429" class="mla-cellline"/><line x1="144" y1="403" x2="144" y2="429" class="mla-cellline"/><line x1="156" y1="403" x2="156" y2="429" class="mla-cellline"/><line x1="168" y1="403" x2="168" y2="429" class="mla-cellline"/><line x1="180" y1="403" x2="180" y2="429" class="mla-cellline"/><line x1="192" y1="403" x2="192" y2="429" class="mla-cellline"/><line x1="204" y1="403" x2="204" y2="429" class="mla-cellline"/><line x1="216" y1="403" x2="216" y2="429" class="mla-cellline"/><line x1="228" y1="403" x2="228" y2="429" class="mla-cellline"/><line x1="240" y1="403" x2="240" y2="429" class="mla-cellline"/><line x1="252" y1="403" x2="252" y2="429" class="mla-cellline"/><line x1="264" y1="403" x2="264" y2="429" class="mla-cellline"/><line x1="276" y1="403" x2="276" y2="429" class="mla-cellline"/><line x1="288" y1="403" x2="288" y2="429" class="mla-cellline"/><line x1="300" y1="403" x2="300" y2="429" class="mla-cellline"/><line x1="312" y1="403" x2="312" y2="429" class="mla-cellline"/><line x1="324" y1="403" x2="324" y2="429" class="mla-cellline"/><line x1="336" y1="403" x2="336" y2="429" class="mla-cellline"/><line x1="348" y1="403" x2="348" y2="429" class="mla-cellline"/><line x1="360" y1="403" x2="360" y2="429" class="mla-cellline"/><line x1="372" y1="403" x2="372" y2="429" class="mla-cellline"/><line x1="384" y1="403" x2="384" y2="429" class="mla-cellline"/><line x1="396" y1="403" x2="396" y2="429" class="mla-cellline"/><line x1="408" y1="403" x2="408" y2="429" class="mla-cellline"/><line x1="420" y1="403" x2="420" y2="429" class="mla-cellline"/><line x1="432" y1="403" x2="432" y2="429" class="mla-cellline"/><line x1="444" y1="403" x2="444" y2="429" class="mla-cellline"/><line x1="456" y1="403" x2="456" y2="429" class="mla-cellline"/><line x1="468" y1="403" x2="468" y2="429" class="mla-cellline"/><line x1="480" y1="403" x2="480" y2="429" class="mla-cellline"/><line x1="492" y1="403" x2="492" y2="429" class="mla-cellline"/><line x1="504" y1="403" x2="504" y2="429" class="mla-cellline"/><line x1="516" y1="403" x2="516" y2="429" class="mla-cellline"/><line x1="528" y1="403" x2="528" y2="429" class="mla-cellline"/>
+<text x="300" y="470" text-anchor="middle" class="mla-nd">40 head outputs joined · 5,120</text>
+<g style="--c:var(--blue)" ><line x1="300" y1="480" x2="300" y2="491" class="a" stroke-width="2"/><polygon class="h" points="300,500 295.5,491 304.5,491"/></g>
+<rect x="265" y="502" width="70" height="40" rx="6" class="mla-fwd-mat"/><text x="300" y="530" text-anchor="middle" class="mla-nd"><tspan class="mla-nw">W</tspan><tspan class="mla-nsub" dy="7">O</tspan></text>
+<text x="300" y="572" text-anchor="middle" class="mla-nd">back into the residual stream · 5,120</text>
+<text x="300" y="608" text-anchor="middle" class="mla-nd t-green">cached: 40 × (128 + 128) = 10,240 numbers</text>
+</svg>
+<div class="legend"><span><i class="chip" style="--c:var(--blue)"></i>query and projections</span><span><i class="chip" style="--c:var(--green)"></i>cached keys and values</span></div>
+<figcaption>Figure 1. Multi-head attention in one layer of Llama 2 13B. Every head projects the same \(h\) with its own matrices and runs its own softmax; \(W_O\) mixes the 40 outputs.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p data-g1="2">Every head has its own keys and values, so decoding caches 40 keys and 40 values per token per layer: 2 × 40 × 128 = 10,240 numbers, 20 KiB in FP16, or 3.1 GiB for one 4,096-token sequence across 40 layers. <a href="/blog/2026-12-19/advanced-attention-gqa-part-2-grouped-query-attention.html">Part 2</a> replaces the per-head \(W_{K,j}\) and \(W_{V,j}\) with ones that a group of query heads shares.</p>
+</div>
+</section>
+</main>
+</div>
+
+
+</div>
+
+<p><a href="/">&laquo; Back to Home</a></p>
+
+<hr>
+<h2>Comments</h2>
+<script src="https://utteranc.es/client.js"
+        repo="joelagnel/joelfernandes.org"
+        issue-term="pathname"
+        theme="github-light"
+        crossorigin="anonymous"
+        async>
+</script>
+
+
+<div class="footer">
+<div class="contact">
+<p>© Joel Fernandes · <a href="https://twitter.com/joel_linux">Twitter</a> · <a href="https://www.linkedin.com/in/joelagnel">LinkedIn</a> · <a href="https://github.com/joelagnel">GitHub</a> · <a href="/about-site.html">About site</a></p>
+</div>
+</div>
+
+</div>
+
+</div>
+
+<button id="dark-mode-btn" onclick="toggleDark()" title="Toggle dark mode">🌙 Dark</button>
+
+<script>
+(function() {
+  var theme = localStorage.getItem('jf-theme') || 'light';
+  if (theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.addEventListener('DOMContentLoaded', function() {
+      var btn = document.getElementById('dark-mode-btn');
+      if (btn) btn.textContent = '☀️ Light';
+    });
+  }
+})();
+
+function toggleDark() {
+  var html = document.documentElement;
+  var btn = document.getElementById('dark-mode-btn');
+  if (html.getAttribute('data-theme') === 'dark') {
+    html.setAttribute('data-theme', '');
+    localStorage.setItem('jf-theme', 'light');
+    btn.textContent = '🌙 Dark';
+  } else {
+    html.setAttribute('data-theme', 'dark');
+    localStorage.setItem('jf-theme', 'dark');
+    btn.textContent = '☀️ Light';
+  }
+}
+</script>
+</body>
+</html>
