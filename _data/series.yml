@@ -38,4 +38,4 @@
       blurb: "Attention has no sense of position; RoPE rotates queries and keys by position, leaves values alone, and why that matters for MLA."
     - url: /blog/2026-12-16/advanced-attention-mla-part-5-decoupled-rope.html
       name: "Decoupled RoPE"
-      blurb: "Work in progress: how DeepSeek-V2 keeps RoPE and matrix absorption together."
+      blurb: "A small rotated key beside the latent keeps RoPE and absorption together; MLA trades arithmetic for far less memory traffic."
