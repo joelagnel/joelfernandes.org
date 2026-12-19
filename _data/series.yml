@@ -22,7 +22,7 @@
       blurb: "The same idea as a picture of directions in one space."
 
 - key: mla
-  title: "[wip] Advanced Attention: Multi-Headed Latent Attention (MLA)"
+  title: "Advanced Attention: Multi-Headed Latent Attention (MLA)"
   parts:
     - url: /blog/2026-12-14/advanced-attention-multi-headed-latent-attention-mla.html
       name: "But what is a latent?"

@@ -1,11 +1,11 @@
 ---
 layout: post
-title: "[wip] Advanced Attention: MLA, part 5: Decoupled RoPE"
+title: "Advanced Attention: MLA, part 5: Decoupled RoPE"
 date: 2026-12-16 19:00:00 -0500
 categories: [artificial-intelligence, machine-learning, neural-networks, transformers, attention, backpropagation, pca, dimensionality-reduction, latents, autoencoder]
 tags: [artificial-intelligence, machine-learning, neural-networks, transformers, attention, backpropagation, pca, dimensionality-reduction, latents, autoencoder, mla]
 author: Joel Fernandes
-description: "Work in progress, part 5 of a series on Multi-Headed Latent Attention: DeepSeek-V2 keeps RoPE without losing matrix absorption by caching a small rotated key beside the latent; what MLA trades, arithmetic for memory traffic."
+description: "Part 5 of a series on Multi-Headed Latent Attention: DeepSeek-V2 keeps RoPE without losing matrix absorption by caching a small rotated key beside the latent; what MLA trades, arithmetic for memory traffic."
 math: true
 published: true
 ---
@@ -347,6 +347,7 @@ $$\begin{aligned} q_j^{\boldsymbol{\mathsf{T}}} k_{j,i} &= \bigl(W_{UK,j}^{\bold
 <li><strong>Why it pays in decoding.</strong> Generating one token at a time reads the whole cache for little arithmetic, so memory bandwidth sets the speed. Spending cheap arithmetic to read 14.2 times fewer bytes makes each step faster and fits longer contexts and bigger batches. At DeepSeek-V2’s 128 heads attention already reaches 82% of the ridge; 256 heads, or two query tokens per step as in speculative decoding, push it compute-bound, and the extra arithmetic starts to cost time.</li>
 </ul>
 </div>
+<p data-l5="4">This wraps up our coverage of MLA. If you made it this far, thanks for tuning in.</p>
 </div>
 </section>
 </main>
