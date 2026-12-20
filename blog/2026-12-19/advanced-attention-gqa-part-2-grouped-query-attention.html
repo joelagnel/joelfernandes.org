@@ -745,6 +745,10 @@ mjx-container[jax="CHTML"][display="true"] { margin: 1.1em 0; overflow-x: auto; 
 .mla-post .mla-vbar{stroke-width: 0;}
 .mla-post .mla-vbar.t-blue{fill: var(--blue);}
 .mla-post .mla-vbar.t-orange{fill: var(--orange);}
+.mla-post .gqa-hd-none{fill: color-mix(in srgb, var(--ink2) 14%, var(--bg));}
+.mla-post .gqa-hd-hurt{fill: var(--red);}
+.mla-post .gqa-hd-help{fill: var(--blue);}
+.mla-post .gqa-hd-cut{fill: color-mix(in srgb, var(--green) 45%, var(--bg)); stroke: var(--green); stroke-width: 1.5;}
 [data-theme="dark"] .mla-post{--bg: #1a1d27; --ink: #d0d0dc; --ink2: #a3a8ba; --line: #343a4d; --panel: #222636; --grid: #2a3042; --blue: #6aa6ff; --green: #4ade80; --gray: #9aa5b5; --purple: #c28bff; --red: #ff7b7b; --amber: #3a3413;}
 .mla-post{background: transparent; font-size: 17px; line-height: 1.6; margin: 0; overflow-x: visible;}
 .mla-post .prose, .mla-post .wide {max-width: none; padding: 0;}
@@ -891,200 +895,274 @@ $$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbo
 <section class="mla-section" id="gqa-single">
 <div class="prose">
 <h2>Isn’t this going back to the problems that come with single-headed attention?</h2>
-<p data-g2="s">MHA exists because one head has one softmax: a single budget that every question shares (<a href="/blog/2026-12-19/advanced-attention-gqa-part-1-multi-head-attention-recap.html">part 1</a>). Sharing keys and values looks like a step back toward that, but GQA never shares the budget.</p>
-<p data-g2="s">Take “the river bank” from my <a href="/resources/attention-from-dot-products-to-sparse-part-1.pdf">attention slides</a>, which describe each token by four channels: water (how watery), money (how money-ish), filler (a word like “the”) and place (a location). Give a toy model four heads, each asking its own question about the tokens “bank” can see: which is watery? about money? a filler word? a place?</p>
-<p data-g2="s">Heads 1 and 2 ask different questions about the same two channels, so they need the same description of each token. A key describes the token, not the question; the question lives in the query. Heads 3 and 4 share filler and place. In MHA (Figure 3), each token posts four keys, half of them copies; GQA (Figure 4) posts one key and one value per group.</p>
+<p data-g2="s">MHA exists because one head has one softmax: a single budget that every question shares (<a href="/blog/2026-12-19/advanced-attention-gqa-part-1-multi-head-attention-recap.html">part 1</a>). GQA shares keys and values between heads, which can look like a step back toward that. It isn’t: every head in a group keeps its own query and its own softmax, so no head ever splits its budget with another. Sharing can cost something else, and a small example shows what.</p>
+<p data-g2="s">Take “the river bank” from my <a href="/resources/attention-from-dot-products-to-sparse-part-1.pdf">attention slides</a>, which describe each token with four channels: water (how watery), money (how money-ish), filler (a word like “the”) and place (a location). Now picture two heads in an MHA model, each with its own small key of two numbers. Head 1 describes every token by water and place, head 2 by money and place. Head 1 asks which token is watery; head 2 asks which is a place. A key often carries more than its own head’s question needs, like head 2’s money here.</p>
+<p data-g2="s">Look at what the two keys hold (Figure 3). Both store place, so for every token the same number sits in the cache twice. That is redundancy: two heads keeping the same fact.</p>
 </div>
 
 <div class="wide">
 <figure id="gqa-fig-toy-mha" class="narrow">
-<svg class="mla-kvfig" viewBox="0 0 600 892" role="img" aria-label="Multi-head attention on the river bank with four heads: each token posts one key per head; heads 1 and 2 both describe it by water and money, heads 3 and 4 by filler and place. Each head runs its own softmax with its own 100% budget: head 1 gives the 12.9%, river 65.0%, bank 22.1%; head 2 gives the 26.9%, river 26.9%, bank 46.2%; head 3 gives the 75.2%, river 12.4%, bank 12.4%; head 4 gives the 12.9%, river 22.1%, bank 65.0%" xmlns="http://www.w3.org/2000/svg">
-<text x="260" y="30" text-anchor="middle" class="mla-nt">“the”</text>
-<text x="380" y="30" text-anchor="middle" class="mla-nt">“river”</text>
-<text x="500" y="30" text-anchor="middle" class="mla-nt">“bank”</text>
+<svg class="mla-kvfig" viewBox="0 0 600 494" role="img" aria-label="Multi-head attention on the river bank with two heads: head 1 keys each token by water and place, head 2 by money and place, so place is stored twice. Each head runs its own softmax with its own 100% budget: head 1 gives the 12.9%, river 65.0%, bank 22.1%; head 2 gives the 12.9%, river 22.1%, bank 65.0%" xmlns="http://www.w3.org/2000/svg">
+<text x="290" y="30" text-anchor="middle" class="mla-nt">“the”</text>
+<text x="410" y="30" text-anchor="middle" class="mla-nt">“river”</text>
+<text x="530" y="30" text-anchor="middle" class="mla-nt">“bank”</text>
 <text x="20" y="70" text-anchor="start" class="mla-nd">head 1 key</text>
-<text x="20" y="94" text-anchor="start" class="mla-nd mla-muted">water, money</text>
-<rect x="206" y="54" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="260" y="78" text-anchor="middle" class="mla-nd mla-onbar">(0, 0)</text>
-<rect x="326" y="54" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="380" y="78" text-anchor="middle" class="mla-nd mla-onbar">(0.9, 0)</text>
-<rect x="446" y="54" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="500" y="78" text-anchor="middle" class="mla-nd mla-onbar">(0.3, 0.3)</text>
+<text x="20" y="94" text-anchor="start" class="mla-nd mla-muted">water, place</text>
+<rect x="236" y="54" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
+<text x="290" y="78" text-anchor="middle" class="mla-nd mla-onbar">(0, 0)</text>
+<rect x="356" y="54" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
+<text x="410" y="78" text-anchor="middle" class="mla-nd mla-onbar">(0.9, 0.3)</text>
+<rect x="476" y="54" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
+<text x="530" y="78" text-anchor="middle" class="mla-nd mla-onbar">(0.3, 0.9)</text>
 <text x="20" y="128" text-anchor="start" class="mla-nd">head 2 key</text>
-<text x="20" y="152" text-anchor="start" class="mla-nd mla-muted">water, money</text>
-<rect x="206" y="112" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="260" y="136" text-anchor="middle" class="mla-nd mla-onbar">(0, 0)</text>
-<rect x="326" y="112" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="380" y="136" text-anchor="middle" class="mla-nd mla-onbar">(0.9, 0)</text>
-<rect x="446" y="112" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="500" y="136" text-anchor="middle" class="mla-nd mla-onbar">(0.3, 0.3)</text>
-<text x="20" y="186" text-anchor="start" class="mla-nd">head 3 key</text>
-<text x="20" y="210" text-anchor="start" class="mla-nd mla-muted">filler, place</text>
-<rect x="206" y="170" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="260" y="194" text-anchor="middle" class="mla-nd mla-onbar">(1, 0)</text>
-<rect x="326" y="170" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="380" y="194" text-anchor="middle" class="mla-nd mla-onbar">(0, 0.3)</text>
-<rect x="446" y="170" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="500" y="194" text-anchor="middle" class="mla-nd mla-onbar">(0, 0.9)</text>
-<text x="20" y="244" text-anchor="start" class="mla-nd">head 4 key</text>
-<text x="20" y="268" text-anchor="start" class="mla-nd mla-muted">filler, place</text>
-<rect x="206" y="228" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="260" y="252" text-anchor="middle" class="mla-nd mla-onbar">(1, 0)</text>
-<rect x="326" y="228" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="380" y="252" text-anchor="middle" class="mla-nd mla-onbar">(0, 0.3)</text>
-<rect x="446" y="228" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="500" y="252" text-anchor="middle" class="mla-nd mla-onbar">(0, 0.9)</text>
-<text x="300" y="306" text-anchor="middle" class="mla-nd t-green">4 keys and 4 values per token, one per head</text>
-<text x="155" y="348" text-anchor="middle" class="mla-nt">head 1</text>
-<text x="155" y="376" text-anchor="middle" class="mla-nd">watery?</text>
-<text x="155" y="402" text-anchor="middle" class="mla-nd mla-muted">q = 1.8 on water</text>
-<rect x="42" y="511.13" width="62" height="12.87" rx="3" class="mla-vbar t-blue"/>
-<text x="73" y="503.13" text-anchor="middle" class="mla-nd">12.9%</text>
-<text x="73" y="550" text-anchor="middle" class="mla-nd">the</text>
-<rect x="124" y="458.96" width="62" height="65.04" rx="3" class="mla-vbar t-blue"/>
-<text x="155" y="450.96" text-anchor="middle" class="mla-nd">65.0%</text>
-<text x="155" y="550" text-anchor="middle" class="mla-nd">river</text>
-<rect x="206" y="501.91" width="62" height="22.09" rx="3" class="mla-vbar t-blue"/>
-<text x="237" y="493.91" text-anchor="middle" class="mla-nd">22.1%</text>
-<text x="237" y="550" text-anchor="middle" class="mla-nd">bank</text>
-<line x1="30" y1="524" x2="280" y2="524" class="mla-base"/>
-<text x="155" y="586" text-anchor="middle" class="mla-nd t-red">own softmax, 100%</text>
-<text x="445" y="348" text-anchor="middle" class="mla-nt">head 2</text>
-<text x="445" y="376" text-anchor="middle" class="mla-nd">about money?</text>
-<text x="445" y="402" text-anchor="middle" class="mla-nd mla-muted">q = 1.8 on money</text>
-<rect x="332" y="497.09" width="62" height="26.91" rx="3" class="mla-vbar t-blue"/>
-<text x="363" y="489.09" text-anchor="middle" class="mla-nd">26.9%</text>
-<text x="363" y="550" text-anchor="middle" class="mla-nd">the</text>
-<rect x="414" y="497.09" width="62" height="26.91" rx="3" class="mla-vbar t-blue"/>
-<text x="445" y="489.09" text-anchor="middle" class="mla-nd">26.9%</text>
-<text x="445" y="550" text-anchor="middle" class="mla-nd">river</text>
-<rect x="496" y="477.82" width="62" height="46.18" rx="3" class="mla-vbar t-blue"/>
-<text x="527" y="469.82" text-anchor="middle" class="mla-nd">46.2%</text>
-<text x="527" y="550" text-anchor="middle" class="mla-nd">bank</text>
-<line x1="320" y1="524" x2="570" y2="524" class="mla-base"/>
-<text x="445" y="586" text-anchor="middle" class="mla-nd t-red">own softmax, 100%</text>
-<text x="155" y="630" text-anchor="middle" class="mla-nt">head 3</text>
-<text x="155" y="658" text-anchor="middle" class="mla-nd">a filler word?</text>
-<text x="155" y="684" text-anchor="middle" class="mla-nd mla-muted">q = 1.8 on filler</text>
-<rect x="42" y="730.85" width="62" height="75.15" rx="3" class="mla-vbar t-orange"/>
-<text x="73" y="722.85" text-anchor="middle" class="mla-nd">75.2%</text>
-<text x="73" y="832" text-anchor="middle" class="mla-nd">the</text>
-<rect x="124" y="793.58" width="62" height="12.42" rx="3" class="mla-vbar t-orange"/>
-<text x="155" y="785.58" text-anchor="middle" class="mla-nd">12.4%</text>
-<text x="155" y="832" text-anchor="middle" class="mla-nd">river</text>
-<rect x="206" y="793.58" width="62" height="12.42" rx="3" class="mla-vbar t-orange"/>
-<text x="237" y="785.58" text-anchor="middle" class="mla-nd">12.4%</text>
-<text x="237" y="832" text-anchor="middle" class="mla-nd">bank</text>
-<line x1="30" y1="806" x2="280" y2="806" class="mla-base"/>
-<text x="155" y="868" text-anchor="middle" class="mla-nd t-red">own softmax, 100%</text>
-<text x="445" y="630" text-anchor="middle" class="mla-nt">head 4</text>
-<text x="445" y="658" text-anchor="middle" class="mla-nd">a place?</text>
-<text x="445" y="684" text-anchor="middle" class="mla-nd mla-muted">q = 1.8 on place</text>
-<rect x="332" y="793.13" width="62" height="12.87" rx="3" class="mla-vbar t-orange"/>
-<text x="363" y="785.13" text-anchor="middle" class="mla-nd">12.9%</text>
-<text x="363" y="832" text-anchor="middle" class="mla-nd">the</text>
-<rect x="414" y="783.91" width="62" height="22.09" rx="3" class="mla-vbar t-orange"/>
-<text x="445" y="775.91" text-anchor="middle" class="mla-nd">22.1%</text>
-<text x="445" y="832" text-anchor="middle" class="mla-nd">river</text>
-<rect x="496" y="740.96" width="62" height="65.04" rx="3" class="mla-vbar t-orange"/>
-<text x="527" y="732.96" text-anchor="middle" class="mla-nd">65.0%</text>
-<text x="527" y="832" text-anchor="middle" class="mla-nd">bank</text>
-<line x1="320" y1="806" x2="570" y2="806" class="mla-base"/>
-<text x="445" y="868" text-anchor="middle" class="mla-nd t-red">own softmax, 100%</text>
+<text x="20" y="152" text-anchor="start" class="mla-nd mla-muted">money, place</text>
+<rect x="236" y="112" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
+<text x="290" y="136" text-anchor="middle" class="mla-nd mla-onbar">(0, 0)</text>
+<rect x="356" y="112" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
+<text x="410" y="136" text-anchor="middle" class="mla-nd mla-onbar">(0, 0.3)</text>
+<rect x="476" y="112" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
+<text x="530" y="136" text-anchor="middle" class="mla-nd mla-onbar">(0.3, 0.9)</text>
+<text x="300" y="190" text-anchor="middle" class="mla-nd t-green">2 keys and 2 values per token, one per head</text>
+<text x="155" y="232" text-anchor="middle" class="mla-nt">head 1</text>
+<text x="155" y="260" text-anchor="middle" class="mla-nd">watery?</text>
+<text x="155" y="286" text-anchor="middle" class="mla-nd mla-muted">q = 1.8 on water</text>
+<rect x="42" y="395.13" width="62" height="12.87" rx="3" class="mla-vbar t-blue"/>
+<text x="73" y="387.13" text-anchor="middle" class="mla-nd">12.9%</text>
+<text x="73" y="434" text-anchor="middle" class="mla-nd">the</text>
+<rect x="124" y="342.96" width="62" height="65.04" rx="3" class="mla-vbar t-blue"/>
+<text x="155" y="334.96" text-anchor="middle" class="mla-nd">65.0%</text>
+<text x="155" y="434" text-anchor="middle" class="mla-nd">river</text>
+<rect x="206" y="385.91" width="62" height="22.09" rx="3" class="mla-vbar t-blue"/>
+<text x="237" y="377.91" text-anchor="middle" class="mla-nd">22.1%</text>
+<text x="237" y="434" text-anchor="middle" class="mla-nd">bank</text>
+<line x1="30" y1="408" x2="280" y2="408" class="mla-base"/>
+<text x="155" y="470" text-anchor="middle" class="mla-nd t-red">own softmax, 100%</text>
+<text x="445" y="232" text-anchor="middle" class="mla-nt">head 2</text>
+<text x="445" y="260" text-anchor="middle" class="mla-nd">a place?</text>
+<text x="445" y="286" text-anchor="middle" class="mla-nd mla-muted">q = 1.8 on place</text>
+<rect x="332" y="395.13" width="62" height="12.87" rx="3" class="mla-vbar t-orange"/>
+<text x="363" y="387.13" text-anchor="middle" class="mla-nd">12.9%</text>
+<text x="363" y="434" text-anchor="middle" class="mla-nd">the</text>
+<rect x="414" y="385.91" width="62" height="22.09" rx="3" class="mla-vbar t-orange"/>
+<text x="445" y="377.91" text-anchor="middle" class="mla-nd">22.1%</text>
+<text x="445" y="434" text-anchor="middle" class="mla-nd">river</text>
+<rect x="496" y="342.96" width="62" height="65.04" rx="3" class="mla-vbar t-orange"/>
+<text x="527" y="334.96" text-anchor="middle" class="mla-nd">65.0%</text>
+<text x="527" y="434" text-anchor="middle" class="mla-nd">bank</text>
+<line x1="320" y1="408" x2="570" y2="408" class="mla-base"/>
+<text x="445" y="470" text-anchor="middle" class="mla-nd t-red">own softmax, 100%</text>
 </svg>
-<figcaption>Figure 3. MHA on “the river bank” with four heads. Each token posts one key per head; heads 1 and 2 both describe it by water and money, heads 3 and 4 by filler and place, so half the keys are copies.</figcaption>
-</figure>
-</div>
-
-<div class="wide">
-<figure id="gqa-fig-toy-gqa" class="narrow">
-<svg class="mla-kvfig" viewBox="0 0 600 820" role="img" aria-label="Grouped-query attention on the river bank with four heads in two groups: each token posts one key on water and money for heads 1 and 2, and one key on filler and place for heads 3 and 4. Each head runs its own softmax with its own 100% budget: head 1 gives the 12.9%, river 65.0%, bank 22.1%; head 2 gives the 26.9%, river 26.9%, bank 46.2%; head 3 gives the 75.2%, river 12.4%, bank 12.4%; head 4 gives the 12.9%, river 22.1%, bank 65.0%" xmlns="http://www.w3.org/2000/svg">
-<text x="260" y="30" text-anchor="middle" class="mla-nt">“the”</text>
-<text x="380" y="30" text-anchor="middle" class="mla-nt">“river”</text>
-<text x="500" y="30" text-anchor="middle" class="mla-nt">“bank”</text>
-<text x="20" y="70" text-anchor="start" class="mla-nd">group 1 key</text>
-<text x="20" y="94" text-anchor="start" class="mla-nd mla-muted">water, money</text>
-<text x="20" y="118" text-anchor="start" class="mla-nd mla-muted">heads 1 and 2</text>
-<rect x="206" y="65" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="260" y="89" text-anchor="middle" class="mla-nd mla-onbar">(0, 0)</text>
-<rect x="326" y="65" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="380" y="89" text-anchor="middle" class="mla-nd mla-onbar">(0.9, 0)</text>
-<rect x="446" y="65" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="500" y="89" text-anchor="middle" class="mla-nd mla-onbar">(0.3, 0.3)</text>
-<text x="20" y="150" text-anchor="start" class="mla-nd">group 2 key</text>
-<text x="20" y="174" text-anchor="start" class="mla-nd mla-muted">filler, place</text>
-<text x="20" y="198" text-anchor="start" class="mla-nd mla-muted">heads 3 and 4</text>
-<rect x="206" y="145" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="260" y="169" text-anchor="middle" class="mla-nd mla-onbar">(1, 0)</text>
-<rect x="326" y="145" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="380" y="169" text-anchor="middle" class="mla-nd mla-onbar">(0, 0.3)</text>
-<rect x="446" y="145" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
-<text x="500" y="169" text-anchor="middle" class="mla-nd mla-onbar">(0, 0.9)</text>
-<text x="300" y="234" text-anchor="middle" class="mla-nd t-green">2 keys and 2 values per token, one per group</text>
-<text x="155" y="276" text-anchor="middle" class="mla-nt">head 1</text>
-<text x="155" y="304" text-anchor="middle" class="mla-nd">watery?</text>
-<text x="155" y="330" text-anchor="middle" class="mla-nd mla-muted">q = 1.8 on water</text>
-<rect x="42" y="439.13" width="62" height="12.87" rx="3" class="mla-vbar t-blue"/>
-<text x="73" y="431.13" text-anchor="middle" class="mla-nd">12.9%</text>
-<text x="73" y="478" text-anchor="middle" class="mla-nd">the</text>
-<rect x="124" y="386.96" width="62" height="65.04" rx="3" class="mla-vbar t-blue"/>
-<text x="155" y="378.96" text-anchor="middle" class="mla-nd">65.0%</text>
-<text x="155" y="478" text-anchor="middle" class="mla-nd">river</text>
-<rect x="206" y="429.91" width="62" height="22.09" rx="3" class="mla-vbar t-blue"/>
-<text x="237" y="421.91" text-anchor="middle" class="mla-nd">22.1%</text>
-<text x="237" y="478" text-anchor="middle" class="mla-nd">bank</text>
-<line x1="30" y1="452" x2="280" y2="452" class="mla-base"/>
-<text x="155" y="514" text-anchor="middle" class="mla-nd t-red">own softmax, 100%</text>
-<text x="445" y="276" text-anchor="middle" class="mla-nt">head 2</text>
-<text x="445" y="304" text-anchor="middle" class="mla-nd">about money?</text>
-<text x="445" y="330" text-anchor="middle" class="mla-nd mla-muted">q = 1.8 on money</text>
-<rect x="332" y="425.09" width="62" height="26.91" rx="3" class="mla-vbar t-blue"/>
-<text x="363" y="417.09" text-anchor="middle" class="mla-nd">26.9%</text>
-<text x="363" y="478" text-anchor="middle" class="mla-nd">the</text>
-<rect x="414" y="425.09" width="62" height="26.91" rx="3" class="mla-vbar t-blue"/>
-<text x="445" y="417.09" text-anchor="middle" class="mla-nd">26.9%</text>
-<text x="445" y="478" text-anchor="middle" class="mla-nd">river</text>
-<rect x="496" y="405.82" width="62" height="46.18" rx="3" class="mla-vbar t-blue"/>
-<text x="527" y="397.82" text-anchor="middle" class="mla-nd">46.2%</text>
-<text x="527" y="478" text-anchor="middle" class="mla-nd">bank</text>
-<line x1="320" y1="452" x2="570" y2="452" class="mla-base"/>
-<text x="445" y="514" text-anchor="middle" class="mla-nd t-red">own softmax, 100%</text>
-<text x="155" y="558" text-anchor="middle" class="mla-nt">head 3</text>
-<text x="155" y="586" text-anchor="middle" class="mla-nd">a filler word?</text>
-<text x="155" y="612" text-anchor="middle" class="mla-nd mla-muted">q = 1.8 on filler</text>
-<rect x="42" y="658.85" width="62" height="75.15" rx="3" class="mla-vbar t-orange"/>
-<text x="73" y="650.85" text-anchor="middle" class="mla-nd">75.2%</text>
-<text x="73" y="760" text-anchor="middle" class="mla-nd">the</text>
-<rect x="124" y="721.58" width="62" height="12.42" rx="3" class="mla-vbar t-orange"/>
-<text x="155" y="713.58" text-anchor="middle" class="mla-nd">12.4%</text>
-<text x="155" y="760" text-anchor="middle" class="mla-nd">river</text>
-<rect x="206" y="721.58" width="62" height="12.42" rx="3" class="mla-vbar t-orange"/>
-<text x="237" y="713.58" text-anchor="middle" class="mla-nd">12.4%</text>
-<text x="237" y="760" text-anchor="middle" class="mla-nd">bank</text>
-<line x1="30" y1="734" x2="280" y2="734" class="mla-base"/>
-<text x="155" y="796" text-anchor="middle" class="mla-nd t-red">own softmax, 100%</text>
-<text x="445" y="558" text-anchor="middle" class="mla-nt">head 4</text>
-<text x="445" y="586" text-anchor="middle" class="mla-nd">a place?</text>
-<text x="445" y="612" text-anchor="middle" class="mla-nd mla-muted">q = 1.8 on place</text>
-<rect x="332" y="721.13" width="62" height="12.87" rx="3" class="mla-vbar t-orange"/>
-<text x="363" y="713.13" text-anchor="middle" class="mla-nd">12.9%</text>
-<text x="363" y="760" text-anchor="middle" class="mla-nd">the</text>
-<rect x="414" y="711.91" width="62" height="22.09" rx="3" class="mla-vbar t-orange"/>
-<text x="445" y="703.91" text-anchor="middle" class="mla-nd">22.1%</text>
-<text x="445" y="760" text-anchor="middle" class="mla-nd">river</text>
-<rect x="496" y="668.96" width="62" height="65.04" rx="3" class="mla-vbar t-orange"/>
-<text x="527" y="660.96" text-anchor="middle" class="mla-nd">65.0%</text>
-<text x="527" y="760" text-anchor="middle" class="mla-nd">bank</text>
-<line x1="320" y1="734" x2="570" y2="734" class="mla-base"/>
-<text x="445" y="796" text-anchor="middle" class="mla-nd t-red">own softmax, 100%</text>
-</svg>
-<figcaption>Figure 4. GQA with two groups. Each token posts one key per group, read by both heads in it. Every head keeps its own query and its own softmax, and every share matches the MHA version.</figcaption>
+<figcaption>Figure 3. MHA on “the river bank” with two heads, each with its own key: head 1 by water and place, head 2 by money and place. The second number, place, is the same in both keys.</figcaption>
 </figure>
 </div>
 
 <div class="prose">
-<p data-g2="s">Each head keeps its own query, own softmax and own 100%, so every share is exactly the same as in MHA: 65.0% on “river” for head 1, 75.2% on “the” for head 3. Values work the same way: heads 1 and 2 average the same values with their own shares. Single-headed attention, by contrast, would need one query to ask all four questions at once and split one 100% among them: “river” would get only 29.3%.</p>
-<p data-g2="s">Trained models overlap less cleanly. Llama 3 is trained with GQA from the start, so its heads learn to share; the <a href="https://arxiv.org/abs/2305.13245">GQA paper</a> also converts MHA models by averaging each group’s heads, then retraining briefly. Heads in a group needing different channels must squeeze them into one key; that is the real cost.</p>
+<p data-g2="s">GQA puts both heads in one group with one key. The <a href="https://arxiv.org/abs/2305.13245">GQA paper</a> builds that key by averaging the two heads’ key weights, so each token’s shared key is the average of its two old keys. The place numbers were equal, so their average is the same number: nothing is lost. The first numbers were water for head 1 and money for head 2, and now they blend into one. “River”, all water and no money, drops from 0.9 to 0.45; “bank”, a little of each, stays at 0.3 (Figure 4).</p>
+</div>
+
+<div class="wide">
+<figure id="gqa-fig-toy-gqa" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 492" role="img" aria-label="Grouped-query attention on the river bank: the two heads share one key, the average of their own keys. Water and money blend into one number; place, which both keys held, stays exact. Each head runs its own softmax with its own 100% budget: head 1 gives the 20.1%, river 45.3%, bank 34.6%; head 2 gives the 12.9%, river 22.1%, bank 65.0%" xmlns="http://www.w3.org/2000/svg">
+<text x="290" y="30" text-anchor="middle" class="mla-nt">“the”</text>
+<text x="410" y="30" text-anchor="middle" class="mla-nt">“river”</text>
+<text x="530" y="30" text-anchor="middle" class="mla-nt">“bank”</text>
+<text x="20" y="70" text-anchor="start" class="mla-nd">shared key</text>
+<text x="20" y="94" text-anchor="start" class="mla-nd mla-muted">½ (water + money)</text>
+<text x="20" y="118" text-anchor="start" class="mla-nd mla-muted">and place</text>
+<rect x="236" y="65" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
+<text x="290" y="89" text-anchor="middle" class="mla-nd mla-onbar">(0, 0)</text>
+<rect x="356" y="65" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
+<text x="410" y="89" text-anchor="middle" class="mla-nd mla-onbar">(0.45, 0.3)</text>
+<rect x="476" y="65" width="108" height="34" rx="4" class="mla-cache-bar gqa-tk"/>
+<text x="530" y="89" text-anchor="middle" class="mla-nd mla-onbar">(0.3, 0.9)</text>
+<text x="300" y="154" text-anchor="middle" class="mla-nd t-green">1 key and 1 value per token, shared by both</text>
+<text x="155" y="196" text-anchor="middle" class="mla-nt">head 1</text>
+<text x="155" y="224" text-anchor="middle" class="mla-nd">watery?</text>
+<text x="155" y="250" text-anchor="middle" class="mla-nd mla-muted">q = 1.8 on water</text>
+<rect x="42" y="351.85" width="62" height="20.15" rx="3" class="mla-vbar t-blue"/>
+<text x="73" y="343.85" text-anchor="middle" class="mla-nd">20.1%</text>
+<text x="73" y="398" text-anchor="middle" class="mla-nd">the</text>
+<rect x="124" y="326.72" width="62" height="45.28" rx="3" class="mla-vbar t-blue"/>
+<text x="155" y="318.72" text-anchor="middle" class="mla-nd">45.3%</text>
+<text x="155" y="398" text-anchor="middle" class="mla-nd">river</text>
+<rect x="206" y="337.43" width="62" height="34.57" rx="3" class="mla-vbar t-blue"/>
+<text x="237" y="329.43" text-anchor="middle" class="mla-nd">34.6%</text>
+<text x="237" y="398" text-anchor="middle" class="mla-nd">bank</text>
+<line x1="30" y1="372" x2="280" y2="372" class="mla-base"/>
+<text x="155" y="434" text-anchor="middle" class="mla-nd t-red">own softmax, 100%</text>
+<text x="155" y="466" text-anchor="middle" class="mla-nd t-red">was 65.0% on “river”</text>
+<text x="445" y="196" text-anchor="middle" class="mla-nt">head 2</text>
+<text x="445" y="224" text-anchor="middle" class="mla-nd">a place?</text>
+<text x="445" y="250" text-anchor="middle" class="mla-nd mla-muted">q = 1.8 on place</text>
+<rect x="332" y="359.13" width="62" height="12.87" rx="3" class="mla-vbar t-orange"/>
+<text x="363" y="351.13" text-anchor="middle" class="mla-nd">12.9%</text>
+<text x="363" y="398" text-anchor="middle" class="mla-nd">the</text>
+<rect x="414" y="349.91" width="62" height="22.09" rx="3" class="mla-vbar t-orange"/>
+<text x="445" y="341.91" text-anchor="middle" class="mla-nd">22.1%</text>
+<text x="445" y="398" text-anchor="middle" class="mla-nd">river</text>
+<rect x="496" y="306.96" width="62" height="65.04" rx="3" class="mla-vbar t-orange"/>
+<text x="527" y="298.96" text-anchor="middle" class="mla-nd">65.0%</text>
+<text x="527" y="398" text-anchor="middle" class="mla-nd">bank</text>
+<line x1="320" y1="372" x2="570" y2="372" class="mla-base"/>
+<text x="445" y="434" text-anchor="middle" class="mla-nd t-red">own softmax, 100%</text>
+<text x="445" y="466" text-anchor="middle" class="mla-nd mla-muted">unchanged</text>
+</svg>
+<figcaption>Figure 4. GQA: one shared key, the average of the two. Place survives exactly, so head 2 is unchanged; water is now half money, so head 1’s view of “river” blurs. Each head still runs its own softmax.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p data-g2="s">Now let each head run its own softmax again. Head 2 asks about place, which survived, and still puts 65.0% on “bank”, exactly as before. Head 1 asks about water, which got blurred: “river” falls from 65.0% to 45.3%, and “bank” climbs from 22.1% to 34.6%, because its money now passes for water. Notice what did not happen. Neither head lost its budget; each still divides its own 100%. What head 1 lost is detail in the key it reads. Values are averaged the same way, by the same rule: what both heads stored survives, the rest blurs.</p>
+<p data-g2="s">So sharing is free where heads’ keys overlap and costs detail where they don’t. Real keys hold 128 numbers, not two, and heads overlap a lot: the GQA paper found that averaged models already perform reasonably before any retraining, and that retraining for about 5% of the original training lets the shared key relearn what averaging blurred. Models like Llama 3, trained with GQA from the start, never average at all; they learn one shared key per group directly.</p>
+</div>
+</section>
+
+<section class="mla-section" id="gqa-heads">
+<div class="prose">
+<h2>How much do heads overlap?</h2>
+<p data-g2="h">A 2019 paper, <a href="https://arxiv.org/abs/1905.10650">“Are Sixteen Heads Really Better than One?”</a>, measured this directly. Its authors removed heads from trained models, with no retraining, and watched the score. In a translation Transformer with 6 layers of 16 heads, they removed each of the 96 encoder self-attention heads on its own. Only 8 changed the translation score (BLEU) measurably, and 4 of those raised it; the worst cost 0.53 of 36.05 points (Figure 5).</p>
+</div>
+
+<div class="wide">
+<figure id="gqa-fig-prune" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 372" role="img" aria-label="The 96 encoder self-attention heads of a translation Transformer, 6 layers of 16, each removed on its own. 4 removals lowered the score, 4 raised it, 88 made no measurable change. The largest drop was 0.53 BLEU, in layer 1, head 6." xmlns="http://www.w3.org/2000/svg">
+<text x="20" y="42" text-anchor="start" class="mla-nd mla-muted">layer</text>
+<text x="99" y="42" text-anchor="middle" class="mla-nd mla-muted">1</text>
+<text x="562" y="42" text-anchor="end" class="mla-nd mla-muted">head 16</text>
+<text x="44" y="76" text-anchor="middle" class="mla-nd">1</text>
+<rect x="86" y="56" width="26" height="26" rx="3" data-l="1" data-h="1" class="gqa-hd-none"/>
+<rect x="116" y="56" width="26" height="26" rx="3" data-l="1" data-h="2" class="gqa-hd-none"/>
+<rect x="146" y="56" width="26" height="26" rx="3" data-l="1" data-h="3" class="gqa-hd-none"/>
+<rect x="176" y="56" width="26" height="26" rx="3" data-l="1" data-h="4" class="gqa-hd-none"/>
+<rect x="206" y="56" width="26" height="26" rx="3" data-l="1" data-h="5" class="gqa-hd-none"/>
+<rect x="236" y="56" width="26" height="26" rx="3" data-l="1" data-h="6" class="gqa-hd-hurt"/>
+<rect x="266" y="56" width="26" height="26" rx="3" data-l="1" data-h="7" class="gqa-hd-none"/>
+<rect x="296" y="56" width="26" height="26" rx="3" data-l="1" data-h="8" class="gqa-hd-hurt"/>
+<rect x="326" y="56" width="26" height="26" rx="3" data-l="1" data-h="9" class="gqa-hd-none"/>
+<rect x="356" y="56" width="26" height="26" rx="3" data-l="1" data-h="10" class="gqa-hd-none"/>
+<rect x="386" y="56" width="26" height="26" rx="3" data-l="1" data-h="11" class="gqa-hd-none"/>
+<rect x="416" y="56" width="26" height="26" rx="3" data-l="1" data-h="12" class="gqa-hd-none"/>
+<rect x="446" y="56" width="26" height="26" rx="3" data-l="1" data-h="13" class="gqa-hd-none"/>
+<rect x="476" y="56" width="26" height="26" rx="3" data-l="1" data-h="14" class="gqa-hd-none"/>
+<rect x="506" y="56" width="26" height="26" rx="3" data-l="1" data-h="15" class="gqa-hd-none"/>
+<rect x="536" y="56" width="26" height="26" rx="3" data-l="1" data-h="16" class="gqa-hd-none"/>
+<text x="44" y="106" text-anchor="middle" class="mla-nd">2</text>
+<rect x="86" y="86" width="26" height="26" rx="3" data-l="2" data-h="1" class="gqa-hd-none"/>
+<rect x="116" y="86" width="26" height="26" rx="3" data-l="2" data-h="2" class="gqa-hd-none"/>
+<rect x="146" y="86" width="26" height="26" rx="3" data-l="2" data-h="3" class="gqa-hd-none"/>
+<rect x="176" y="86" width="26" height="26" rx="3" data-l="2" data-h="4" class="gqa-hd-help"/>
+<rect x="206" y="86" width="26" height="26" rx="3" data-l="2" data-h="5" class="gqa-hd-none"/>
+<rect x="236" y="86" width="26" height="26" rx="3" data-l="2" data-h="6" class="gqa-hd-none"/>
+<rect x="266" y="86" width="26" height="26" rx="3" data-l="2" data-h="7" class="gqa-hd-none"/>
+<rect x="296" y="86" width="26" height="26" rx="3" data-l="2" data-h="8" class="gqa-hd-none"/>
+<rect x="326" y="86" width="26" height="26" rx="3" data-l="2" data-h="9" class="gqa-hd-none"/>
+<rect x="356" y="86" width="26" height="26" rx="3" data-l="2" data-h="10" class="gqa-hd-none"/>
+<rect x="386" y="86" width="26" height="26" rx="3" data-l="2" data-h="11" class="gqa-hd-help"/>
+<rect x="416" y="86" width="26" height="26" rx="3" data-l="2" data-h="12" class="gqa-hd-none"/>
+<rect x="446" y="86" width="26" height="26" rx="3" data-l="2" data-h="13" class="gqa-hd-none"/>
+<rect x="476" y="86" width="26" height="26" rx="3" data-l="2" data-h="14" class="gqa-hd-none"/>
+<rect x="506" y="86" width="26" height="26" rx="3" data-l="2" data-h="15" class="gqa-hd-none"/>
+<rect x="536" y="86" width="26" height="26" rx="3" data-l="2" data-h="16" class="gqa-hd-none"/>
+<text x="44" y="136" text-anchor="middle" class="mla-nd">3</text>
+<rect x="86" y="116" width="26" height="26" rx="3" data-l="3" data-h="1" class="gqa-hd-none"/>
+<rect x="116" y="116" width="26" height="26" rx="3" data-l="3" data-h="2" class="gqa-hd-none"/>
+<rect x="146" y="116" width="26" height="26" rx="3" data-l="3" data-h="3" class="gqa-hd-none"/>
+<rect x="176" y="116" width="26" height="26" rx="3" data-l="3" data-h="4" class="gqa-hd-none"/>
+<rect x="206" y="116" width="26" height="26" rx="3" data-l="3" data-h="5" class="gqa-hd-none"/>
+<rect x="236" y="116" width="26" height="26" rx="3" data-l="3" data-h="6" class="gqa-hd-none"/>
+<rect x="266" y="116" width="26" height="26" rx="3" data-l="3" data-h="7" class="gqa-hd-none"/>
+<rect x="296" y="116" width="26" height="26" rx="3" data-l="3" data-h="8" class="gqa-hd-none"/>
+<rect x="326" y="116" width="26" height="26" rx="3" data-l="3" data-h="9" class="gqa-hd-none"/>
+<rect x="356" y="116" width="26" height="26" rx="3" data-l="3" data-h="10" class="gqa-hd-none"/>
+<rect x="386" y="116" width="26" height="26" rx="3" data-l="3" data-h="11" class="gqa-hd-none"/>
+<rect x="416" y="116" width="26" height="26" rx="3" data-l="3" data-h="12" class="gqa-hd-none"/>
+<rect x="446" y="116" width="26" height="26" rx="3" data-l="3" data-h="13" class="gqa-hd-none"/>
+<rect x="476" y="116" width="26" height="26" rx="3" data-l="3" data-h="14" class="gqa-hd-help"/>
+<rect x="506" y="116" width="26" height="26" rx="3" data-l="3" data-h="15" class="gqa-hd-none"/>
+<rect x="536" y="116" width="26" height="26" rx="3" data-l="3" data-h="16" class="gqa-hd-none"/>
+<text x="44" y="166" text-anchor="middle" class="mla-nd">4</text>
+<rect x="86" y="146" width="26" height="26" rx="3" data-l="4" data-h="1" class="gqa-hd-none"/>
+<rect x="116" y="146" width="26" height="26" rx="3" data-l="4" data-h="2" class="gqa-hd-none"/>
+<rect x="146" y="146" width="26" height="26" rx="3" data-l="4" data-h="3" class="gqa-hd-none"/>
+<rect x="176" y="146" width="26" height="26" rx="3" data-l="4" data-h="4" class="gqa-hd-none"/>
+<rect x="206" y="146" width="26" height="26" rx="3" data-l="4" data-h="5" class="gqa-hd-none"/>
+<rect x="236" y="146" width="26" height="26" rx="3" data-l="4" data-h="6" class="gqa-hd-none"/>
+<rect x="266" y="146" width="26" height="26" rx="3" data-l="4" data-h="7" class="gqa-hd-none"/>
+<rect x="296" y="146" width="26" height="26" rx="3" data-l="4" data-h="8" class="gqa-hd-none"/>
+<rect x="326" y="146" width="26" height="26" rx="3" data-l="4" data-h="9" class="gqa-hd-none"/>
+<rect x="356" y="146" width="26" height="26" rx="3" data-l="4" data-h="10" class="gqa-hd-none"/>
+<rect x="386" y="146" width="26" height="26" rx="3" data-l="4" data-h="11" class="gqa-hd-none"/>
+<rect x="416" y="146" width="26" height="26" rx="3" data-l="4" data-h="12" class="gqa-hd-none"/>
+<rect x="446" y="146" width="26" height="26" rx="3" data-l="4" data-h="13" class="gqa-hd-none"/>
+<rect x="476" y="146" width="26" height="26" rx="3" data-l="4" data-h="14" class="gqa-hd-none"/>
+<rect x="506" y="146" width="26" height="26" rx="3" data-l="4" data-h="15" class="gqa-hd-none"/>
+<rect x="536" y="146" width="26" height="26" rx="3" data-l="4" data-h="16" class="gqa-hd-none"/>
+<text x="44" y="196" text-anchor="middle" class="mla-nd">5</text>
+<rect x="86" y="176" width="26" height="26" rx="3" data-l="5" data-h="1" class="gqa-hd-hurt"/>
+<rect x="116" y="176" width="26" height="26" rx="3" data-l="5" data-h="2" class="gqa-hd-none"/>
+<rect x="146" y="176" width="26" height="26" rx="3" data-l="5" data-h="3" class="gqa-hd-none"/>
+<rect x="176" y="176" width="26" height="26" rx="3" data-l="5" data-h="4" class="gqa-hd-none"/>
+<rect x="206" y="176" width="26" height="26" rx="3" data-l="5" data-h="5" class="gqa-hd-none"/>
+<rect x="236" y="176" width="26" height="26" rx="3" data-l="5" data-h="6" class="gqa-hd-none"/>
+<rect x="266" y="176" width="26" height="26" rx="3" data-l="5" data-h="7" class="gqa-hd-none"/>
+<rect x="296" y="176" width="26" height="26" rx="3" data-l="5" data-h="8" class="gqa-hd-none"/>
+<rect x="326" y="176" width="26" height="26" rx="3" data-l="5" data-h="9" class="gqa-hd-none"/>
+<rect x="356" y="176" width="26" height="26" rx="3" data-l="5" data-h="10" class="gqa-hd-help"/>
+<rect x="386" y="176" width="26" height="26" rx="3" data-l="5" data-h="11" class="gqa-hd-none"/>
+<rect x="416" y="176" width="26" height="26" rx="3" data-l="5" data-h="12" class="gqa-hd-none"/>
+<rect x="446" y="176" width="26" height="26" rx="3" data-l="5" data-h="13" class="gqa-hd-none"/>
+<rect x="476" y="176" width="26" height="26" rx="3" data-l="5" data-h="14" class="gqa-hd-none"/>
+<rect x="506" y="176" width="26" height="26" rx="3" data-l="5" data-h="15" class="gqa-hd-none"/>
+<rect x="536" y="176" width="26" height="26" rx="3" data-l="5" data-h="16" class="gqa-hd-none"/>
+<text x="44" y="226" text-anchor="middle" class="mla-nd">6</text>
+<rect x="86" y="206" width="26" height="26" rx="3" data-l="6" data-h="1" class="gqa-hd-none"/>
+<rect x="116" y="206" width="26" height="26" rx="3" data-l="6" data-h="2" class="gqa-hd-none"/>
+<rect x="146" y="206" width="26" height="26" rx="3" data-l="6" data-h="3" class="gqa-hd-hurt"/>
+<rect x="176" y="206" width="26" height="26" rx="3" data-l="6" data-h="4" class="gqa-hd-none"/>
+<rect x="206" y="206" width="26" height="26" rx="3" data-l="6" data-h="5" class="gqa-hd-none"/>
+<rect x="236" y="206" width="26" height="26" rx="3" data-l="6" data-h="6" class="gqa-hd-none"/>
+<rect x="266" y="206" width="26" height="26" rx="3" data-l="6" data-h="7" class="gqa-hd-none"/>
+<rect x="296" y="206" width="26" height="26" rx="3" data-l="6" data-h="8" class="gqa-hd-none"/>
+<rect x="326" y="206" width="26" height="26" rx="3" data-l="6" data-h="9" class="gqa-hd-none"/>
+<rect x="356" y="206" width="26" height="26" rx="3" data-l="6" data-h="10" class="gqa-hd-none"/>
+<rect x="386" y="206" width="26" height="26" rx="3" data-l="6" data-h="11" class="gqa-hd-none"/>
+<rect x="416" y="206" width="26" height="26" rx="3" data-l="6" data-h="12" class="gqa-hd-none"/>
+<rect x="446" y="206" width="26" height="26" rx="3" data-l="6" data-h="13" class="gqa-hd-none"/>
+<rect x="476" y="206" width="26" height="26" rx="3" data-l="6" data-h="14" class="gqa-hd-none"/>
+<rect x="506" y="206" width="26" height="26" rx="3" data-l="6" data-h="15" class="gqa-hd-none"/>
+<rect x="536" y="206" width="26" height="26" rx="3" data-l="6" data-h="16" class="gqa-hd-none"/>
+<line x1="249" y1="56" x2="289" y2="22" class="gqa-fan"/>
+<text x="293" y="26" text-anchor="start" class="mla-nd t-red">−0.53 of 36.05</text>
+<rect x="86" y="262" width="22" height="22" rx="3" class="gqa-hd-hurt"/>
+<text x="120" y="279" text-anchor="start" class="mla-nd">removing it lowered the score (4)</text>
+<rect x="86" y="296" width="22" height="22" rx="3" class="gqa-hd-help"/>
+<text x="120" y="313" text-anchor="start" class="mla-nd">raised it (4)</text>
+<rect x="86" y="330" width="22" height="22" rx="3" class="gqa-hd-none"/>
+<text x="120" y="347" text-anchor="start" class="mla-nd">no measurable change (88)</text>
+</svg>
+<figcaption>Figure 5. Removing one encoder self-attention head at a time from a trained translation Transformer, from the paper’s Table 1. Only the 8 marked heads changed the score measurably (p &lt; 0.01).</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<p data-g2="h">Half that model’s layers, and every layer of BERT, could even be cut to their single best head. Across a whole model, 20% of the translation model’s heads and 40% of BERT’s went with no noticeable loss, but beyond that quality fell sharply (Figure 6). Heads overlap a lot, but not completely. GQA asks for much less than removing heads: every head keeps its own query, and only keys and values are shared.</p>
+</div>
+
+<div class="wide">
+<figure id="gqa-fig-prune-share" class="narrow">
+<svg class="mla-kvfig" viewBox="0 0 600 306" role="img" aria-label="Heads pruned across the whole model with no noticeable loss: 20% of the translation Transformer's, 40% of BERT's. Pruning more makes quality fall sharply." xmlns="http://www.w3.org/2000/svg">
+<text x="40" y="40" text-anchor="start" class="mla-nd">translation Transformer</text>
+<rect x="40" y="52" width="520" height="34" rx="4" class="gqa-hd-none"/>
+<rect x="40" y="52" width="104" height="34" rx="4" class="gqa-hd-cut"/>
+<text x="40" y="114" text-anchor="start" class="mla-nd">20% pruned, no noticeable loss</text>
+<text x="40" y="156" text-anchor="start" class="mla-nd">BERT</text>
+<rect x="40" y="168" width="520" height="34" rx="4" class="gqa-hd-none"/>
+<rect x="40" y="168" width="208" height="34" rx="4" class="gqa-hd-cut"/>
+<text x="40" y="230" text-anchor="start" class="mla-nd">40% pruned, no noticeable loss</text>
+<text x="300" y="290" text-anchor="middle" class="mla-nd t-red">beyond that, quality falls sharply</text>
+</svg>
+<figcaption>Figure 6. Pruning heads across the whole model, least important first, from the paper’s section 4.</figcaption>
+</figure>
 </div>
 </section>
 
