@@ -350,7 +350,7 @@ $$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbo
 <h2>Isn’t this going back to the problems that come with single-headed attention?</h2>
 <p data-g2="s">MHA exists because one head has one softmax: a single budget that every question shares (<a href="/blog/2026-12-19/advanced-attention-gqa-part-1-multi-head-attention-recap.html">part 1</a>). Sharing keys and values looks like a step back toward that, but GQA never shares the budget.</p>
 <p data-g2="s">Take “the river bank” from my <a href="/resources/attention-from-dot-products-to-sparse-part-1.pdf">attention slides</a>, which describe each token by four channels: water (how watery), money (how money-ish), filler (a word like “the”) and place (a location). Give a toy model four heads, each asking its own question about the tokens “bank” can see: which is watery? about money? a filler word? a place?</p>
-<p data-g2="s">Heads 1 and 2 ask different questions about the same two channels, so they need the same description of each token. A key describes the token, not the question; the question lives in the query. Heads 3 and 4 share filler and place the same way. In MHA (Figure 3), each token posts four keys, half of them copies; GQA (Figure 4) posts one key and one value per group.</p>
+<p data-g2="s">Heads 1 and 2 ask different questions about the same two channels, so they need the same description of each token. A key describes the token, not the question; the question lives in the query. Heads 3 and 4 share filler and place. In MHA (Figure 3), each token posts four keys, half of them copies; GQA (Figure 4) posts one key and one value per group.</p>
 </div>
 
 <div class="wide">
@@ -540,7 +540,7 @@ $$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbo
 </div>
 
 <div class="prose">
-<p data-g2="s">Each head keeps its own query, own softmax and own 100%, so every share is exactly the same as in MHA: 65.0% on “river” for head 1, 75.2% on “the” for head 3. Values work the same way: heads 1 and 2 average the same values with their own shares. One head asking all four questions equally strongly splits one budget: “river” gets only 29.3%.</p>
+<p data-g2="s">Each head keeps its own query, own softmax and own 100%, so every share is exactly the same as in MHA: 65.0% on “river” for head 1, 75.2% on “the” for head 3. Values work the same way: heads 1 and 2 average the same values with their own shares. Single-headed attention, by contrast, would need one query to ask all four questions at once and split one 100% among them: “river” would get only 29.3%.</p>
 <p data-g2="s">Trained models overlap less cleanly. Llama 3 is trained with GQA from the start, so its heads learn to share; the <a href="https://arxiv.org/abs/2305.13245">GQA paper</a> also converts MHA models by averaging each group’s heads, then retraining briefly. Heads in a group needing different channels must squeeze them into one key; that is the real cost.</p>
 </div>
 </section>
