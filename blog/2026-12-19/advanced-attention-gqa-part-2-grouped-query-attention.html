@@ -896,7 +896,7 @@ $$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbo
 <div class="prose">
 <h2>Isn’t this going back to the problems that come with single-headed attention?</h2>
 <p data-g2="s">MHA exists because one head has one softmax: a single budget that every question shares (<a href="/blog/2026-12-19/advanced-attention-gqa-part-1-multi-head-attention-recap.html">part 1</a>). GQA shares keys and values between heads, which can look like a step back toward that. It isn’t: every head in a group keeps its own query and its own softmax, so no head ever splits its budget with another. Sharing can cost something else, and a small example shows what.</p>
-<p data-g2="s">Take “the river bank” from my <a href="/resources/attention-from-dot-products-to-sparse-part-1.pdf">attention slides</a>, which describe each token with four channels: water (how watery), money (how money-ish), filler (a word like “the”) and place (a location). Now picture two heads in an MHA model, each with its own small key of two numbers. Head 1 describes every token by water and place, head 2 by money and place. Head 1 asks which token is watery; head 2 asks which is a place. A key often carries more than its own head’s question needs, like head 2’s money here.</p>
+<p data-g2="s">Take “the river bank” from my <a href="/resources/attention-from-dot-products-to-sparse-part-1.pdf">attention slides</a>, which describe each token with channels such as water (how watery), money (how money-ish) and place (a location). Now picture two heads in an MHA model, each with its own small key of two numbers. Head 1 describes every token by water and place, head 2 by money and place. Head 1 asks which token is watery; head 2 asks which is a place. A key often carries more than its own head’s question needs, like head 2’s money here.</p>
 <p data-g2="s">Look at what the two keys hold (Figure 3). Both store place, so for every token the same number sits in the cache twice. That is redundancy: two heads keeping the same fact.</p>
 </div>
 
@@ -978,7 +978,7 @@ $$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbo
 <text x="300" y="154" text-anchor="middle" class="mla-nd t-green">1 key and 1 value per token, shared by both</text>
 <text x="155" y="196" text-anchor="middle" class="mla-nt">head 1</text>
 <text x="155" y="224" text-anchor="middle" class="mla-nd">watery?</text>
-<text x="155" y="250" text-anchor="middle" class="mla-nd mla-muted">q = 1.8 on water</text>
+<text x="155" y="250" text-anchor="middle" class="mla-nd mla-muted">q = 1.8 on the blend</text>
 <rect x="42" y="351.85" width="62" height="20.15" rx="3" class="mla-vbar t-blue"/>
 <text x="73" y="343.85" text-anchor="middle" class="mla-nd">20.1%</text>
 <text x="73" y="398" text-anchor="middle" class="mla-nd">the</text>
@@ -1012,15 +1012,15 @@ $$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbo
 </div>
 
 <div class="prose">
-<p data-g2="s">Now let each head run its own softmax again. Head 2 asks about place, which survived, and still puts 65.0% on “bank”, exactly as before. Head 1 asks about water, which got blurred: “river” falls from 65.0% to 45.3%, and “bank” climbs from 22.1% to 34.6%, because its money now passes for water. Notice what did not happen. Neither head lost its budget; each still divides its own 100%. What head 1 lost is detail in the key it reads. Values are averaged the same way, by the same rule: what both heads stored survives, the rest blurs.</p>
-<p data-g2="s">So sharing is free where heads’ keys overlap and costs detail where they don’t. Real keys hold 128 numbers, not two, and heads overlap a lot: the GQA paper found that averaged models already perform reasonably before any retraining, and that retraining for about 5% of the original training lets the shared key relearn what averaging blurred. Models like Llama 3, trained with GQA from the start, never average at all; they learn one shared key per group directly.</p>
+<p data-g2="s">Now let each head run its own softmax again. Head 2 asks about place, which survived, and still puts 65.0% on “bank”, exactly as before. Head 1 asks about water, which got blurred: “river” falls from 65.0% to 45.3%, and “bank” and “the” pick up the share it gave up. Notice what did not happen. Neither head lost its budget; each still divides its own 100%. What head 1 lost is detail in the key it reads. Values are averaged the same way, by the same rule: what both heads stored survives, the rest blurs.</p>
+<p data-g2="s">So averaging is free where heads’ keys hold the same numbers in the same places, and costs detail where they don’t. Real keys hold 128 numbers, not two, and real heads overlap enough: the GQA paper found that a model averaged into 8 groups already performs reasonably before any retraining, while one squeezed into a single key does not. Retraining for about 5% of the original training recovers most of the rest. Models like Llama 3, trained with GQA from the start, never average at all; they learn one shared key per group directly.</p>
 </div>
 </section>
 
 <section class="mla-section" id="gqa-heads">
 <div class="prose">
 <h2>How much do heads overlap?</h2>
-<p data-g2="h">A 2019 paper, <a href="https://arxiv.org/abs/1905.10650">“Are Sixteen Heads Really Better than One?”</a>, measured this directly. Its authors removed heads from trained models, with no retraining, and watched the score. In a translation Transformer with 6 layers of 16 heads, they removed each of the 96 encoder self-attention heads on its own. Only 8 changed the translation score (BLEU) measurably, and 4 of those raised it; the worst cost 0.53 of 36.05 points (Figure 5).</p>
+<p data-g2="h">A 2019 paper, <a href="https://arxiv.org/abs/1905.10650">“Are Sixteen Heads Really Better than One?”</a>, asked a related question: can whole heads go? Its authors removed heads from trained models, without retraining. A translation Transformer’s encoder, the half that reads the source sentence, has 6 layers of 16 heads. Removed one at a time, only 8 of those 96 heads changed the translation score (BLEU) measurably, and 4 of those raised it. The worst cost 0.53 of 36.05 points (Figure 5).</p>
 </div>
 
 <div class="wide">
@@ -1140,12 +1140,12 @@ $$\begin{aligned} a_{j,i} &= \operatorname{softmax}_i\Bigl(\frac{q_j^{\boldsymbo
 <rect x="86" y="330" width="22" height="22" rx="3" class="gqa-hd-none"/>
 <text x="120" y="347" text-anchor="start" class="mla-nd">no measurable change (88)</text>
 </svg>
-<figcaption>Figure 5. Removing one encoder self-attention head at a time from a trained translation Transformer, from the paper’s Table 1. Only the 8 marked heads changed the score measurably (p &lt; 0.01).</figcaption>
+<figcaption>Figure 5. Removing one encoder self-attention head at a time from a trained translation Transformer, from the paper’s Table 1. Only the 8 marked heads changed the score measurably (p&nbsp;&lt;&nbsp;0.01).</figcaption>
 </figure>
 </div>
 
 <div class="prose">
-<p data-g2="h">Half that model’s layers, and every layer of BERT, could even be cut to their single best head. Across a whole model, 20% of the translation model’s heads and 40% of BERT’s went with no noticeable loss, but beyond that quality fell sharply (Figure 6). Heads overlap a lot, but not completely. GQA asks for much less than removing heads: every head keeps its own query, and only keys and values are shared.</p>
+<p data-g2="h">Half of that model’s 18 attention layers, and every layer of BERT, could be cut to one head with no significant change in score. Across a whole model, removing 20% of the translation model’s heads, or 40% of BERT’s, went unnoticed; beyond that, quality fell sharply (Figure 6). Heads overlap a lot, not completely. GQA asks for less than removing heads: every head keeps its own query, and only keys and values are shared.</p>
 </div>
 
 <div class="wide">
