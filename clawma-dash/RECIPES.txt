@@ -1,0 +1,1583 @@
+## SpeedBench C4 request count on DGX Spark
+
+**Patch 34 on Qwen4.** Reducing the request count from 64 to 16 saved 70.8% of the median command time. Mean aggregate output throughput changed by -2.57%. The shorter run scored lower in all five pairs on the same build. Compare patches using the same request count on each side.
+
+| Five runs each | 16 requests | 64 requests |
+|---|---:|---:|
+| Mean tok/s | 195.51 | 200.65 |
+| Relative SD | 2.49% | 1.13% |
+| Full command | 3m 05s | 10m 34s |
+| Measured phase | 157.77 s | 598.52 s |
+| Server startup | 13 s | 12 s |
+
+Times are medians. The full command includes client setup and four warmups. Startup is separate. Each pair below shows aggregate tok/s and command time. Odd pairs ran 16 requests first. Even pairs ran 64 first.
+
+| Pair | 16 requests | 64 requests | Change |
+|---:|---:|---:|---:|
+| 1 | 197.55 (2m 59s) | 199.91 (10m 44s) | -1.18% |
+| 2 | 187.82 (3m 09s) | 197.88 (10m 36s) | -5.08% |
+| 3 | 199.54 (3m 20s) | 204.10 (10m 15s) | -2.23% |
+| 4 | 193.63 (3m 05s) | 200.28 (10m 34s) | -3.32% |
+| 5 | 198.99 (2m 59s) | 201.10 (10m 18s) | -1.05% |
+
+**Time with fewer than four clients.** All requests had started by the time only three remained. From that point to the final response took a median 13.0% of the 16-request phase and 5.3% of the 64-request phase. We kept these intervals in the score. The two runs in each pair shared 15 to 16 of their first 16 conversation and turn identifiers, ignoring order. Generated answers can differ even for the same request.
+
+**Agreement check.** These five pairs do not establish agreement within ±2%. The geometric mean of the paired changes was -2.58% with a 90% confidence interval of -4.18% to -0.97% (two one-sided tests on paired log ratios, p = 0.7590). With five pairs the interval depends on an approximate normality assumption. This comparison cannot establish whether smaller patch gains keep their direction.
+
+**Protocol.** AIPerf 0.12 ran the qualitative coding set on a fresh server for each command. We alternated which count ran first. Both used four active clients, a 4,096-token output cap and seed 42. The same NVFP4-HQ target and Q4_K MTP draft ran with three proposals, probabilistic draft sampling, backend sampling, four slots, 65,536 context tokens, batch and microbatch 4,096. Answer lengths and follow-up prompts can vary. Each score divides the server’s total output token count by the profiling phase duration.
+
+[Timed runs](qwen4/spark-c4-counts.csv) · [400 measured requests](qwen4/spark-c4-count-requests.csv) · [Benchmark arguments](TOOLS.html#benchmark-suite)
+
+## SpeedBench timing across patches
+
+**What sped up generation?** Patches 3 and 20 improved output throughput and reduced the time to check a group of draft tokens in all five pairs. Patch 3 gained throughput even though the average fraction of drafts accepted fell. Patch 30 reduced estimated time per round in 5 of five pairs.
+
+Chart for every patch · [155 comparisons by pass](qwen4/spark-speedbench-pairs.csv) · [1,650 requests](qwen4/spark-speedbench-c1.csv)
+
+| Patch | Output tok/s | Estimated ms per round | Draft acceptance % | Faster requests |
+|---|---:|---:|---:|---:|
+| 3 | 94.43 → 108.74 | 33.67 → 28.87 | 67.65 → 66.20 | 49/50 |
+| 5 | 110.91 → 108.03 | 28.66 → 29.06 | 67.59 → 66.03 | 15/50 |
+| 10 | 109.08 → 107.61 | 28.95 → 29.03 | 67.66 → 65.33 | 20/50 |
+| 20 | 108.14 → 113.00 | 28.80 → 27.77 | 64.94 → 66.85 | 41/50 |
+| 30 | 113.46 → 115.31 | 27.74 → 27.23 | 66.56 → 67.37 | 32/50 |
+| 34 | 114.14 → 115.87 | 27.24 → 27.26 | 65.35 → 66.62 | 33/50 |
+
+Each arrow compares the preceding retained build with the specified patch on Qwen4-35B-A3B NVFP4-HQ on DGX Spark. Each pass starts a server per build and runs SpeedBench C1 with three warmups and ten measured requests. The history series covers upstream through 29. The matched series starts with a fresh baseline at 29 and ends at 34. Both series ran forward in passes 1, 3 and 5 and in reverse in passes 2 and 4. The chart shades each patch number by the median relative change across its four rows, reversing the sign for times. The dashboard's overall score includes other benchmarks.
+
+We matched client and server records by order, checking the uncached input and output lengths of every request. Each session score averages ten client output rates. Each session’s acceptance rate divides accepted tokens by proposed tokens. Estimated rounds equal output tokens minus accepted drafts. We divide total server generation time by estimated rounds, then average each metric across the five passes. A final partial round, an early stop or a group of tokens arriving together can affect the estimate.
+
+Faster requests count positions where the new build had a higher output rate. The eight starting prompts matched in all 165 sessions. The two follow-ups include generated answers, and output lengths vary throughout. Each pass contributes one comparison. The 50 requests per build share five server sessions. The two-sided sign test treats each session pair as one observation. Even five wins in five pairs give p = 0.0625, so these results remain exploratory.
+
+### SpeedBench draft counters
+
+For the [five-session comparison](RECIPES.html#draft-acceptance-in-five-sessions), both servers had a 65,536-token limit. The older comparison below used a larger HyperFlare cache.
+
+On the same DGX Spark, HyperFlare 0.7.9 accepted fewer tokens per round in positions 1–3 than Clawma through patch 34 (1.89 vs 2.01). Positions 4–7 added 0.92 accepted tokens per round. Across the three HyperFlare sessions, those later positions contributed 3,492, 4,211 and 3,737 tokens.
+
+| SpeedBench C1, three sessions per engine | Clawma 34 | HyperFlare 0.7.9 |
+|---|---:|---:|
+| Drafts accepted / proposed | 33,887 / 50,498 | 34,946 / 72,449 |
+| Accepted at positions 1–3 | 33,887 | 23,506 |
+| Accepted at positions 4–7 | 0 (never offered) | 11,440 |
+| Rounds | 16,835 estimated | 12,423 counted |
+| Output tokens after the first in each response | 50,692 | 47,344 |
+| Client decode time (seconds) | 458.40 | 340.20 |
+| Tokens per round | 3.01 | 3.81 |
+| Client ms per round | 27.23 | 27.38 |
+
+Each engine ran three sessions with one client, three warmups and ten measured requests per session. Clawma had one slot and a 65,536-token context. HyperFlare allowed 32 concurrent requests and had a 262,144-token KV limit. Only one request ran at a time. SpeedBench averages individual request rates. For this table, we divide total tokens after the first and total client decode time by total rounds. Long requests weigh more here. The first three Clawma sessions averaged 27.24 ms of server time per round. The five-session average above is 27.26 ms.
+
+- **Clawma** used three sequential MTP drafts. Subtracting accepted drafts from generated tokens estimates the round count. Proposals divided by three gives 16,832.7 rounds. Partial rounds at the end of a request can affect both estimates.
+- **HyperFlare** used the GB10 core with `--speculative-method dflash2 --mtp-draft-tokens 7`. We counted live request rounds offering at least one draft via `flare_draft_request_rounds`. The server labels `flare_speculative_drafts` as `source=mtp`. In every session, first-position offers matched request rounds, accepted counts across positions matched `flare_accepted_draft_tokens`, and generated and uncached input totals matched the ten measured requests. The counts exclude the target’s own tokens from accepted drafts.
+- **Client check.** In AIPerf 0.12.0, a gap of at least 5 ms between content chunks starts a new group. Excluding the first group, we counted 16,820 and 12,412 groups respectively, within 0.2% of the round count in every session. Thresholds of 3, 10 and 15 ms gave identical counts for every request. A streamed chunk can contain multiple tokens. These groups check the timing estimate independently of the server logs.
+
+Chart · [Client requests](qwen4/spark-speedbench-delivery.csv) · [Session totals](qwen4/spark-speedbench-rounds.csv) · [HyperFlare by position](qwen4/spark-speedbench-depth.csv)
+
+The engines used different weights and drafting methods. Output lengths varied, and two prompts included earlier generated text. A longer sequential draft can cost more time. The comparison does not predict how Clawma would perform with seven drafts.
+
+## AgentPerf timing across patches
+
+**Why AgentPerf can move in the opposite direction from prefill.** Three of the 168 turns generate 13,052 of 30,883 output tokens (42%). They are turns 39, 18 and 52 in descending order of output length. Across [155 comparisons](qwen4/spark-agentperf-pairs.csv), the change in their combined generation time was larger in absolute terms than the change on the other 165 turns in 112 cases. The dashboard counts all turns. SpeedBench uses a different workload.
+
+Chart of all five rounds for eight patches
+
+These backfill comparisons are exploratory. The paired turns help explain variation within a run. They cannot replace independent runs of each build. A two-sided sign test gives p = 0.0625 even for five wins in five pairs. Each row compares a build with the immediately preceding retained patch in the same pass. Seconds are mean changes in server time per replay. Negative times indicate savings. The last column counts faster turns among turns where both builds accepted the same number of drafts. This subset varies by pair. Equal counts do not imply identical text, draft proposals or verification steps.
+
+| Patch | Pairs | Prompt (s) | Generation (s) | Three longest (s) | Other 165 (s) | Faster with equal accepted drafts |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 5 | +0.03 | -4.12 | -3.80 | -0.32 | 77 / 176 |
+| 3 | 5 | +0.29 | -38.25 | -14.47 | -23.78 | 190 / 190 |
+| 4 | 5 | -0.75 | -1.39 | -0.59 | -0.80 | 121 / 191 |
+| 5 | 5 | -12.44 | +5.73 | +0.35 | +5.38 | 54 / 197 |
+| 6 | 5 | -0.82 | -2.68 | -0.33 | -2.35 | 99 / 191 |
+| 7 | 5 | -0.45 | +1.45 | +1.40 | +0.05 | 114 / 199 |
+| 8 | 5 | -1.29 | +0.91 | -0.36 | +1.27 | 86 / 195 |
+| 9 | 5 | -0.20 | -3.99 | -4.06 | +0.07 | 103 / 195 |
+| 10 | 5 | -0.47 | +2.32 | +2.84 | -0.51 | 78 / 181 |
+| 11 | 5 | -1.40 | +3.60 | +2.88 | +0.72 | 99 / 178 |
+| 12 | 5 | -0.03 | -0.18 | -1.09 | +0.91 | 83 / 192 |
+| 13 | 5 | -0.89 | +3.18 | +5.01 | -1.83 | 115 / 189 |
+| 14 | 5 | -0.67 | -5.00 | -4.98 | -0.02 | 82 / 185 |
+| 15 | 5 | -0.84 | -1.23 | -0.96 | -0.27 | 110 / 196 |
+| 16 | 5 | -0.02 | +3.12 | +3.42 | -0.31 | 100 / 193 |
+| 17 | 5 | -1.53 | +1.19 | +1.01 | +0.18 | 74 / 196 |
+| 19 | 5 | -2.92 | -7.71 | -6.23 | -1.48 | 132 / 188 |
+| 20 | 5 | -0.37 | -8.80 | -3.05 | -5.75 | 164 / 177 |
+| 21 | 5 | +0.01 | -0.40 | +0.19 | -0.59 | 91 / 188 |
+| 22 | 5 | -0.17 | +2.08 | +2.14 | -0.06 | 97 / 179 |
+| 23 | 5 | -0.10 | -0.43 | -1.13 | +0.70 | 82 / 184 |
+| 24 | 5 | -0.69 | -1.77 | -0.90 | -0.87 | 87 / 191 |
+| 25 | 5 | -0.94 | +1.55 | +2.80 | -1.25 | 98 / 188 |
+| 26 | 5 | -0.06 | -3.45 | -3.44 | -0.01 | 136 / 192 |
+| 27 | 5 | -0.24 | +4.94 | +3.54 | +1.40 | 87 / 199 |
+| 28 | 5 | +0.34 | -1.29 | +0.32 | -1.61 | 104 / 184 |
+| 29 | 5 | -0.50 | +1.87 | +0.60 | +1.26 | 93 / 209 |
+| 30 | 5 | -1.23 | -1.72 | +1.15 | -2.87 | 171 / 198 |
+| 31 | 5 | -6.94 | -0.89 | -1.07 | +0.18 | 108 / 211 |
+| 33 | 5 | -2.09 | +1.66 | +1.77 | -0.12 | 81 / 205 |
+| 34 | 5 | -1.63 | -6.46 | -5.57 | -0.89 | 101 / 175 |
+
+- **Draft vocabulary.** Patch 3 saved 32.90–41.65 seconds of generation time per replay. Generation was faster on all 190 turns where both builds accepted the same number of draft tokens.
+- **Dense cuBLAS.** Patch 10 reduced prompt processing time in four of five rounds. On the three longest responses, generation ranged from 16.60 seconds faster to 18.75 seconds slower. That variation dominates the 2.32 second average slowdown in generation.
+- **Queue wakeups.** Patch 20 saved 4.54–8.32 seconds on the 165 shorter responses in every round. In round two the three longest took 6.27 seconds longer, reversing the overall generation result.
+- **Shared expert.** Patch 26 saved 3.45 seconds of generation time on average. The three longest responses accounted for 3.44 seconds of that change. Total generation time ranged from 15.67 seconds faster to 9.55 seconds slower. These runs leave the decode benefit uncertain.
+- **MTP cache.** Patch 30 shortened generation on 171 of 198 turns with the same accepted draft count. Generation on the 165 shorter responses improved every time, but generation across the full replay took longer in rounds three and four.
+- **Checkpoint reuse.** Patch 31 saved 5.95, 6.66, 6.87, 7.51 and 7.72 seconds of prompt processing over patch 30. The direction of the generation change varied across rounds.
+- **Pageable copies and sampler capacity.** Patches 33 and 34 reduced prompt time in every round, saving 2.09 and 1.63 seconds per replay respectively. On patch 34, the three longest responses accounted for 5.57 of the 6.46 seconds saved in generation.
+
+**Coverage.** We checked all 27,720 turns against 165 single-client sessions. See the [third pass](qwen4/spark-agentperf-r3.csv) and [fourth and fifth passes](qwen4/spark-agentperf-r4-5.csv) through patch 29. The [five passes from 29 through 34](qwen4/spark-agentperf-29-34-matched.csv) use a separate patch 29 control. The [cumulative table](PATCHES.html#cumulative-spark-measurements) reports each comparison against the preceding build. In the CSV, `accepted_delta` is the change in accepted drafts across all turns and `median_ms` is the median change in generation time among equal-acceptance turns. Each numbered pass replays the same requests. The comparisons share builds and are not independent trials.
+
+### First-token savings by patch and prompt length
+
+The client waited a total of 112.31 seconds for first tokens on upstream, 73.58 seconds on patch 34 and 51.83 seconds on HyperFlare. On the 116 shorter turns alone, checkpoint reuse saved 4.81 seconds per replay. The remaining [gap to HyperFlare](RECIPES.html#first-token-time-by-prompt-length) on those turns averaged 10.90 seconds.
+
+All 31 changes on one chart · [165 sessions with command times and checkpoint timers](qwen4/spark-first-token-by-patch.csv)
+
+Each entry below is the **mean seconds saved** over five rounds, calculated as the preceding build’s summed first-token wait minus the new build’s. Positive saves time. The column groups use uncached input tokens measured on Clawma. These are exploratory comparisons. Each replay supplies one observation, even when many turns improve together.
+
+| Change | Under 1,024 (116 turns) | 1,024–2,047 (20) | 2,048+ (32) | All 168 | Faster replays by total wait |
+|---|---:|---:|---:|---:|---:|
+| 5 · BF16 activations | +1.38 | +2.21 | +8.48 | +12.08 | 5/5 |
+| 10 · Dense cuBLAS | −0.56 | −0.23 | +1.03 | +0.24 | 4/5 |
+| 19 · BF16 convolution state | +0.95 | +0.46 | +1.40 | +2.81 | 5/5 |
+| 31 · Checkpoint reuse | +4.81 | +0.67 | +1.14 | +6.62 | 5/5 |
+| 33 · Pageable copies | +1.76 | +0.24 | +0.33 | +2.33 | 5/5 |
+| 34 · Sampler capacity | +1.11 | +0.21 | −0.02 | +1.30 | 5/5 |
+
+**Patch 10.** The 32 long turns saved 0.50–1.32 seconds in each replay. The other 136 together took 0.16–2.11 seconds longer, including a 2.11-second increase in round five. Those inputs fall below the [2,048-row dispatch threshold](RECIPES.html#patch-10-at-the-2048-token-cutoff). The increase on shorter inputs cannot establish a slowdown in the new cuBLAS path. On turns below 1,024 tokens, the partial checkpoint calls alone took an extra 0.37 seconds on average, including 0.36 seconds in host registration.
+
+**Patch 31.** The shortest group contributed 73% of total first-token savings. All five rounds improved in each length group. Short turns saved 3.89–5.72 seconds per replay. Partial checkpoint calls in that group saved an average of 2.71 seconds. The remaining difference includes work outside the timed state calls.
+
+**Reading the data.** Each row in the CSV corresponds to one AgentPerf command. The three input groups share its duration. The client time to first token (TTFT) includes the server’s prompt evaluation. The partial timer covers partial state saves and restores, including the 28-byte calls. The registration timer is a subset of the partial timer. Full state saves are recorded separately. These overlapping timers cannot be added. The first series covers upstream through 29. Patch 30 uses the fresh 29 control from the second series. We checked the same turn order, new token counts and requested output lengths in all 27,720 turn records.
+
+## Draft acceptance on patches 1 to 6
+
+The table below covers the first two passes. Each [AgentPerf replay](qwen4/spark-agentperf-01-06-r1.csv) used the same 168 turns, per-turn prompt and cache lengths, and 30,883 output tokens. The [cumulative sweep](PATCHES.html#cumulative-spark-measurements) reports the paired throughput changes and repeat counts. See [forward](qwen4/spark-agentperf-00-08-r1.csv) and [reverse](qwen4/spark-agentperf-00-06-r2.csv) logs for individual turns. The server ran SpeedBench C1 before each replay.
+
+| Build | Pass | Draft acceptance | Estimated rounds | ms per round | Prompt (s) | Generation (s) | End to end (s) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Upstream | Forward | 86.21% | 8,800 | 35.26 | 108.22 | 310.29 | 422.80 |
+| Upstream | Reverse | 79.88% | 9,279 | 34.77 | 107.83 | 322.67 | 435.21 |
+| 1 | Forward | 86.39% | 8,800 | 35.02 | 107.29 | 308.20 | 420.31 |
+| 1 | Reverse | 83.20% | 9,019 | 34.76 | 108.24 | 313.50 | 426.67 |
+| 3 | Forward | 81.39% | 9,167 | 30.03 | 108.43 | 275.30 | 388.11 |
+| 3 | Reverse | 81.61% | 9,151 | 30.28 | 107.61 | 277.08 | 388.76 |
+| 4 | Forward | 84.18% | 8,956 | 29.89 | 105.90 | 267.71 | 377.78 |
+| 4 | Reverse | 81.94% | 9,118 | 30.51 | 108.04 | 278.19 | 389.91 |
+| 5 | Forward | 77.65% | 9,464 | 30.73 | 94.85 | 290.85 | 390.42 |
+| 5 | Reverse | 83.89% | 8,973 | 30.54 | 94.92 | 274.00 | 373.79 |
+| 6 | Forward | 80.41% | 9,238 | 30.77 | 94.18 | 284.28 | 383.10 |
+| 6 | Reverse | 85.39% | 8,865 | 30.61 | 94.23 | 271.40 | 370.11 |
+
+Draft acceptance divides total accepted tokens by total proposed tokens. We estimate the number of target verification rounds by subtracting accepted drafts from output tokens. The round count is a proxy. It includes the first output token sampled from the prompt and can include a final step without a draft. The prompt and generation columns sum server timings. End to end sums client request times and includes other overhead.
+
+- **Patch 1** showed a 0.59% and 2.00% increase in end-to-end throughput. In reverse order it accepted 260 more drafts, with only 0.01 ms difference per estimated round.
+- **Patch 3** trimmed the draft vocabulary. The average cost per estimated round fell from 35.02 to 30.03 ms forward and from 34.76 to 30.28 ms in reverse. The first pass paused between builds. All 83 turns with equal accepted draft counts across the two comparisons generated faster on patch 3. The server ran the same 168-turn replay both ways.
+- **Patch 4** had tracing disabled. AgentPerf end to end changed by +2.73% and −0.29%, giving an example of variation between runs.
+- **Patch 5** saved 11.05 and 13.12 seconds on prompts. Cold NP1 rose 25.02% and 24.23% while SpeedBench C1 fell 3.29% and 3.21%. Generation took 23.15 seconds longer forward with 508 fewer accepted drafts and 4.19 seconds less in reverse with 145 more. AgentPerf end to end changed by −3.24% and +4.31%.
+- **Patch 6** fixed an uninitialized read. The server accepted 226 and 108 more drafts than on patch 5. Estimated round time rose slightly in each pass, even as total generation time fell.
+
+## Prefill on patches 7 to 9
+
+The first [ascending pass](qwen4/spark-agentperf-00-08-r1.csv) covered all three patches. The reverse pass covered [7 and 8](qwen4/spark-agentperf-07-08-r2.csv) and their [baseline at 6](qwen4/spark-agentperf-00-06-r2.csv). The logs for 9 are in the [forward](qwen4/spark-agentperf-09-13-r1.csv) and [reverse](qwen4/spark-agentperf-09-19-r2.csv) files. Median TTFT comes from AgentPerf.
+
+| Patch | Pass | Cold NP1 | llama-bench 8k | SpeedBench C1 | AgentPerf output | AgentPerf end to end | Median TTFT | Accepted drafts, change |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 7 | Forward | +1.37% | +2.51% | +0.13% | +5.65% | +4.28% | +0.30% | +460 |
+| 7 | Reverse | +1.40% | +2.45% | -1.94% | -3.14% | -2.31% | +2.42% | -389 |
+| 8 | Forward | +1.84% | +1.87% | +0.39% | -4.24% | -2.89% | +0.72% | -402 |
+| 8 | Reverse | +2.93% | +2.13% | +2.17% | -1.24% | -0.67% | +0.15% | -20 |
+| 9 | Forward | +1.56% | +1.52% | +0.32% | +2.85% | +2.46% | -1.14% | +253 |
+| 9 | Reverse | -1.03% | +1.52% | -0.63% | -1.26% | -0.99% | +0.46% | -114 |
+
+Patch 7 combined a residual update with the next normalization. Cold prefill gained about 1.4% in both passes. AgentPerf end to end rose 4.28% forward and fell 2.31% in reverse. Turn 18 alone saved 9.98 seconds of generation and accepted 292 more drafts in the first pass. Patch 8 fused the gate computation with the weighted sum. Cold prefill and SpeedBench C1 improved in both orders while AgentPerf end to end slowed in both. Patch 9 improved standalone 8k prefill by 1.52% in both orders. The cold prefill and replay changes switched sign.
+
+## Patch 10 at the 2048-token cutoff
+
+**DGX Spark GB10, Qwen4-35B-A3B NVFP4-HQ.** Patch 10 won all ten pairs at every tested length from 2,048 tokens up. The gain was 3.37% at 2,048 tokens, 5.38% at 8,192 and 4.46% on cold 8K with one client. At 2,047 tokens the +0.17% difference was inconclusive.
+
+Chart with individual pairs · [Run order and rates](qwen4/spark-10-threshold.csv) · [300 prompt timings and 240 cold requests](qwen4/spark-10-samples.csv) · [Patch and model caveats](PATCHES.html#10-tbd-cublas-for-large-dense-quantized-matmuls)
+
+| Prompt | 9 tok/s (RSD) | 10 tok/s (RSD) | Change | 95% interval | Wins | AB / BA | Holm p | Result |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 2,047 | 4,012.62 (0.36%) | 4,019.58 (0.29%) | +0.17% | -0.31% to +0.59% | 6/10 | +0.11% / +0.23% | 0.3413 | Inconclusive |
+| 2,048 | 4,032.37 (0.28%) | 4,168.08 (0.45%) | +3.37% | +2.92% to +3.85% | 10/10 | +3.15% / +3.58% | 0.0476 | Confirmed |
+| 3,072 | 4,083.39 (0.29%) | 4,328.16 (0.29%) | +5.99% | +5.65% to +6.30% | 10/10 | +5.95% / +6.04% | 0.0476 | Confirmed |
+| 4,096 | 4,100.58 (0.15%) | 4,337.63 (0.33%) | +5.78% | +5.49% to +6.08% | 10/10 | +5.54% / +6.02% | 0.0476 | Confirmed |
+| 8,192 | 4,021.04 (0.15%) | 4,237.44 (0.35%) | +5.38% | +5.14% to +5.62% | 10/10 | +5.20% / +5.57% | 0.0476 | Confirmed |
+| Cold 8K NP1 | 3,349.56 (0.67%) | 3,499.05 (0.58%) | +4.46% | +3.97% to +4.98% | 10/10 | +4.37% / +4.56% | 0.0476 | Confirmed |
+
+A was the cumulative build through 9 (tree `efaa8070a`). B added only patch 10 (tree `0243c4c08`). We checked the binaries against the [original build records](qwen4/spark-cumulative-01-29.csv). The rule applies to eligible dense matrix products at 2,048 input columns. Both arms use the original path at 2,047. The comparison can establish an effect at the chosen threshold. Finding the best threshold requires forcing each path below it as well.
+
+**Protocol.** On December 25, 2026 we drew five AB positions uniformly out of ten and used BA for the rest. Each arm started a fresh llama-bench process followed by a fresh server. All arms used BF16 activations, 4,096-token batch and microbatch limits and `LLAMA_RAGGED=1`. The first five rows use the mean rate of three timed repetitions in one process for each length. The 8,192-token prompt uses two microbatches.
+
+```sh
+llama-bench -m "$HQ" -p 2047,2048,3072,4096,8192 -n 0 -b 4096 -ub 4096 -at bf16 -fa 1 -r 3 -o jsonl
+```
+
+**Cold NP1.** We used Q4_K MTP with three probabilistic drafts, a 65,536-token context, one slot, backend sampling and the same 65,536-token draft vocabulary and checkpoint timers as the cumulative runs. The server used `--temp 1 --top-p 0.95 --top-k 20 --min-p 0 -kvu --load-mode none`. We ran the [standard AIPerf cold workload](TOOLS.html#benchmark-suite) directly after startup, without the SpeedBench and AgentPerf traffic that precedes cold prefill in the dashboard sweep. The two series stay separate.
+
+AIPerf 0.12 used streaming chat, server token counts, seed 7, one client, 8,192 synthetic input tokens and 16 outputs. After two warmups, all 12 timed prompts had 8,214 input tokens after chat formatting and at most 13 cached tokens. Two prompt IDs recur after warmup. The rate divides mean input tokens by median time to first token in seconds.
+
+**Analysis.** The table uses geometric means across ten pairs and reports relative standard deviations (RSD). Wins count pairs favoring 10. Intervals are pointwise. We applied the repeatability rule to all six preselected comparisons together. Reproduce from the Clawma directory with `python3 bench/paired_test.py --tests 6 qwen4/spark-10-threshold.csv`. These results apply to the two tested Clawma builds. Later patches change dense dispatch again.
+
+## Dense and expert prefill on patches 10 to 13
+
+Each row adds one patch to the previous build. The [forward](qwen4/spark-agentperf-09-13-r1.csv) and [reverse](qwen4/spark-agentperf-09-19-r2.csv) passes replayed the same 168 turns, with identical uncached prompt lengths and output lengths. Times use the [same definitions](RECIPES.html#draft-acceptance-on-patches-1-to-6) as the earlier replays. See [cumulative measurements](PATCHES.html#cumulative-spark-measurements) for the latest paired results.
+
+**Forward pass**
+
+| Build | Draft acceptance | Estimated rounds | ms per round | Prompt (s) | Generation (s) | End to end (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| 9 | 84.50% | 8,927 | 30.60 | 92.04 | 273.17 | 369.21 |
+| 10 | 85.37% | 8,869 | 30.71 | 91.19 | 272.39 | 367.70 |
+| 11 | 80.84% | 9,211 | 30.54 | 90.42 | 281.33 | 376.36 |
+| 12 | 84.20% | 8,951 | 30.90 | 90.81 | 276.55 | 371.98 |
+| 13 | 77.70% | 9,459 | 30.31 | 89.46 | 286.69 | 380.75 |
+
+**Both orders.** The comparison always subtracts the preceding retained patch from the new one, even when the new build ran first. The tables below use the same two passes. Median time to first token (TTFT), prompt time and generation time come from AgentPerf. Lower times are better. The last column shows how much two long turns contributed to the generation change. All turns count toward throughput.
+
+| Patch | Order | Cold NP1 | llama-bench 8k | SpeedBench C1 | AgentPerf output | AgentPerf end to end | Median TTFT | Prompt time | Generation time | Of which turns 18 and 52 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10 | Forward | +4.03% | +5.52% | -2.14% | +0.30% | +0.41% | -0.06% | -0.85 s | -0.78 s | -0.19 s |
+| 10 | Reverse | +4.31% | +5.79% | -2.75% | +5.71% | +4.40% | +0.87% | -1.26 s | -15.50 s | -15.12 s |
+| 11 | Forward | +1.71% | +2.51% | +2.43% | -3.18% | -2.30% | -0.21% | -0.77 s | +8.94 s | +7.11 s |
+| 11 | Reverse | +3.30% | +2.29% | +0.87% | -6.32% | -4.16% | -3.40% | -1.76 s | +18.33 s | +17.15 s |
+| 12 | Forward | +0.57% | +1.33% | -0.59% | +1.72% | +1.18% | +1.17% | +0.39 s | -4.77 s | -8.17 s |
+| 12 | Reverse | +0.02% | +0.49% | +1.95% | +2.27% | +1.71% | +2.38% | -0.28 s | -6.46 s | -8.17 s |
+| 13 | Forward | +2.05% | +2.15% | -2.22% | -3.53% | -2.30% | -0.92% | -1.36 s | +10.14 s | +15.24 s |
+| 13 | Reverse | +1.82% | +3.00% | +2.01% | -3.38% | -2.25% | -1.87% | -0.72 s | +9.93 s | +7.89 s |
+
+**Patch 10** switches dense quantized matrix products to cuBLAS at 2,048 tokens on GB10. Only 32 turns had that much uncached input. Cold prefill gained at least 4% in both orders, while SpeedBench C1 fell by 2.14% and 2.75%. The large AgentPerf gain in reverse coincided with 514 more accepted drafts on turns 18 and 52.
+
+**How often could patch 10 run?** Only SpeedBench request 5 reached 2,048 new tokens. It crossed that threshold in 164 of [165 sessions](qwen4/spark-speedbench-c1.csv), including all ten sessions comparing 9 and 10. Its prompt includes an answer generated earlier, so the input lengths differed. Both builds generated 4,096 tokens on this follow-up each time. Patch 10 accepted 97, 90, 194, 65 and 119 fewer drafts on it across the five pairs. This one request accounted for 0.68 of the 1.47 tok/s drop in the overall mean. The server can split large prompts, so these lengths alone cannot establish which operations used cuBLAS.
+
+The 32 eligible AgentPerf turns carried 113,080 out of 187,289 new tokens per replay. Across the [first](qwen4/spark-agentperf-09-13-r1.csv), [second](qwen4/spark-agentperf-09-19-r2.csv) and [third](qwen4/spark-agentperf-r3.csv) passes, their total server prompt time fell by 1.28, 1.18 and 1.16 seconds respectively. The other 136 turns changed by +0.43, −0.08 and +0.35 seconds. These comparisons describe the cumulative builds on the same replay.
+
+**Patch 11** groups NVFP4 expert gate and up projections. Qwen4 routes each token to eight of 256 experts. The default threshold of 32 rows per expert requires at least 1,024 tokens in one operation (32 × 256 ÷ 8). Only 52 turns had that much new input. The server can split a prompt into smaller batches, so this is an upper bound on eligible turns. Single-client generation with at most three drafts per step stays below the threshold.
+
+Cold prefill and SpeedBench C1 improved in both orders. AgentPerf spent less time on prompts but took longer to generate the same number of tokens. Turns 18 and 52 together accepted 310 fewer drafts in the forward pass and 527 fewer in reverse. They account for 7.11 of 8.94 extra generation seconds and 17.15 of 18.33 seconds, respectively. The replay samples the text, so two pairs cannot establish why acceptance changed. In a separate three-pair test on 0.4, cold prefill gained 2.42% and the end-to-end change was within the run-to-run variation.
+
+**Patch 12** loads the next block of weights while the GPU multiplies the current block in patch 8’s hyper-connection kernel. Cold prefill changed by less than 0.6% in either direction of the sweep. Turns 18 and 52 saved 8.17 seconds in each pass, more than the total generation saving.
+
+**Patch 13** reuses the converted dense weights from patch 10. It saved prompt time in both orders, but AgentPerf end to end fell 2.30% and 2.25%. Turns 18 and 52 accepted 525 and 268 fewer drafts respectively.
+
+Patches 12 and 13 work independently of grouped NVFP4. The earlier joint measurement of 12 and 13 appears in the [historical table](PATCHES.html#benchmark-changes-by-patch).
+
+## Separating grouped MXFP8 from the weighted reduction
+
+The original test measured 16 and 17 together. This [Spark sweep](PATCHES.html#cumulative-spark-measurements) separates them. The first table shows forward rates in tokens per second. The first four rates use `llama-bench`. Cold 8k uses a single client and slot. Per-turn records cover [14–16 forward](qwen4/spark-agentperf-14-16-r1.csv), [17 forward](qwen4/spark-agentperf-17-20-r1.csv) and the [reverse pass](qwen4/spark-agentperf-09-19-r2.csv).
+
+| Build | 512 | 1,024 | 4k | 8k | Cold 8k | SpeedBench C1 | AgentPerf output | AgentPerf end to end |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 13 | 3,114.72 | 3,898.62 | 4,626.00 | 4,502.96 | 3,654.87 | 105.99 | 107.14 | 81.11 |
+| 14 | 3,179.54 | 4,048.51 | 4,702.87 | 4,593.26 | 3,768.72 | 106.70 | 110.50 | 83.32 |
+| 15 | 3,202.45 | 4,049.66 | 4,988.08 | 4,833.31 | 3,907.80 | 107.79 | 109.96 | 82.94 |
+| 16 | 3,186.75 | 4,032.03 | 4,986.27 | 4,847.97 | 3,941.43 | 106.61 | 111.04 | 83.68 |
+| 17 | 3,183.23 | 4,202.04 | 5,325.21 | 5,149.78 | 4,120.60 | 107.34 | 112.09 | 84.52 |
+
+| Patch | Order | Cold NP1 | llama-bench 8k | SpeedBench C1 | AgentPerf output | AgentPerf end to end | Median TTFT | Prompt time | Generation time | Of which turns 18 and 52 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 14 | Forward | +3.11% | +2.01% | +0.67% | +3.13% | +2.72% | -1.43% | -1.18 s | -8.69 s | -7.29 s |
+| 14 | Reverse | +3.45% | +2.31% | -1.42% | +4.66% | +3.81% | +0.04% | -1.34 s | -13.07 s | -7.53 s |
+| 15 | Forward | +3.69% | +5.23% | +1.03% | -0.48% | -0.45% | +3.38% | -0.14 s | +1.34 s | +0.06 s |
+| 15 | Reverse | +4.12% | +5.33% | -1.30% | +1.71% | +1.21% | +0.29% | -0.27 s | -4.72 s | -2.29 s |
+| 16 | Forward | +0.86% | +0.30% | -1.10% | +0.98% | +0.89% | -2.74% | -0.32 s | -2.69 s | -0.99 s |
+| 16 | Reverse | +1.06% | +0.49% | -3.26% | +0.32% | +0.34% | +0.46% | -0.04 s | -0.90 s | -6.56 s |
+| 17 | Forward | +4.55% | +6.23% | +0.68% | +0.94% | +1.01% | +2.22% | -1.35 s | -2.60 s | -5.58 s |
+| 17 | Reverse | +4.83% | +6.52% | +4.74% | -4.19% | -2.69% | -1.33% | -1.48 s | +12.00 s | +14.66 s |
+
+- **14** reads the residual streams once for several hyper-connection operations. Both cold prefill and AgentPerf end to end improved in both orders.
+- **15** uses dense MXFP8 with the [corrected activation cache](PATCHES.html#dense-mxfp8-accuracy-retest). Its 8k prefill gain exceeded 5% in each pass. The separate cache retest toggled only the correction on a later build.
+- **16** groups the expert down projections. It still writes individual expert outputs in token order. The standalone 8k gain stayed under 0.5% and SpeedBench C1 fell in both orders.
+- **17** sums contributions directly from the grouped output, skipping that write and a subsequent read. It accounts for most of the prefill gain. AgentPerf slowed in reverse, when turns 18 and 52 accepted 516 fewer drafts and accounted for more than the entire increase in generation time.
+
+**Together**, 16 and 17 gained 5.45% and 5.95% in cold prefill over 15, and 6.55% and 7.05% in standalone 8k prefill. Patch 17 needs the grouped output from 16. SpeedBench C1 changed by −0.42% and +1.33%, and AgentPerf end to end changed by +1.90% and −2.37%.
+
+**Reproducing the split.** The [build records](qwen4/spark-cumulative-01-29.csv) identify the exact trees. Both start at `0bd5ac103` and include the expert weight cache correction and tests from `03049b1c2..556a9cda8`. That gives build 17 (`ce63219ba`). For build 16 (`5e4204a78`), remove only the second hunk of the diff from `332085572` to `0bd5ac103` in `ggml/src/ggml-cuda/fusion.cu`. Keep the header include. The 25 removed lines select the grouped reduction in `ggml_cuda_try_fuse`. Both servers used identical flags including `GGML_CUDA_MXFP8_GROUPED=1`. Only the CUDA library differed in the two binary manifests.
+
+## Queue wakeups and draft acceptance
+
+**Five SpeedBench pairs on Qwen4.** Patch 20 raised single-client throughput from 108.14 to 113.00 tok/s (+4.50%). The gain held in both run orders. Even in pair 3, when draft acceptance fell, each estimated verification round took less time. This supports the explanation that skipping unnecessary queue wakeups saves time during generation.
+
+[Individual sessions and command times](qwen4/spark-queue-19-20.csv) · [Cumulative builds](qwen4/spark-cumulative-01-29.csv) · [SpeedBench method](RECIPES.html#speedbench-timing-across-patches)
+
+| Pair | First build | Output tok/s | Estimated ms per round | Draft acceptance (%) | Command time (s) |
+|---|---:|---:|---:|---:|---:|
+| 1 | 19 | 108.17 → 113.83 | 28.81 → 27.72 | 63.38 → 66.81 | 206 → 187 |
+| 2 | 20 | 107.75 → 114.93 | 28.72 → 27.83 | 65.72 → 70.58 | 204 → 231 |
+| 3 | 19 | 108.41 → 111.36 | 28.71 → 27.77 | 64.04 → 63.48 | 210 → 213 |
+| 4 | 20 | 107.78 → 112.53 | 28.68 → 27.80 | 65.82 → 66.38 | 213 → 194 |
+| 5 | 19 | 108.57 → 112.37 | 29.09 → 27.74 | 65.75 → 66.99 | 208 → 195 |
+
+Each arrow goes from patch 19 to 20 on the same DGX Spark. We started a fresh server for each build and checked ten measured requests after three warmups against the server log. The command includes warmups and excludes startup. The median command time was 208 → 195 seconds. Generated text and lengths can vary.
+
+The unit of comparison is the paired session. All five improved, giving a two-sided sign test of p = 0.0625. This exploratory result falls short of the 5% significance threshold. Omitting any one pair leaves a throughput gain of +3.96% to +4.95%. The same five passes improved AgentPerf output by +3.32% and end-to-end throughput by +2.72% (4/5 wins each). Cold NP1 changed by +0.45% (3/5).
+
+**AgentPerf detail for the first two pairs.**
+
+The [forward pass](qwen4/spark-agentperf-17-20-r1.csv) and reverse runs for [17 and 19](qwen4/spark-agentperf-09-19-r2.csv) and [20](qwen4/spark-agentperf-20-r2.csv) replayed the same 168 turns with identical uncached prompt lengths and 30,883 output tokens. Patch 19 follows 17 because 18 was dropped. The first table gives forward rates in tokens per second. As in the [earlier replays](RECIPES.html#draft-acceptance-on-patches-1-to-6), estimated rounds equal output tokens minus accepted drafts. Time per round divides total server generation time by that estimate.
+
+| Build | Cold 8k NP1 | SpeedBench C1 | AgentPerf output | AgentPerf end to end | Accepted drafts | Estimated rounds | ms per round |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 17 | 4,120.60 | 107.34 | 112.09 | 84.52 | 22,055 | 8,828 | 31.04 |
+| 19 | 4,315.06 | 108.17 | 109.17 | 83.35 | 21,553 | 9,330 | 30.16 |
+| 20 | 4,361.95 | 113.83 | 116.00 | 87.73 | 21,832 | 9,051 | 29.26 |
+
+| Patch | Order | Cold NP1 | llama-bench 8k | SpeedBench C1 | AgentPerf output | AgentPerf end to end | Median TTFT | Prompt time | Generation time | Of which turns 18 and 52 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 19 | Forward | +4.72% | +2.81% | +0.78% | -2.61% | -1.39% | -1.05% | -2.19 s | +7.33 s | +6.13 s |
+| 19 | Reverse | +5.86% | +2.80% | -1.90% | +4.26% | +4.37% | -2.60% | -4.05 s | -11.72 s | -8.38 s |
+| 20 | Forward | +1.09% | +0.63% | +5.23% | +6.26% | +5.26% | -3.55% | -0.85 s | -16.58 s | -9.54 s |
+| 20 | Reverse | -0.26% | +0.37% | +6.66% | -0.46% | -0.28% | -0.10% | -0.17 s | +1.29 s | +4.35 s |
+
+**Patch 19** fused convolution state updates for BF16 activations. It reduced prompt time and improved cold prefill in both orders. Turn 52 accepted 297 fewer drafts forward and 217 more in reverse. Total AgentPerf throughput moved in opposite directions.
+
+**Patch 20** changed when the server wakes its queue worker. SpeedBench C1 gained 5.23% and 6.66%. AgentPerf accepted 279 more drafts in the forward pass and 335 fewer in reverse. The estimated cost of a verification round fell consistently despite the change in draft acceptance.
+
+| Order | Estimated ms per round before → after | Turns with lower cost | Median saving per turn per round | Faster generation on turns with unchanged round count |
+|---|---:|---:|---:|---:|
+| Forward | 30.16 → 29.26 | 160 / 168 | 1.17 ms | 28 / 33 |
+| Reverse | 30.02 → 29.10 | 151 / 168 | 0.97 ms | 28 / 28 |
+
+The last column compares only turns with equal estimated round counts. All turns are included in the dashboard.
+
+The server settings were identical. Only `libllama-server-impl.so` differed in the build manifests. The standalone `llama-bench` executable does not load that library, so its changes on patch 20 measure run-to-run variation. The [cumulative results](PATCHES.html#cumulative-spark-measurements) include all measurements and repeat counts.
+
+## GDN prefill and draft acceptance
+
+Patch 22 split GDN work across more blocks. In the first cumulative Spark pass, cold prefill rose 2.03% and SpeedBench C1 rose 0.22% over 21. AgentPerf output fell 4.17% and end-to-end throughput fell 3.00%. The [per-turn results](qwen4/spark-agentperf-20-24-r1.csv) show where the extra time went.
+
+Each build replayed 168 turns with the same 187,289 uncached prompt tokens and 30,883 output tokens. Rates are tokens per second. Estimated rounds equal output tokens minus accepted drafts. Time per round divides server generation time by that count.
+
+| Build | Cold 8k NP1 | SpeedBench C1 | AgentPerf output | AgentPerf end to end | Accepted drafts | Estimated rounds | ms per round |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 20 | 4,361.95 | 113.83 | 116.00 | 87.73 | 21,832 | 9,051 | 29.26 |
+| 21 | 4,352.07 | 112.84 | 118.19 | 88.63 | 22,036 | 8,847 | 29.38 |
+| 22 | 4,440.49 | 113.09 | 113.26 | 85.97 | 21,587 | 9,296 | 29.18 |
+| 23 | 4,446.52 | 113.69 | 116.52 | 87.87 | 21,849 | 9,034 | 29.18 |
+| 24 | 4,435.55 | 111.17 | 114.50 | 86.75 | 21,752 | 9,131 | 29.38 |
+
+| Change | Turns with the largest timing shifts | Generation time on those turns | Generation time across all turns |
+|---|---|---:|---:|
+| 20 → 21 | 39 | −4.16 s | −4.90 s |
+| 21 → 22 | 18 and 52 | +12.29 s | +11.32 s |
+| 22 → 23 | 18 and 52 | −11.96 s | −7.61 s |
+| 23 → 24 | 18 | +7.78 s | +4.68 s |
+
+On turns 18 and 52, patch 22 accepted 467 fewer draft tokens than 21. Patch 23 recovered 449 of them. Patch 22 took slightly less time per estimated round across the replay. Of the 39 turns with unchanged estimated round counts, 19 ran faster on 22. The dashboard includes every turn.
+
+**Reverse pass.** Patch 22 again improved 8k prefill and lost AgentPerf throughput. On turns 18 and 52 it accepted 489 fewer drafts than 21. Those two turns added 13.25 seconds of generation time, more than the net increase of 11.25 seconds. The estimated time per round fell from 29.12 to 29.03 ms. Patch 23 recovered 499 accepted drafts on the same turns. Patch 24 again lost ground on AgentPerf. Two passes show a repeatable difference on these prompts. They do not establish that the kernels run slower during decode.
+
+Each row compares the patch with its predecessor in the same pass. Negative time changes mean less waiting. See the reverse runs for [20](qwen4/spark-agentperf-20-r2.csv), [21–23](qwen4/spark-agentperf-21-23-r2.csv) and [24](qwen4/spark-agentperf-24-26-r2.csv).
+
+| Patch | Run order | Cold NP1 | llama-bench 8k | SpeedBench C1 | AgentPerf output | AgentPerf end-to-end | AgentPerf median TTFT | Generation time |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 21 | Forward | -0.23% | +0.93% | -0.87% | +1.89% | +1.02% | +2.50% | -4.90 s |
+| 21 | Reverse | +0.89% | +0.83% | -1.68% | +6.23% | +4.70% | -0.39% | -16.22 s |
+| 22 | Forward | +2.03% | +2.36% | +0.22% | -4.17% | -3.00% | +0.44% | +11.32 s |
+| 22 | Reverse | +0.72% | +1.90% | +1.91% | -4.14% | -3.55% | +3.34% | +11.25 s |
+| 23 | Forward | +0.14% | +0.31% | +0.53% | +2.88% | +2.22% | -1.48% | -7.61 s |
+| 23 | Reverse | +0.62% | +0.31% | -0.78% | +5.07% | +4.02% | -1.52% | -13.14 s |
+| 24 | Forward | -0.25% | +0.27% | -2.22% | -1.74% | -1.28% | +1.08% | +4.68 s |
+| 24 | Reverse | +1.38% | +0.28% | -0.21% | -4.65% | -2.76% | -4.38% | +12.66 s |
+
+**Four GDN changes together, patch 24 versus 20.** Standalone 8k prefill and cold NP1 improved in both orders. SpeedBench C1 declined in both. AgentPerf end-to-end throughput changed direction. Turns 18 and 52 account for 6,644 of 30,883 output tokens. Generation on the other 166 turns took about four seconds less in each pass. The table includes all turns and separates the two largest sources of variation in the last two columns.
+
+| Order | Cold NP1 | llama-bench 8k | SpeedBench C1 | AgentPerf output | AgentPerf end to end | AgentPerf median TTFT | Generation on 18 and 52 | Generation on other turns |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Forward | +1.69% | +3.90% | -2.34% | -1.30% | -1.13% | +2.53% | +7.72 s | -4.23 s |
+| Reverse | +3.66% | +3.35% | -0.79% | +2.02% | +2.13% | -3.07% | -1.31 s | -4.15 s |
+
+Patch 21 accepted 154 more drafts than 20 on turn 39 in the first pass and 125 more in reverse. On turns 18 and 52 it accepted 20 fewer in the first pass and 481 more in reverse. The replay fixes output lengths but still samples the text, so these timing shifts cannot be attributed to the GDN kernel alone.
+
+## AgentPerf prompt time on patches 25 to 29
+
+In the first DGX Spark pass, patches 25–29 together improved cold 8k prefill by 6.55% over 24. AgentPerf end-to-end throughput rose 0.74%. The server saved 2.72 seconds on prompts and spent 0.39 seconds more on generation. Generation took 75% of replay time on 24.
+
+Patch 25 fused the GDN output normalization and gate. Cold prefill rose 4.16% over 24. The server processed prompts faster on 153 of 168 AgentPerf turns, saving 1.84 seconds in total. The next four patches brought cold prefill from 4,620.3 to 4,726.1 tok/s. These are single observations. The [cumulative table](PATCHES.html#cumulative-spark-measurements) shows how many repeats are complete.
+
+Each build processed the same 187,289 uncached input tokens and 30,883 output tokens. The table groups [individual turns](qwen4/spark-agentperf-24-29-r1.csv) by the number of new input tokens. The 116 turns below 1,024 tokens had 42,337 new tokens between them. The 20 middle turns had 31,872 and the 32 longest had 113,080. All times are seconds across the replay. Client wall time includes overhead outside the server timers. Estimated rounds equal output tokens minus accepted drafts.
+
+| Build | Cold NP1 tok/s | Prompt <1,024 | 1,024–2,047 | ≥2,048 | All prompts | Generation | Estimated rounds | Client wall time |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 24 | 4,435.6 | 40.78 | 11.32 | 31.03 | 83.13 | 268.28 | 9,131 | 356.02 |
+| 25 | 4,620.3 | 40.00 | 11.04 | 30.26 | 81.30 | 264.93 | 9,072 | 351.07 |
+| 26 | 4,626.6 | 40.35 | 11.08 | 30.15 | 81.58 | 263.19 | 9,052 | 349.09 |
+| 27 | 4,749.8 | 39.29 | 10.92 | 29.78 | 79.98 | 259.92 | 8,912 | 344.12 |
+| 28 | 4,657.2 | 40.46 | 11.02 | 29.93 | 81.42 | 270.99 | 9,366 | 357.13 |
+| 29 | 4,726.1 | 39.88 | 10.97 | 29.56 | 80.41 | 268.67 | 9,268 | 353.39 |
+
+**Checkpoint timing.** All six builds made 449 target checkpoint saves and 166 restores at the same turns. The time spent saving checkpoints fell by 1.43 seconds from 26 to 27, then rose by 1.71 seconds from 27 to 28. CUDA host registration inside the saves took 1.72 seconds longer on 28. Total prompt time rose by 1.44 seconds. The timers overlap, so adding those times would double count work. The CSV records state transfers over 1 MB in microseconds and counts registration inside each transfer. See the separate test of patch 33 for the effect of skipping registration.
+
+**Draft acceptance.** Patch 28 improved standalone 8k prefill by 1.05% while AgentPerf end-to-end throughput fell 3.64%. On turns 18 and 52, the target accepted 499 fewer drafts than on 27. Those two turns spent 13.08 seconds more generating output. The other 166 turns together saved 2.01 seconds, leaving 11.07 extra seconds across the replay. The first pass alone cannot establish that the normalization change caused this difference.
+
+**GDN and prompt length.** In both passes, patch 25 improved standalone 8k prefill, cold NP1 prefill and AgentPerf end-to-end throughput over 24. Median time to first token improved on the first pass and regressed on the [reverse pass](qwen4/spark-agentperf-24-26-r2.csv). On the 32 turns with at least 2,048 new input tokens, patch 25 saved 0.77 seconds of prompt processing in the first pass and 0.18 seconds in reverse. On the 116 turns below 1,024 tokens it saved 0.78 seconds in the first pass and cost 1.71 seconds in reverse.
+
+Checkpoint timing varied even on the same build. On patch 24, CUDA host registration during saves fell from 8.98 to 6.78 seconds between passes. On 25, it rose from 8.12 to 8.49 seconds. Each replay made 449 saves. This variation makes the change in first-token latency hard to attribute to GDN alone.
+
+**Reverse order check.** The AgentPerf slowdown on patch 28 did not repeat when the Spark ran 29, 28 and 27 in that order. On [the second pass](qwen4/spark-agentperf-27-29-r2.csv), turns 18 and 52 together accepted the same number of drafts on 28 as on 27 and took 0.30 seconds less to generate. Patch 29 also changed direction on AgentPerf. Both patches improved standalone 8k prefill in both passes. Each row compares the higher patch number with its predecessor in the same pass. A negative time change means less waiting.
+
+| Patch | Run order | Cold NP1 | llama-bench 8k | SpeedBench C1 | AgentPerf output | AgentPerf end-to-end | AgentPerf median TTFT | Generation time |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 25 | Forward | +4.16% | +3.45% | +0.90% | +1.27% | +1.41% | -1.40% | -3.35 s |
+| 25 | Reverse | +1.23% | +3.76% | +1.89% | +2.26% | +1.22% | +4.91% | -6.00 s |
+| 26 | Forward | +0.14% | +0.56% | +1.70% | +0.66% | +0.57% | -0.92% | -1.74 s |
+| 26 | Reverse | +0.43% | +0.22% | -0.34% | -0.02% | +0.01% | +0.22% | +0.03 s |
+| 27 | Forward | +2.66% | +0.65% | +0.90% | +1.25% | +1.44% | -1.03% | -3.26 s |
+| 27 | Reverse | +0.18% | +0.97% | -3.23% | -0.83% | -0.66% | -0.53% | +2.25 s |
+| 28 | Forward | -1.95% | +1.05% | -2.82% | -4.09% | -3.64% | +1.99% | +11.07 s |
+| 28 | Reverse | +0.90% | +0.71% | +2.29% | +1.62% | +1.18% | -0.07% | -4.26 s |
+| 29 | Forward | +1.48% | +1.06% | +2.15% | +0.86% | +1.06% | -1.81% | -2.32 s |
+| 29 | Reverse | +0.44% | +0.48% | +0.00% | -3.41% | -2.40% | +0.70% | +9.30 s |
+
+## Patch 34 and HyperFlare on DGX Spark
+
+**Five sessions per engine.** On the same DGX Spark with one client and 65,536 KV tokens, Clawma 34 led on AgentPerf output at 119.05 vs 112.13 tok/s (+6.17%). Waiting for first tokens cost Clawma 21.74 extra seconds per replay, more than the 16.35 seconds it saved during generation. End-to-end throughput was 93.12 vs 94.81 tok/s (-1.78%). The two engines’ ranges overlapped on both measures.
+
+HyperFlare led in every session on cold 8K prefill and SpeedBench C1. Clawma measured 4,839.56 vs 7,089.96 tok/s (-31.74%) on cold prefill and 115.87 vs 151.31 tok/s (-23.42%) on SpeedBench. The engines used different weights and drafting methods. These are averages from separate runs.
+
+Five-session comparison chart · [All ten sessions](qwen4/spark-single-sessions.csv) · [SpeedBench requests](qwen4/spark-single-speedbench.csv) · [AgentPerf turns](qwen4/spark-single-agentperf.csv) · [Cold requests](qwen4/spark-single-cold.csv)
+
+<!-- profile times begin -->
+**Single-client execution times on DGX Spark.** Each entry shows the median full command / median measured time in seconds. The command includes warmups and client setup. Server startup is separate. SpeedBench times cover ten coding requests with variable output lengths. AgentPerf sums the client latencies of 168 fixed-length turns. Cold prefill times include the 16 output tokens per request. See the [per-run timings and output counts](qwen4/spark-serving-times.csv).
+
+| Engine | Runs | SpeedBench C1 | AgentPerf | Cold NP1 |
+|---|---:|---:|---:|---:|
+| Clawma 34 | 5 | 214 / 158.28 | 338 / 330.41 | 33 / 22.89 |
+| HyperFlare 0.7.9 | 5 | 146 / 115.60 | 334 / 326.70 | 25 / 15.77 |
+
+**AgentPerf time by stage.** Values are means in seconds per replay. The difference is Clawma minus HyperFlare. The two engines ran in separate sessions. The output lengths match, but the text can differ. The three longest turns are 39, 18 and 52. Together they generate 13,052 of the 30,883 output tokens.
+
+| Stage | Clawma 34 | HyperFlare 0.7.9 | Difference |
+|---|---:|---:|---:|
+| Waiting for first tokens | 73.58 | 51.83 | +21.74 |
+| Generation on the three longest turns | 104.85 | 100.47 | +4.38 |
+| Generation on the other 165 turns | 153.19 | 173.91 | -20.72 |
+| All turns including client overhead | 331.67 | 326.27 | +5.41 |
+
+These comparisons are descriptive. The turns within a replay share state and count as one run. Stage times exclude a small amount of client overhead.
+<!-- profile times end -->
+
+**How much time would close the gap?** Matching HyperFlare’s mean replay duration would require saving 5.41 seconds over 168 turns, about 32.2 ms per turn on average if generation and client overhead stayed fixed. This target refers to total elapsed time. The first-token medians alone cannot tell us whether a change saves that much. The [breakdown by prompt length](RECIPES.html#first-token-time-by-prompt-length) shows that short and long prompts each account for about half of the extra wait.
+
+### Draft acceptance in five sessions
+
+**Why SpeedBench differs from AgentPerf.** In SpeedBench C1, HyperFlare delivered 3.75 tokens per streamed group and Clawma delivered 3.00. The groups arrived about 27 ms apart on both engines. HyperFlare accepted more drafts per 100 output tokens in coding. Clawma led on the same measure in the AgentPerf replay. Both differences held across all five sessions, with no overlap in each benchmark’s observed ranges.
+
+Chart of all 100 requests · [Stream timing](qwen4/spark-single-delivery.csv) · [Draft counters](qwen4/spark-single-drafts.csv) · [HyperFlare by draft position](qwen4/spark-single-positions.csv)
+
+| Accepted per 100 tokens | Clawma | HyperFlare |
+| --- | ---: | ---: |
+| SpeedBench C1 | 66.6 | 73.3 |
+| AgentPerf | 71.0 | 67.0 |
+
+We divided total accepted drafts by total output tokens across five sessions. This measures how much of the response came from accepted drafts. Clawma proposed up to three tokens, so it had no opportunities at positions 4–7. On SpeedBench, HyperFlare accepted 18,796 tokens at those later positions, 32.4% of its 58,016 accepted drafts. On AgentPerf the later positions contributed 26,141 of 103,481 (25.3%). The engines used different weights and drafting methods. The comparison cannot predict the gain from increasing Clawma’s draft length.
+
+**SpeedBench request breakdown.** Each session used three warmups and ten measured requests. On every one of the eight opening prompts, the slowest HyperFlare run beat the fastest Clawma run. Requests 2 and 5 included generated answers, so their inputs varied.
+
+| Mean tok/s | Clawma | HyperFlare |
+| --- | ---: | ---: |
+| Eight openings | 117.90 | 157.77 |
+| Two follow-ups | 107.76 | 125.44 |
+
+| Tokens per group | Clawma | HyperFlare |
+| --- | ---: | ---: |
+| Eight openings | 3.13 | 4.18 |
+| Two follow-ups | 2.70 | 3.00 |
+
+Rates average individual requests. For tokens per group, we divided total tokens after the first by the number of subsequent groups. A stream gap of at least 5 ms starts a group. Cutoffs of 3, 10 and 15 ms gave the same counts for every request. Client counts agreed within 0.2% per session with Clawma’s estimated rounds and HyperFlare’s counted rounds. The [counter definitions](RECIPES.html#speedbench-draft-counters) explain the distinction. We did not infer AgentPerf round counts from streaming gaps.
+
+### First-token time by prompt length
+
+The 116 shorter turns accounted for 22.6% of the uncached tokens on Clawma and 50.1% of the extra wait. They fall below the 1,024-token minimum for grouped expert dispatch. The other 52 turns can split into smaller batches, so the token count alone cannot tell us whether they used that path. Measure the shorter follow-ups separately when evaluating an 8K prefill improvement.
+
+The first two rows partition all 168 turns by Clawma’s uncached token count. The last two rows select turns from that same replay by comparing the counts from both engines. All times are mean seconds per replay, summed over the turns in each row.
+
+| AgentPerf turns | Count | Clawma TTFT | HyperFlare TTFT | Extra wait | Gap after deductions |
+|---|---:|---:|---:|---:|---:|
+| Under 1,024 new tokens | 116 | 33.00 | 22.10 | 10.90 | 6.98 |
+| At least 1,024 new tokens | 52 | 40.57 | 29.73 | 10.84 | 6.33 |
+| Equal uncached counts | 49 | 14.68 | 7.16 | 7.52 | 5.90 |
+| Clawma counted four more uncached tokens | 44 | 25.49 | 16.31 | 9.18 | 7.56 |
+
+**What the deductions mean.** The last column starts with Clawma’s server prompt timer, removes all partial state save and restore time and subtracts HyperFlare’s measured client TTFT. This gives Clawma credit for removing all time outside prompt processing as well. Full conversation saves occurred before slot launch, so they are already excluded. On turn 42 of run four they took 1.94 seconds, longer than the prompt timer itself. The adjusted times are estimates. A checkpoint call can include synchronization that would still be needed elsewhere.
+
+**How stable is the difference?** On each of the 49 turns with equal new-token counts, even Clawma’s fastest adjusted prompt took longer than HyperFlare’s slowest measured TTFT. Clawma reported 151 more cached tokens on those turns and 147 more on the 44 turns with four additional uncached tokens. The engines also used different weights and draft settings. The counts alone cannot isolate a kernel or establish that the four tokens caused the difference.
+
+**Why 49 instead of 50?** Turn 130 matched in the first three sessions. In its fourth session HyperFlare counted 2,332 uncached tokens on that turn versus 288 on Clawma. All turns remain in the overall comparison. The [timing file](qwen4/spark-first-token-five.csv) joins each engine’s own run index and turn number. The engines ran separately. Treat each complete replay as one sample, since turns share cache state.
+
+### Original three sessions per engine
+
+**One request at a time, 65,536 KV tokens per server.** Clawma generated AgentPerf output faster and took longer to return the first token. Over 168 turns Clawma averaged 331.39 seconds and HyperFlare 0.7.9 averaged 323.21 seconds. The ranges overlap for AgentPerf output and end-to-end speed. HyperFlare led on SpeedBench C1 and cold prefill in every run.
+
+Comparison chart · [All sessions, including later repeats](qwen4/spark-single-sessions.csv) · [Draft counters for all five sessions](qwen4/spark-single-drafts.csv) · [HyperFlare by position](qwen4/spark-single-positions.csv)
+
+| Metric | Clawma 34 | HyperFlare 0.7.9 | Clawma vs HyperFlare |
+|---|---:|---:|---:|
+| Cold 8K prefill | 4,846.16 (4,839.55–4,855.74) | 7,077.74 (7,031.08–7,103.96) | -31.53% |
+| SpeedBench C1 | 116.23 (115.07–116.94) | 152.37 (150.84–154.74) | -23.71% |
+| AgentPerf output | 119.08 (117.23–120.32) | 113.31 (110.68–118.18) | +5.09% |
+| AgentPerf end to end | 93.20 (92.11–94.01) | 95.65 (92.61–99.80) | -2.56% |
+| AgentPerf median TTFT (ms) | 317.75 (315.77–320.62) | 245.70 (243.72–248.02) | +29.32% |
+| SpeedBench median TTFT (ms) | 224.64 (220.15–230.25) | 91.61 (86.46–96.52) | +145.21% |
+
+Values are means with the observed minimum and maximum in parentheses. Rates are in tokens per second. Lower time to first token (TTFT) is better. The table and chart above use runs 1–3. In Clawma Dash, open **Info** beside a single-client metric and expand **Patch 34 vs HyperFlare** for the current means, sample counts and median command times. During backfill the engine comparison uses all completed sessions while adjacent patch comparisons use shared rounds. The four-client tests have separate reference runs.
+
+**Median [command times](qwen4/spark-elapsed.csv) for runs 1–3.** Each command includes warmups. Server startup is separate. The three AgentPerf rows above come from the same replay in each session.
+
+| Benchmark | Clawma 34 | HyperFlare 0.7.9 |
+|---|---:|---:|
+| SpeedBench C1 | 214 s | 139 s |
+| AgentPerf | 338 s | 334 s |
+| Cold prefill NP1 | 33 s | 25 s |
+
+**Session setup.** Each engine ran alone on the same GB10. Every session began with a fresh server and ran the benchmarks in the same order. SpeedBench C1 used three warmups and ten coding requests. AgentPerf used two warmups and one exact replay. Cold prefill used two warmups and twelve 8,192-token prompts, each 8,214 tokens after formatting. The Clawma runs on December 24 used Recipe B through patch 34 with checkpoint timers, `-np 1 -c 65536` and a 4,096-token batch. HyperFlare ran on December 26 with the signed GB10 core, `--max-concurrency 1 --kv-cache-limit 65536 --memory-limit 70G --embedding-table-storage ram`. The sessions ran on separate dates with different weights and drafting methods. These comparisons describe the engines and do not isolate a patch effect.
+
+**SpeedBench.** After the first token, Clawma delivered 3.01 tokens per estimated round and HyperFlare delivered 3.81 per counted round. Client generation time divided by rounds was 27.23 and 27.36 ms respectively. HyperFlare accepted 11,675 drafts at positions 4–7, or 33.0% of accepted drafts. Clawma offered up to three. The [counter definitions](RECIPES.html#speedbench-draft-counters) also apply here. SpeedBench averages individual request rates. The round estimates pool total time and tokens across requests.
+
+**AgentPerf.** Each replay produced 30,883 tokens, including one first token per turn. Clawma spent 21.52 seconds longer waiting for first tokens and saved 13.35 seconds generating subsequent tokens. It accepted 21,926 drafts per replay versus 20,776 for HyperFlare. Counted drafts exclude the target’s own tokens. The output lengths are fixed but the generated text and prompt tokenization can differ.
+
+**Direct expert conversion.** The gate and up projections leave rows in expert order for the down projection. On Spark, direct conversion changed standalone 4K prefill by +2.14% and 8K by +2.01% (10/10 pairs faster at 8K). Confirmed on fresh servers. With one slot and one client, 8K prefill went from 4,809.8 to 4,900.6 tok/s (+1.89%, 10/10 pairs faster). First-token time went from 1,707.8 to 1,676.1 ms. The usual dashboard cold test runs after AgentPerf. For this comparison we started a new server for each run and gave it two warmup prompts. The grouped path needs at least 1,024 tokens in one batch on this model.
+
+Paired chart · [40 comparisons](qwen4/spark-direct-glu-pairs.csv) · [240 timings](qwen4/spark-direct-glu-samples.csv) · [Model checks](qwen4/spark-direct-glu-checks.csv) · [Graph checks](qwen4/spark-direct-glu-graphs.csv) · Method and scope
+
+Cold chart · [Ten pairs](qwen4/spark-direct-glu-cold-pairs.csv) · [240 first-token times](qwen4/spark-direct-glu-cold-requests.csv)
+
+**Serving with direct conversion.** In five pairs on Spark, the mean 8K rate after AgentPerf changed by +1.67%, SpeedBench C1 by +0.57% and AgentPerf end to end by -0.09%. These are exploratory measurements. The fresh-server test above remains the controlled comparison for cold prefill. Per-run times, metrics and raw results
+
+**Packed Q8 weights.** This standalone llama-bench experiment changes how patch 34 reads the weights in the hyper-connection up projection. The packed build changed 4K throughput by +0.74% and 8K by +0.65% (10 of 10 pairs faster at 8K). The 8K gain was statistically detectable but fell below the 1% minimum for server tests. These rates exclude server work.
+
+Paired chart · [40 comparisons](qwen4/spark-hcup-pairs.csv) · [240 samples](qwen4/spark-hcup-samples.csv) · Method and accuracy
+
+**Embedding placement.** In four Spark pairs on patch 34, moving the 10.73 GiB per-layer table to CUDA changed standalone 8k throughput by -1.12% and cold NP1 by -1.04%. Both placements matched on all three WikiText measures. We kept the CPU default. These cold runs started on fresh servers before any replay.
+
+Placement test · [Eight runs](qwen4/spark-ple-runs.csv) · [192 timings](qwen4/spark-ple-samples.csv) · [Accuracy and buffers](qwen4/spark-ple-accuracy.csv)
+
+**Cold prefill and cache eviction.** Across 165 Clawma runs, the server evicted an older RAM cache entry on the same four requests out of twelve. On the other eight, Clawma 34 still took 1,690 ms to deliver the first token, compared with 1,158 ms for HyperFlare. The gap averaged 532 ms over five sessions per engine.
+
+First-token and checkpoint chart · [1,980 requests](qwen4/spark-cold-np1-requests.csv) · [155 round comparisons](qwen4/spark-cold-np1-pairs.csv) · [How we measured eviction](RECIPES.html#cold-prefill-after-agentperf)
+
+**AgentPerf across patches.** On the same 168-turn replay, patch 31 saved 5.95–7.72 seconds of prompt processing in five rounds on Spark. Patch 20 cut generation time on the 165 shorter responses every time. Three long responses account for 42% of output tokens and can reverse a small improvement.
+
+Five-round chart · [155 comparisons](qwen4/spark-agentperf-pairs.csv) · [Server timings by patch](RECIPES.html#agentperf-timing-across-patches)
+
+**Which prompts benefited?** On Spark, patch 5 saved 8.48 seconds of first-token wait on the 32 longest inputs. Patch 31 saved 4.81 seconds on the 116 shortest. Both groups improved in all five rounds for their respective patches.
+
+First-token chart for all patches · [165 sessions](qwen4/spark-first-token-by-patch.csv) · [Results by prompt length](RECIPES.html#first-token-savings-by-patch-and-prompt-length)
+
+**First-token gap across five runs.** Clawma waited 21.74 seconds longer than HyperFlare per AgentPerf replay. The 116 turns below 1,024 new tokens accounted for 10.90 seconds of that gap. Those turns are too short to use Clawma’s grouped expert kernels. On the 49 turns where both engines reported the same new-token count in every run, Clawma took 299.5 ms to return the first token on average and HyperFlare took 146.1 ms.
+
+Five-run chart · [1,680 client measurements and Clawma timers](qwen4/spark-first-token-five.csv) · [How the turns were grouped](RECIPES.html#first-token-time-by-prompt-length)
+
+**Original three runs and GPU trace.** On 50 turns the uncached token counts agreed across all six full replays. Time to first token averaged 298.1 ms for Clawma and 145.4 ms for HyperFlare. All three Clawma waits exceeded all three HyperFlare waits on every one of those turns. In a separate trace of 11 of them, routed expert matrix multiplications took 66.5 ms longer per turn on Clawma.
+
+First-token chart · [168 turns across three sessions](qwen4/spark-single-ttft.csv) · [GPU and batch timings](qwen4/spark-single-trace.csv) · [Expert kernels](qwen4/spark-single-experts.csv) · [Profile method](RECIPES.html#short-prompt-profile-on-dgx-spark)
+
+**Why did the replay change?** In the first three sessions, HyperFlare waited an average of 51.84 seconds per replay for first tokens, up from 42.77 in the [December 24 sessions](RECIPES.html#december-24-runs-with-a-larger-hyperflare-cache). Turns 36–41 account for 6.30 of the 9.07 extra seconds. On turn 40, the first new replay reused none of the 55,539 prompt tokens and the second reused 43,790. Each December 24 replay reused 50,856. The cache limit, concurrency limit and preceding workloads all changed, so this comparison cannot assign the difference to just one setting.
+
+**Five HyperFlare sessions, including two repeats.** We kept server settings and workload order fixed across all five sessions. The 168 measured turns produced exactly 30,883 tokens per run. The command includes setup and warmups. Replay time covers only the measured turns.
+
+| Run | New tokens | Turn 40 cached | Turn 40 TTFT (s) | All TTFT (s) | Generation (s) | Replay (s) | Command (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 292,970 | 0 | 7.51 | 56.88 | 276.54 | 333.47 | 340 |
+| 2 | 241,919 | 43,790 | 1.71 | 49.52 | 259.89 | 309.45 | 317 |
+| 3 | 241,919 | 43,790 | 1.73 | 49.13 | 277.52 | 326.70 | 334 |
+| 4 | 275,751 | 0 | 7.56 | 53.79 | 292.51 | 346.35 | 354 |
+| 5 | 245,481 | 43,790 | 1.70 | 49.83 | 265.46 | 315.34 | 322 |
+
+On turn 40, runs 1 and 4 reused zero tokens and waited 7.51–7.56 seconds. Runs 2, 3 and 5 reused 43,790 tokens and waited 1.70–1.73 seconds. We kept all five. Changes in generation time also affected the total. These fixed replays show an association and cannot isolate the reason for the misses.
+
+**Counter check.** The [HyperFlare counters](qwen4/spark-single-cache.csv) show 53,238 and 53,234 more prefill tokens than client usage in runs 1 and 4. Preemption counts are unavailable in both runs. Server and client token counts agreed at 241,919 in runs 2 and 3 and 245,481 in run 5. All three recorded zero preemptions. Blank cells mean unavailable.
+
+**Individual measurements.** Download [SpeedBench requests](qwen4/spark-single-speedbench.csv), [AgentPerf turns](qwen4/spark-single-agentperf.csv) or [cold prompts](qwen4/spark-single-cold.csv) for both engines. Filter by engine and run. Each [session](qwen4/spark-single-sessions.csv) has 10 timed coding requests, 168 turns and 12 timed cold requests. Filter to runs 1–3 for the original comparison charts. The files also include the later repeats. Use [command times](qwen4/spark-elapsed.csv) for run budgets. Request timings exclude warmups and client setup.
+
+### Cold prefill after AgentPerf
+
+**What was cold?** The server stayed up after the replay. Every Clawma run used the same 12 distinct prompts in the same order after two warmups. Of 8,214 tokens per prompt, the first timed request reused zero and the remaining eleven reused 13 each. The server still held older prompt states in RAM.
+
+The cache allocator in `tools/server/server-slot-sched.cpp` logged one eviction before launching each of requests 1, 2, 6 and 11. The removed entries occupied 832, 2,026, 2,355 and 2,340 MiB respectively. The other eight requests caused no eviction. These positions and sizes repeated across all 165 runs. In 164 runs, both middle observations for the median first-token time came from requests without eviction. The exception was patch 34, round 2.
+
+**Checkpoint reuse on patch 31.** Releasing a cached entry can return up to three target buffers to the reuse pool in `tools/server/server-context.cpp`. The server saved three target checkpoints per cold request. The table gives the mean total time for those three saves and the mean first-token wait, in milliseconds. Each build ran five times.
+
+| Requests | Per build | Saves on 30 | Saves on 31 | First token on 30 | First token on 31 |
+|---|---:|---:|---:|---:|---:|
+| With eviction | 20 | 64.35 | 35.19 | 1,948.31 | 1,878.22 |
+| Without eviction | 40 | 62.79 | 65.00 | 1,702.65 | 1,707.13 |
+
+On the four eviction positions, mean save time fell in all five rounds, by 22.47–36.71 ms. On the other eight it rose in three rounds. These other requests supplied both middle observations in every run of patches 30 and 31. The dashboard divides input tokens by median first-token time. The score moved from 4,801.89 to 4,797.05 tok/s (−0.10%, two wins in five). The logs record timings and evictions but do not count buffer reuse directly. Position, prompt and eviction always varied together.
+
+**Comparison with HyperFlare.** On patch 34, the eviction positions averaged 1,873.63 ms to first token versus 1,158.70 ms at the same positions in the [five HyperFlare sessions](qwen4/spark-single-cold.csv). The 2,778 ms point on request 11 of round 3 included 2,508 ms inside the server prompt timer. The chart retains this point. A fresh server running only prefill can have a different cache history.
+
+**Where the gap remains.** On the 40 requests without eviction per engine, Clawma averaged 1,690.38 ms to first token and HyperFlare averaged 1,158.45 ms. The Clawma server prompt timer alone averaged 1,608.60 ms. Even subtracting all 67.98 ms of recorded partial saves, restores and small state transfers from that timer leaves 1,540.62 ms, or 382.17 ms more than HyperFlare’s entire first-token wait. The shortest adjusted Clawma time was 1,533.04 ms and the longest HyperFlare wait was 1,173.91 ms. This subtraction gives checkpoint work full credit for any overlap or synchronization. It cannot predict the speedup from eliminating those calls. The remaining time includes server and GPU work.
+
+**Reading the files.** The request log numbers timed requests from one. Session IDs come from AIPerf. The two rows marked `median_member` determine each cold score. The interval from the eviction log to slot launch includes saving the next cache entry and other server work. Full saves and checkpoint transfers can include synchronization. The [round comparisons](qwen4/spark-cold-np1-pairs.csv) use the previous retained patch within the same sweep. The sweep starting at 29 used a fresh run of 29 for comparison with 30. The time columns are means per request. Each `pp` value uses that run’s median.
+
+### Short prompt profile on DGX Spark
+
+**Which requests should a faster expert kernel target?** In the full AgentPerf replay, 116 of 168 turns added fewer than 1,024 tokens on Clawma. Those turns account for 10.82 of the 21.52 extra seconds waiting for first tokens. Under the default grouped dispatch condition, neither grouped expert path can run on these turns. Qwen4 routes eight experts per token across 256 experts and the cutoff is 32 rows per expert. One batch needs at least 1,024 tokens. A longer prompt can also split into smaller batches.
+
+**Controlling for cache reuse.** The 50 turns with identical uncached counts across engines contained 20,754 new tokens per replay. Clawma counted 151 more cached tokens on each of these turns, so the full contexts still differed. The extra wait totaled 7.63 seconds. Subtracting the entire measured Clawma state-transfer time (1.01 seconds) and all time outside the server prompt timer (0.58 seconds) still leaves 6.04 seconds relative to HyperFlare’s full client time. This calculation bounds the contribution of those calls. It assumes every deducted millisecond could be removed. The session numbers in the [full replay CSV](qwen4/spark-single-ttft.csv) index runs separately for each engine.
+
+**Trace selection.** We replayed one complete task, turns 61–88 of AgentPerf Local 0.4.0 `agentperf-default-v1`. We retained the 11 turns with equal uncached counts across all six original sessions. All four traces reproduced each engine’s cached and uncached counts on those turns. They added 99–640 tokens. In the original replays their mean first-token waits were 269.1 ms for Clawma and 119.8 ms for HyperFlare.
+
+**Trace settings.** We used the single-client server settings above. The diagnostic client used the recorded messages, tools, cache namespace and standard sampling with streaming and `max_tokens=4`. Each fresh server received the same 28 requests in order, with a 55 ms pause after each response. We ran Nsight Systems with `--trace=cuda,nvtx`, first with `--cuda-graph-trace=node` on Clawma and HyperFlare, then `--cuda-graph-trace=graph` in reverse order. The full replay scores exclude these traces.
+
+| Clawma segment | Mean elapsed ms | GPU active ms | Expert matmul ms |
+|---|---:|---:|---:|
+| Before first target batch | 14.63 | 2.88 | 0.00 |
+| Main batch, 71–612 rows | 156.13 | 142.23 | 81.64 |
+| Next 23 or 24 rows | 70.95 | 49.90 | 28.39 |
+| Final four rows | 28.61 | 24.68 | 7.18 |
+| Clawma through prompt sync | 270.32 | 219.70 | 117.20 |
+| HyperFlare through first content | 120.88 | 117.41 | 50.70 |
+
+The table uses the node trace. Each Clawma batch interval starts at the call to `llama_process` and ends when the next starts, or when the server finishes synchronizing the last prompt batch. These intervals include checkpoint handling and other work between calls. The last two intervals total 99.57 ms for 27–28 tokens. A prior attempt to merge those batches changed greedy chat output. We kept the split.
+
+**Where Clawma spent its expert time.** On these 11 turns the NVFP4 gate and up projections took 57% of Clawma’s expert matrix time. That includes work both engines need to do. The trace cannot tell us how much of it a faster kernel could save.
+
+| Mean GPU ms per turn | Main batch | 23–24 rows | Four rows | Total |
+|---|---:|---:|---:|---:|
+| Gate and up, NVFP4 | 46.00 | 16.33 | 4.09 | 66.43 |
+| Down, Q8_0 | 22.69 | 7.73 | 2.04 | 32.47 |
+| Down, Q6_K | 12.94 | 4.32 | 1.05 | 18.31 |
+
+The [2,640 launches grouped by turn and kernel](qwen4/spark-single-experts.csv) cover 40 gate/up calls and 40 down calls per batch. NVTX ranges identify each projection. The CUDA kernel names identify the weight format and, for `mul_mat_q`, the tile width. The main batches used eight columns on six turns, 16 on four turns and 24 on one turn. The next batch always used eight columns for gate/up and `mul_mat_q_few` for down. The final four rows used `mul_mat_vec_q_moe` for gate/up. These counts describe one profiled replay. Blocks are launch dimensions and can include empty tiles.
+
+**Attribution and limits.** The Clawma window stops at the final prompt synchronization. The HyperFlare window extends to the first streamed content. Nsight warned about event collection during startup and graph identifiers during later Clawma decode. None of the reported windows contained those warnings. The separate graph trace gave 219.38 and 118.18 ms of GPU activity respectively, within 1 ms of the node trace for each engine.
+
+We count overlapping GPU work once. Clawma expert time covers quantized matrix kernels in the routed gate, up and down operations. HyperFlare time covers `PackedPrefillGemm` in its routed expert kernels. Assigning overlaps to the last finishing event instead of the first starting event shifted the estimate by less than 0.14 ms on every turn. The 66.50 ms difference accounts for 65% of the 102.28 ms GPU activity gap on these turns. Different model weights, fusions and measurement boundaries limit the comparison. The two profiling modes each used one session per engine. Neither measures a speedup from a code change.
+
+### December 24 runs with a larger HyperFlare cache
+
+Clawma through patch 34 spent **30.59 seconds longer waiting for first tokens** on the 168-turn AgentPerf replay. It saved **18.92 seconds generating the rest of each response**. The average replay took 331.39 seconds with Clawma and 319.72 seconds with HyperFlare 0.7.9. Clawma finished 11.67 seconds later. For 165 of 168 turns, the first token arrived later in every Clawma run than in every HyperFlare run.
+
+All these measurements used one client. The archived Clawma server had one slot and a 65,536-token context. The HyperFlare server allowed 32 concurrent requests and had a 262,144-token KV limit.
+
+The table shows means of three sessions per engine with the observed minimum and maximum in parentheses. Rates are in tokens per second. The change is relative to HyperFlare. Lower time to first token (TTFT) is better. The sessions ran separately, so these are descriptive comparisons. Use the alternating patch series to attribute changes to individual patches.
+
+| Metric | Clawma 34 | HyperFlare 0.7.9 | Change |
+|---|---:|---:|---:|
+| Cold 8k prefill | 4,846.16 (4,839.55–4,855.74) | 7,228.89 (7,205.59–7,248.61) | -32.96% |
+| SpeedBench C1 | 116.23 (115.07–116.94) | 150.57 (149.91–151.34) | -22.81% |
+| AgentPerf output | 119.08 (117.23–120.32) | 110.98 (109.13–114.47) | +7.30% |
+| AgentPerf end to end | 93.20 (92.11–94.01) | 96.63 (95.17–99.23) | -3.55% |
+| AgentPerf median TTFT (ms) | 317.75 (315.77–320.62) | 175.39 (174.55–176.11) | +81.16% |
+| SpeedBench median TTFT (ms) | 224.64 (220.15–230.25) | 77.55 (77.31–77.84) | +189.68% |
+
+**AgentPerf.** The [1,008 measured turns](qwen4/spark-34-hyperflare-agentperf.csv) match by task, conversation, turn, recorded prompt length and requested output length. Each session produced 30,883 tokens. Output speed counts 30,715 tokens after first tokens. End-to-end speed counts every token. The table below groups turns by Clawma’s uncached prompt length. Time columns are seconds per replay, averaged across sessions. Differences are Clawma minus HyperFlare. Client wall time includes the small overhead outside the first-token and generation timers.
+
+| New tokens | Turns | Clawma wait | HyperFlare wait | Wait difference | Generation difference | Wall difference |
+|---|---:|---:|---:|---:|---:|---:|
+| 1–512 | 90 | 23.72 | 12.11 | +11.61 | +0.72 | +12.33 |
+| 513–1,024 | 26 | 9.28 | 5.62 | +3.66 | -1.36 | +2.30 |
+| 1,025–2,048 | 20 | 11.02 | 6.14 | +4.88 | -6.11 | -1.23 |
+| 2,049–4,095 | 23 | 16.94 | 11.72 | +5.22 | -6.09 | -0.87 |
+| 4,096+ | 9 | 12.41 | 7.18 | +5.22 | -6.08 | -0.86 |
+| All | 168 | 73.36 | 42.77 | +30.59 | -18.92 | +11.67 |
+
+The 90 turns with at most 512 new tokens account for about 38% of the extra wait. The 78 longer turns account for the rest. The servers counted different amounts of cached text. Clawma evaluated 187,289 new tokens per replay and HyperFlare reported 202,070–202,368. First-token latency includes cache handling, scheduling and sampling as well as prompt computation.
+
+**SpeedBench C1.** On [each of the ten coding requests](qwen4/spark-34-hyperflare-speedbench.csv), all three HyperFlare generation rates exceeded all three Clawma rates. The eight opening prompts alone averaged 118.04 versus 156.92 tok/s for Clawma and HyperFlare respectively. Their initial token counts matched. Generated lengths averaged 1,531 and 1,414 tokens, and the two follow-ups depended on previous answers. This benchmark samples different text from the fixed-length AgentPerf replay.
+
+**Why did HyperFlare generate faster?** A round took about 27 ms on both engines. HyperFlare delivered 3.81 tokens per round versus Clawma’s 3.01. It accepted 11,440 drafts at positions 4–7, or 32.7% of all accepted drafts. Clawma stopped at three. HyperFlare used a different drafter and weights, so extending Clawma’s draft could change the time per round.
+
+Tokens per round · [60 streams](qwen4/spark-speedbench-delivery.csv) · [Six sessions](qwen4/spark-speedbench-rounds.csv) · [Draft positions](qwen4/spark-speedbench-depth.csv) · [How we counted](RECIPES.html#speedbench-draft-counters)
+
+**Could better draft acceptance alone close the gap?** Patch 34 spent an estimated 27.24 ms per verification round. With three drafts, even accepting all three gives at most four tokens per round including the target token. Holding that time fixed gives about 147 tok/s, below HyperFlare’s measured 150.57. At 3.01 tokens per round, a pooled rate of 150.57 tok/s would require about 20 ms per round. The cost can change with acceptance, so these are estimates.
+
+SpeedBench chart by patch · [1,650 requests](qwen4/spark-speedbench-c1.csv) · [155 comparisons](qwen4/spark-speedbench-pairs.csv) · [Calculation and limits](RECIPES.html#speedbench-timing-across-patches)
+
+**Cold prefill.** The [72 measured requests](qwen4/spark-34-hyperflare-cold.csv) each reported 8,214 input tokens after chat formatting, at most 13 cached tokens and 16 output tokens. Each session used two warmups and twelve timed requests with one client. The score divides input tokens by median first-token time.
+
+**Single-client GPU profile.** Clawma took 570 ms longer on average to return the first token. The graph trace puts 388 ms of that gap inside recorded GPU activity, 67 ms before the first GPU event and 114 ms in other intervals without recorded GPU activity. A separate trace of individual graph nodes put 392 ms inside recorded GPU activity.
+
+Time to first token by kernel family · [All 48 profiled requests](qwen4/spark-34-hyperflare-profile.csv) · Trace settings and limits
+
+| Graph trace, mean ms | Clawma 34 | HyperFlare | Difference |
+|---|---:|---:|---:|
+| Time to first token | 1,707.93 | 1,138.27 | +569.65 |
+| Recorded GPU work | 1,518.30 | 1,130.01 | +388.29 |
+| Before the first GPU event | 74.69 | 7.55 | +67.14 |
+| Other gaps | 114.94 | 0.72 | +114.22 |
+
+**The largest named difference was in routed experts.** These are the small networks selected for each token. Clawma spent 453 ms on the selected expert operations versus 298 ms for HyperFlare. About 32 ms of the difference came from the main matrix multiplications and 124 ms from surrounding work. On Clawma, combining expert results (`k_reduce`) took 55 ms and finishing the gate and up projections (`k_epilogue`) took 37 ms. These are total costs on Clawma. Neither number represents a measured saving.
+
+| Node trace, mean ms | Clawma 34 | HyperFlare | Difference |
+|---|---:|---:|---:|
+| Expert matrix multiplications | 280.02 | 248.35 | +31.67 |
+| Other routed expert work | 173.04 | 49.33 | +123.71 |
+| Hyper-connections | 297.30 | 222.86 | +74.43 |
+| Normalization kernels | 75.44 | 32.93 | +42.50 |
+| Dense GEMM and quantization | 230.48 | 195.63 | +34.85 |
+| Copies and memory fills | 19.54 | 0.16 | +19.38 |
+| Gated delta net | 79.51 | 77.49 | +2.01 |
+| Short convolution | 38.21 | 41.16 | -2.94 |
+| Attention and token selection | 168.08 | 216.49 | -48.41 |
+| Other kernels | 159.79 | 44.65 | +115.14 |
+| Recorded GPU work | 1,521.40 | 1,129.05 | +392.35 |
+
+We traced two separate fresh servers per engine with Nsight Systems, once per tracing mode. Each used two warmups and 12 timed requests. The profiles are descriptive. We count overlapping GPU events once. Different fusions and model files limit the comparison between kernel families. Nsight could not trace unified memory, so intervals outside recorded work can include memory activity. These runs leave the dashboard scores and patch comparisons unchanged.
+
+**How much of the first-token gap could checkpoint transfers explain?** We matched [570 Clawma server timings](qwen4/spark-34-server-timing.csv) to the three sets of client measurements above. Even with zero time charged for all the measured state transfers, the estimated cold prefill gap would still be 415 ms per request. For AgentPerf, the remaining first-token gap would be 25.60 seconds per replay.
+
+| Workload | Clawma TTFT | Clawma prompt timer | HyperFlare TTFT | TTFT gap | Clawma TTFT excluding transfers | Remaining gap |
+|---|---:|---:|---:|---:|---:|---:|
+| Cold 8k, median ms | 1,694.95 | 1,606.11 | 1,136.28 | 558.67 | 1,551.12 | 414.84 |
+| SpeedBench C1, median ms | 224.64 | 179.85 | 77.55 | 147.09 | 145.03 | 67.49 |
+| AgentPerf, total seconds | 73.36 | 68.90 | 42.77 | 30.59 | 68.37 | 25.60 |
+
+These are means of three session medians or totals. The server timer runs from the start of slot prompt processing through sampling the first token. It includes work beyond GPU matrix multiplication. The client also waits for work outside that interval. For these unprofiled sessions we have only client timings on HyperFlare.
+
+The last two columns are estimates. For each Clawma request, subtract the time in the state save and restore calls from client TTFT, then recompute the session statistic. The CSV records partial target saves and restores, 28-byte partial state calls and full prompt-cache saves in microseconds. Join on benchmark, run and one-based request number (turn on AgentPerf). We count each call once, excluding the enclosing checkpoint timer. The estimate assumes every microsecond saved reaches the client and cache reuse stays intact. Synchronization can move to other calls, so these figures are optimistic. The measured dashboard scores include all costs.
+
+**Does the gap persist when the uncached token counts match?** Yes. On 72 of the 168 AgentPerf turns, both engines reported exactly the same number of new tokens in all six sessions. These turns contain 32,687 new tokens per replay. Clawma reported 151 more cached tokens on each of them. Equal new-token counts leave differences in context, model files and speculation.
+
+The table shows mean milliseconds per turn. The last column subtracts all measured Clawma state calls from the Clawma prompt timer, then subtracts HyperFlare’s full client TTFT. This omits the rest of Clawma’s client wait and may deduct some state calls that occurred outside the timer. The result is a diagnostic estimate. Both client columns show the actual measurements.
+
+| New tokens | Turns | Clawma TTFT | HyperFlare TTFT | Clawma prompt | State calls | Remaining gap |
+|---|---:|---:|---:|---:|---:|---:|
+| 1–512 | 54 | 271.87 | 129.61 | 259.96 | 20.69 | 109.66 |
+| 513+ | 18 | 404.88 | 252.11 | 393.84 | 21.51 | 120.22 |
+| All matched | 72 | 305.12 | 160.23 | 293.43 | 20.90 | 112.30 |
+
+Even with those deductions, Clawma’s fastest prompt time exceeded HyperFlare’s slowest TTFT on each of the 72 turns. The estimated gap averages 8.09 seconds per replay on these turns alone. The 54 short prompts account for 5.92 seconds. This makes the work between starting a prompt and sampling the first token worth profiling on short follow-ups as well as long prompts. These observations come from three sessions per engine and cannot identify a specific kernel.
+
+**A long response behind a short prompt.** Turn 39 added just 139 tokens to 50,868 cached tokens on Clawma. Both engines generated 6,408 tokens. Generation after the first token averaged 51.27 seconds on Clawma and 43.93 on HyperFlare. The fastest Clawma run still took 2.83 seconds longer than the slowest HyperFlare run. Including first-token latency, this turn accounted for 7.47 seconds of the 11.67-second net replay difference (64%). It explains why classifying turns by new prompt length alone can hide a decode cost. The engines sampled different text and reported slightly different context lengths. This comparison cannot establish how much of the difference came from context length.
+
+**Session order and configuration.** Clawma uses Recipe B with checkpoint timers and the three single-slot runs from the matched series. They ran SpeedBench C1, AgentPerf and cold prefill in that order. HyperFlare uses the three December 24 sessions from the 0.5, post-0.5 and retired tile comparisons, in that order. All three used the GB10 single-GPU core, a 70 GB memory limit, a 262,144-token KV limit, the default concurrency limit of 32 and the embedding table in RAM. These archived sessions also ran concurrent SpeedBench before AgentPerf and concurrent AgentPerf before cold prefill. Only the single-client measurements enter this comparison. The engines use different model files and speculation settings. The dashboard retains the last individual session for SpeedBench C4 and AgentPerf ×4. Its single-client reference now uses the December 26 runs above. [Cold NP4](RECIPES.html#four-concurrent-cold-prompts-on-dgx-spark) has a separate randomized comparison.
+
+## Qwen4 backfill on RTX PRO 6000
+
+**The Server Edition did not qualify.** On December 27, all four prefill rates fell outside the ±3% equivalence window. The 8K gap persisted when we matched the Dell’s four CPU threads. None of these calibration runs count toward the dashboard’s five pairs.
+
+| Tokens | Dell, 4 threads | Server, 16 threads | Change (95% CI) | Server, 4 threads | Change (95% CI) |
+|---:|---:|---:|---:|---:|---:|
+| 512 | 10,925.19 | 9,155.37 | -16.20% (-17.14% to -15.24%) | 8,312.32 | -23.92% (-24.83% to -22.99%) |
+| 1,024 | 16,277.44 | 12,773.50 | -21.53% (-22.31% to -20.73%) | 11,254.69 | -30.86% (-31.45% to -30.26%) |
+| 4,096 | 26,723.19 | 20,222.67 | -24.33% (-24.78% to -23.87%) | 19,268.40 | -27.90% (-28.25% to -27.55%) |
+| 8,192 | 29,142.00 | 23,038.98 | -20.94% (-21.28% to -20.60%) | 22,291.16 | -23.51% (-23.77% to -23.25%) |
+
+Rates are geometric means in tok/s for Qwen4 NVFP4-HQ at patch 34. The change compares each Server Edition series with the same ten [warm Dell commands](qwen4/rtx6000-ple-residency.csv). The 95% intervals use independent command means on the log scale and nine degrees of freedom. Each group includes ten commands. We excluded the initial warmup. Each command measured all four sizes with three repetitions per size. The [individual rates and raw timings](qwen4/rtx6000-qualification.csv) share one duration across those four rows. Median command times were 5 s on the Dell, 7 s at 16 threads on the rental and 7.5 s at four threads on the rental.
+
+Both hosts ran the same patch 34 source tree (`6a4c6252618a`), CUDA runtime 13.4 and `llama-bench -p 512,1024,4096,8192 -n 0 -b 4096 -ub 4096 -at bf16 -fa 1 -r 3 -o jsonl`. We used GPU 0 of two on the rental. The first comparison used the default CPU thread counts. A separate run added `-t 4` on the rental.
+
+| Setting | Dell Workstation Edition | Server Edition rental |
+|---|---|---|
+| Host CPU | Core Ultra 9 285K | EPYC 9124 |
+| Driver | 615.78.08 | 615.71.09 |
+| Power limit | 600 W | 600 W |
+| Maximum SM clock | 3,090 MHz | 2,430 MHz |
+| Maximum memory clock | 14,001 MHz | 12,481 MHz |
+| ECC | Off | On |
+
+The rental’s median SM clock was 2,400 MHz during the four-thread check, counting samples with at least 80% GPU utilization at 400 ms intervals. These host differences prevent assigning the gap to a single cause or generalizing it to every Server Edition card.
+
+**Qwen4 on two Workstation Edition rentals.** Both hosts reported one RTX PRO 6000 Blackwell Workstation Edition with 96 GB. The single-client host runs SpeedBench C1, AgentPerf and cold NP1 in 160 sessions. The second runs 160 llama-bench commands and 160 cold NP4 sessions with four simultaneous clients. Each benchmark stays on one machine across all five rounds.
+
+Each workstation publishes verified rounds of 32 builds, alternating forward and reverse order. The CSV follows publication order. Use phase, round and patch to identify a run. Phase 1 is the single-client host. Phases 0 and 2 are the llama-bench and NP4 host. The original Dell control remains separate.
+
+**Workstation Edition calibration.** At 8K the single-client rental ran 21.19% slower than the Dell on the same patch 34 tree. The second rental also lagged the Dell by 11.86% despite both reporting a maximum link width of 16 lanes. Compare adjacent builds on the same physical GPU. Use the [original Dell measurements](RECIPES.html#hyperflare-on-the-dell-rtx-pro-6000) for the gap to HyperFlare. The calibration measures warm llama-bench prefill only. Applying these percentages to cold prefill or AgentPerf would be misleading.
+
+| Tokens | Dell | Single-client rental | Change vs Dell (95% CI) | llama-bench and NP4 rental | Change vs Dell (95% CI) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 512 | 10,925.19 | 10,041.13 | -8.09% (-8.44% to -7.74%) | 10,492.97 | -3.96% (-4.33% to -3.58%) |
+| 1,024 | 16,277.44 | 14,169.41 | -12.95% (-13.22% to -12.68%) | 15,130.74 | -7.04% (-7.45% to -6.64%) |
+| 4,096 | 26,723.19 | 20,582.57 | -22.98% (-23.21% to -22.75%) | 22,681.60 | -15.12% (-15.44% to -14.80%) |
+| 8,192 | 29,142.00 | 22,966.98 | -21.19% (-21.41% to -20.97%) | 25,686.84 | -11.86% (-12.07% to -11.64%) |
+
+Rates are geometric means in tok/s across ten warm commands per host. We excluded a first warmup command on each rental. Each command covered all four sizes at batch and microbatch 4,096 with three repetitions per size. The [rental timings](qwen4/rtx6000-workstations.csv) and [Dell timings](qwen4/rtx6000-qualification.csv) share one duration across those four rows per command. Intervals use the same independent log-rate calculation as the Server Edition check.
+
+- **Dell** (dell-4). Driver 615.78.08, CUDA 13.4, four CPU threads, ECC disabled, maximum PCIe 5 ×16. Median 5 s per command.
+- **Single-client rental** (serve). Driver 620.70.04, CUDA 13.5, 8 CPU threads, ECC enabled, maximum PCIe 5 ×1. Median 11 s per command.
+- **llama-bench and NP4 rental** (quick). Driver 615.71.09, CUDA 13.4, 8 CPU threads, ECC enabled, maximum PCIe 5 ×16. Median 7 s per command.
+
+The hosts differ in several ways, so this comparison cannot isolate a cause. These calibration samples stay out of the five-round sweep.
+
+### Warm Qwen4 prefill on RTX PRO 6000
+
+With Qwen4 NVFP4-HQ on the second Workstation Edition rental, patch 34 processed 8,192-token prompts **53.05% faster** than upstream. At 512 tokens, throughput fell **4.15%**. All five rounds agreed on the direction at each size. These are warm llama-bench rates. They exclude server queuing, checkpoint work and token generation.
+
+| Prompt tokens | Upstream tok/s | Through patch 34 tok/s | Change |
+| ---: | ---: | ---: | ---: |
+| 512 | 10,895.62 | 10,443.93 | −4.15% |
+| 1,024 | 13,946.15 | 15,031.18 | +7.78% |
+| 4,096 | 15,105.85 | 22,547.83 | +49.27% |
+| 8,192 | 16,639.13 | 25,465.91 | +53.05% |
+
+**Patch 14 had the largest short-prompt loss.** Every RTX round slowed at 512 and 1,024 tokens and improved at 4,096 and 8,192. At 1,024 the change was −4.52% on RTX and +4.79% on Spark. Patch 10 gained about 5% at 8K on both GPUs. The [Bolt results](RECIPES.html#bolt-prefill-on-dgx-spark) show why that dispatch choice needs a model check before wider use.
+
+| Change from previous retained build | RTX 512 | Spark 512 | RTX 8K | Spark 8K |
+| --- | ---: | ---: | ---: | ---: |
+| 5 · BF16 activations | −2.44% | +18.40% | +10.79% | +29.29% |
+| 10 · cuBLAS for large dense products | +0.28% | −0.25% | +5.06% | +5.28% |
+| 14 · Single-pass hyper-connection | −8.81% | +0.78% | +2.46% | +2.65% |
+| 15 · Dense MXFP8 | −0.08% | +0.57% | +5.95% | +5.23% |
+| 16 · Grouped MXFP8 | +0.05% | −0.27% | −0.68% | +0.32% |
+| 17 · Fused weighted reduction | −0.12% | +0.20% | +4.04% | +6.28% |
+| 26 · Shared expert | +0.75% | −0.21% | +1.07% | +0.49% |
+
+Each percentage compares arithmetic mean rates on one GPU. We matched adjacent builds within each of five rounds, alternating forward and reverse order. On RTX we ran 32 builds per round with three timings per size and a 4,096-token batch and microbatch. The median [command duration](qwen4/rtx6000-elapsed.csv) was seven seconds for all four sizes together. The three timings measure one command and count as one observation. Five wins out of five still give a two-sided sign-test p-value of 0.0625 before adjusting for multiple comparisons. Treat these results as exploratory.
+
+[All RTX patch effects and individual changes](qwen4/effects-qwen4-rtx6000.csv) · [RTX round means, phase 0](qwen4/rtx6000-cumulative.csv) · [RTX raw timings in ns](qwen4/rtx6000-bench-samples.csv) · [Spark through patch 29](qwen4/spark-cumulative-01-29.csv) · [Spark from the fresh patch 29 control](qwen4/spark-patches-30-34.csv)
+
+### Four-client Qwen4 prefill on RTX PRO 6000
+
+With four simultaneous cold requests, Clawma through patch 34 increased aggregate throughput from 9,697.66 to 12,028.35 input tok/s on the second workstation rental (+24.03%). The mean of the five session medians for time to first token fell from 1,828 to 1,461 ms. On Spark the corresponding throughput increased from 2,460.23 to 4,365.72 tok/s (+77.45%). These are separate comparisons against upstream on each GPU.
+
+We used four slots, batch and microbatch 4,096, and AIPerf with `--concurrency 4 --isl 8192 --isl-stddev 0 --osl 16 --osl-stddev 0 --request-count 12 --warmup-request-count 4 --random-seed 7`. Every timed request had 8,214 input tokens after formatting. All 160 sessions reached four overlapping requests. The [command](qwen4/rtx6000-elapsed.csv) took a median 17 seconds including warmups, excluding server startup.
+
+| Patch vs previous build | RTX warm 8K | RTX cold NP4 | Spark cold NP4 |
+| --- | ---: | ---: | ---: |
+| 5 · BF16 activations | +10.79% | +8.02% | +22.83% |
+| 10 · Dense cuBLAS | +5.06% | +2.73% | +4.35% |
+| 15 · Dense MXFP8 | +5.95% | +2.67% | +4.93% |
+| 26 · Shared expert | +1.07% | +2.14% | +0.02% |
+| 28 · GDN scaling | +1.29% | −1.92% | +1.03% |
+| 31 · Checkpoint reuse | −0.12% | +1.83% | −0.02% |
+| 33 · Pageable copies | +0.21% | −4.66% | +0.65% |
+
+**Patch 33 slowed all five RTX runs.** Both builds saved 222 partial checkpoints of 73,203,144 bytes each across the five runs. Skipping registration raised the mean save time from 20.77 to 27.25 ms per call. Including restores, the summed partial transfer time rose by 0.277 seconds per session. The timed phase took 0.384 seconds longer. The timers can overlap and the number of calls varied within pairs, so the difference cannot be attributed entirely to copies. Leave the option off on this workstation for four-client Qwen4 serving.
+
+| Round | Save ms per call, 31 → 33 | Measured seconds | Aggregate input tok/s |
+| ---: | ---: | ---: | ---: |
+| 1 | 20.70 → 27.27 | 7.997 → 8.165 | 12,325.79 → 12,072.16 |
+| 2 | 21.00 → 27.24 | 7.773 → 8.194 | 12,680.29 → 12,029.99 |
+| 3 | 20.74 → 27.28 | 7.826 → 8.092 | 12,595.45 → 12,181.43 |
+| 4 | 20.65 → 27.36 | 7.732 → 8.382 | 12,748.17 → 11,759.89 |
+| 5 | 20.76 → 27.11 | 7.877 → 8.291 | 12,513.45 → 11,887.95 |
+
+All changes use the ratio of arithmetic means across five alternating rounds. The results remain exploratory. The [transfer log](qwen4/rtx6000-np4-transfers.csv) includes separate full-state and small header calls. The save and restore columns include registration time. The [1,920 request records](qwen4/rtx6000-cold-np4-requests.csv) retain the individual timings. See [all RTX effects](qwen4/effects-qwen4-rtx6000.csv) and [Spark NP4 runs](qwen4/spark-cold-np4.csv).
+
+### Single-client Qwen4 serving on RTX PRO 6000
+
+**Checkpoint reuse made the largest difference among the last three changes.** Patch 31 increased AgentPerf end-to-end throughput by 5.94% and cut median time to first token by 19.05%. Both improved in all five rounds. Patch 33 slowed cold prefill in all five rounds. Its small average AgentPerf gain came from two faster replays. Patch 34 reduced first-token time in all five rounds on both AgentPerf and SpeedBench.
+
+These are five alternating passes over 32 cumulative builds on the single-client Workstation Edition rental. Each row shows the mean of five session scores. Times to first token are means of session medians. Treat these results as exploratory. Even five wins give a two-sided sign-test p of 0.0625. The [calibration](RECIPES.html#qwen4-backfill-on-rtx-pro-6000) found substantial differences between this host, the Dell and the four-client rental. Compare builds within this table.
+
+| Build | SpeedBench C1 tok/s | C1 TTFT ms | Cold 8k tok/s | AgentPerf output tok/s | AgentPerf end-to-end tok/s | AgentPerf TTFT ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Upstream | 361.53 | 219.75 | 8,329.74 | 367.80 | 229.72 | 249.42 |
+| 30 | 397.40 | 225.04 | 10,292.06 | 389.25 | 241.28 | 253.67 |
+| 31 | 394.34 | 226.77 | 10,311.36 | 390.39 | 255.62 | 205.35 |
+| 33 | 395.77 | 240.44 | 10,004.67 | 389.47 | 256.20 | 202.03 |
+| 34 | 396.83 | 229.04 | 10,130.85 | 393.39 | 261.15 | 193.66 |
+
+**Why patch 31 helped.** Each AgentPerf run made 449 partial target saves and 166 restores over 168 turns. Reusing checkpoint buffers cut save time from 108.19 to 74.75 ms per turn. Time inside host registration fell from 50.76 to 18.26 ms per turn, accounting for most of the difference. Clients spent 6.94 fewer seconds waiting for first tokens per replay. Generation time changed by just 0.25 seconds.
+
+**Why patch 33 depends on the workload.** AgentPerf restore time fell from 24.85 to 20.64 ms per turn, while save time rose by 0.40 ms. Cold prefill made 36 partial saves, 11 restores and 24 full saves per 12 prompts. Per prompt, partial saves cost 8.45 ms more and full saves cost 11.51 ms more. Restores saved only 3.71 ms. Cold throughput fell 2.97% and SpeedBench median first-token time rose 6.03%. These timings include synchronization and cannot establish how much each operation contributed to the client median.
+
+**Reproduction.** Each fresh server used NVFP4-HQ, one slot, one client and batch and microbatch 4,096. Run the [standard commands](TOOLS.html#benchmark-suite) in order. SpeedBench C1 uses three warmups and ten coding requests, AgentPerf uses two warmups and 168 turns, then cold NP1 uses two warmups and twelve 8k prompts. On patch 34 the median commands took 63, 122 and 18 seconds including warmups, excluding server startup.
+
+[Individual scores](qwen4/rtx6000-cumulative.csv) · [Session times and token counts](qwen4/rtx6000-serving-times.csv) · [Transfer totals for all 480 commands](qwen4/rtx6000-single-transfers.csv). Join by round and patch using phase 1. Transfer times are sums in microseconds over measured requests. Registration time is included. Full conversation transfers and 28-byte draft state calls are separate from the 73,203,144-byte target state. Server prompt and generation timers are separate from client latency.
+
+## Four concurrent cold prompts on DGX Spark
+
+**Which run is on the dashboard?** The patch columns use [five rounds on a separate Spark](qwen4/spark-cold-np4.csv). Throughput rose from 2,460.23 tok/s upstream to 4,365.72 at patch 34 (+77.45%). To compare engines on the same hardware, use the ten local pairs below. The local geometric mean for Clawma 34 was 4,302.92 tok/s.
+
+For each of 32 builds, we started a fresh server per round with four slots and a 4,096-token batch and microbatch. Four clients sent four warmups and twelve timed requests. We verified [all 1,920 requests](qwen4/spark-cold-np4-requests.csv), each with 8,214 input tokens after formatting, at most 13 cached tokens and 16 output tokens. Median [command time](qwen4/spark-elapsed.csv) went from 59 to 37 seconds including warmups, excluding server startup. Odd rounds ran forward and even rounds ran in reverse.
+
+The largest step came from BF16 activations on patch 5 (+22.83%). Dense MXFP8 on patch 15 added 4.93%, the BF16 convolution update on 19 added 4.73%, and GDN normalization on 25 added 3.35%. Each won all five pairs. The two-sided sign test gives p = 0.0625, so treat these as exploratory. [All adjacent changes](PATCHES.html#cumulative-spark-measurements)
+
+With four clients, **Clawma 34 served 34.53% fewer input tokens per second** than HyperFlare 0.7.9. HyperFlare led in 10 of 10 pairs. The 95% interval for Clawma’s relative change was -34.97% to -34.14% (two-sided p = 0.0079).
+
+| Cold 8K at NP4/C4 | Clawma 34 | HyperFlare |
+|---|---:|---:|
+| Aggregate input tok/s | 4,302.92 | 6,571.85 |
+| Relative SD across runs | 0.91% | 0.41% |
+| Wall time for 12 requests | 22.91 s | 15.00 s |
+| Median command including warmup | 38 s | 27 s |
+| Median server startup | 12 s | 10 s |
+| Mean of run medians, TTFT | 3.90 s | 4.13 s |
+| Mean time to first token | 4.50 s | 4.07 s |
+| Mean first token to completion | 2.96 s | 0.68 s |
+| Mean request time | 7.46 s | 4.75 s |
+
+**Time to rerun.** The [20 command durations](qwen4/spark-34-hyperflare-np4-times.csv) include four warmups and client setup. Server startup is separate. Only the measured phase for 12 requests enters the throughput calculation.
+
+**Where clients waited.** A request took 2.71 s longer on average. The extra wait before the first token was 0.43 s. The remaining 2.28 s (84%) came after the first token as the servers handled overlapping requests. That interval includes scheduling, generation and stream completion. It cannot isolate GPU decode time. Request times overlap, so adding them would overstate elapsed time. The latency breakdown is descriptive.
+
+Chart of paired rates and average request times · [10 pairs in run order](qwen4/spark-34-hyperflare-np4.csv) · [240 timed requests](qwen4/spark-34-hyperflare-np4-requests.csv)
+
+**Pauses between chunks.** Clawma clients spent an extra 2.188 s per request in pauses of at least 500 ms. This accounts for 96% of the extra wait **after the first token**. The difference was positive in all ten pairs. We chose this threshold after inspecting the streams. At 250 ms the difference was 2.191 s. Neither engine had a gap over 34 ms in the earlier single-client runs.
+
+| Four clients, 120 requests each | Clawma 34 | HyperFlare |
+|---|---:|---:|
+| Requests with a pause ≥500 ms | 108 | 54 |
+| Pauses ≥500 ms | 365 | 93 |
+| Range of those pauses | 777–1,001 ms | 526–576 ms |
+| Time in those pauses per request | 2.613 s | 0.424 s |
+
+**What ran during the pauses?** We traced three additional Clawma sessions on the same Spark. All 108 pauses of at least 500 ms overlapped a full batch that combined a long prompt with verification of drafted tokens for another slot. These batches covered 90.3% of the total pause time. In the first request, batch 6 combined four verification rows and 4,092 prompt rows. The server spent 762 ms processing and synchronizing that batch during an 814 ms gap in the stream.
+
+| Trace | Full mixed batches | Pauses overlapping one | Share of pause time |
+|---|---:|---:|---:|
+| 1 | 20 | 33/33 | 90.0% |
+| 2 | 20 | 38/38 | 90.9% |
+| 3 | 20 | 37/37 | 89.9% |
+
+The [client intervals](qwen4/spark-34-cold-chunks.csv) give AIPerf’s 15 gaps between streamed content chunks. A zero means simultaneous delivery. In the [server trace](qwen4/spark-34-cold-batches.csv), times are nanoseconds from the same phase start. Count a 4,096-row batch as mixed when one slot has over 2,048 rows with at most one output and another has two to four rows, all requesting outputs. The trace records host time in `llama_process` through the following `llama_synchronize` when present. The 36 traced requests stay outside the performance scores. Reproduction details
+
+These pauses point to scheduling when prompts and active streams share a batch. Shortening one client’s wait could delay another client’s first token. The overlap does not establish how much aggregate throughput a scheduling change could recover.
+
+**Setup.** On December 25, 2026, we ran both engines in succession on one DGX Spark (GB10). Each of the 20 fresh servers processed four warmups and 12 timed streaming chat requests. All reached four overlapping measured requests. AIPerf 0.12 used the same 12 prompts in every session (seed 7). Each request had 8,214 input tokens after formatting, at most 13 cached tokens and 16 output tokens. Divide 98,568 input tokens by measured phase seconds, including output. Each request row gives offsets from phase start and the full phase duration in nanoseconds.
+
+**A** was HyperFlare 0.7.9 with NVIDIA Qwen4-35B-A3B-FP4-Local, `--deployment gb10-tp1 --memory-limit 70G --kv-cache-limit 262144 --embedding-table-storage ram --max-concurrency 4`. **B** was Clawma through 34 on NVFP4-HQ with a Q4_K MTP draft, checkpoint timers and Recipe B, `-np 4 -c 65536 -b 4096 -ub 4096`. The comparison includes the differences in checkpoints, cache limits and speculation. The [client command](TOOLS.html#benchmark-suite) uses four concurrent requests.
+
+**Repeatability.** We randomly assigned five pairs to each order before running. Clawma’s relative change was -34.22% with HyperFlare first and -34.83% with Clawma first. Throughput was the sole primary measure. Rates are geometric means, times are arithmetic means and the unit of replication is the pair. The exact test evaluates all 252 balanced orders. Run `python3 bench/paired_test.py --tests 1 qwen4/spark-34-hyperflare-np4.csv` from `clawma/`. These runs compare engines. Only the separate cumulative sweep measures patch effects.
+
+**Single-client context.** The usual NP1 score uses time to first token. Recalculating the [72 earlier requests](qwen4/spark-34-hyperflare-cold.csv) with the same wall-clock formula as NP4 gives 4,252.79 tok/s on Clawma and 6,285.51 on HyperFlare. The input prompts match across both workloads. The NP1 servers had different warmups and ran other tests first, so the difference between NP1 and NP4 cannot be attributed to concurrency alone.
+
+## Muse prefill on DGX Spark
+
+**Long prompts benefited most from patch 15.** With dense MXFP8 enabled, Muse Glimmer 1.5 30B processed 8,192 tokens 23.29% faster than patch 14 on the Spark. At 512 and 1,024 tokens the original kernels still ran. The [Dell comparison](PATCHES.html#15-mxfp8-dense-matmuls-opt-in) measured +51.00% at 8K. Each comparison uses the same model and source trees across devices.
+
+| Builds | 512 | 1,024 | 4,096 | 8,192 | 8K tok/s | 8K pair range | Command time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 9 → 10 | -0.02% | +0.03% | +8.13% | +8.57% | 1,005.21 → 1,091.33 | +5.50% to +10.90% | 57 → 53 s |
+| 12 → 13 | -0.19% | +0.19% | +4.45% | +7.20% | 1,087.73 → 1,166.07 | +5.55% to +8.57% | 53 → 52 s |
+| 14 → 15 | +0.02% | +0.29% | +24.15% | +23.29% | 1,155.29 → 1,424.33 | +20.84% to +25.34% | 53 → 44 s |
+| 0 → 34 | +0.04% | -0.06% | +43.68% | +41.62% | 1,007.02 → 1,426.15 | +40.61% to +43.35% | 57 → 44 s |
+
+The last row compares upstream with the full stack. The first three rows each compare adjacent builds. The final column gives the median time for one complete llama-bench command on each build, including warmup and all four prompt sizes. Patch 13 builds a cache of converted dense weights during warmup. Its effect on the full command can differ from its effect on repeated prompts.
+
+**Individual 8K changes.** The last column shows the range of changes in mean throughput after leaving out one pair at a time. All rounds contribute to the table above.
+
+| Patch | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Omit any one pair |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 · Dense cuBLAS | +8.34% | +9.11% | +5.50% | +10.90% | +8.96% | +7.99% to +9.33% |
+| 13 · Weight cache | +7.23% | +5.55% | +7.29% | +8.57% | +7.41% | +6.86% to +7.62% |
+| 15 · Dense MXFP8 | +24.10% | +22.87% | +23.34% | +25.34% | +20.84% | +22.78% to +23.91% |
+
+Rounds 1, 3 and 5 ran in ascending order and rounds 2 and 4 ran in reverse on one GB10. Three internal repetitions form one observation per command and size. Five wins give a two-sided sign-test p-value of 0.0625. These results are exploratory and cover standalone prefill only. They do not measure replay throughput, time to first token or model quality.
+
+```sh
+llama-bench -m Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf -p 512,1024,4096,8192 -n 0 -b 4096 -ub 4096 -fa 1 -r 3 -o jsonl
+```
+
+The benchmark used the target alone with F32 activations. The serving suite also loads DFlash2. The cumulative launcher sets `LLAMA_RAGGED` at 1, `GGML_CUDA_NVFP4_GROUPED` at 11, `GGML_CUDA_DENSE_WEIGHT_CACHE` at 13, `GGML_CUDA_DENSE_MXFP8` at 15, `GGML_CUDA_MXFP8_GROUPED` at 16, `LLAMA_SERVER_CHECKPOINT_REUSE` at 31, `GGML_CUDA_PAGEABLE_BATCH` at 33 and `LLAMA_SAMPLER_RESERVE_REUSE` at 34, each to `1`. Muse has no routed experts. See the [32 builds](muse-glimmer-1.5-30b/spark-cumulative.csv), [individual timings](muse-glimmer-1.5-30b/spark-bench-samples.csv) and [command durations](muse-glimmer-1.5-30b/spark-elapsed.csv).
+
+**Muse four-client cold prefill.** With four active clients, patch 15 raised aggregate input throughput by 19.40% and reduced the mean of the five median first-token waits by 15.82%. Both improved in every pair. Patches 10 and 13 also processed more tokens per second in every pair. Their first-token results varied, with three shorter waits and two longer waits apiece.
+
+| Builds | Input tok/s | Change (faster) | First token (s) | Change (shorter) | Command time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 9 → 10 | 870.24 → 914.54 | +5.09% (5/5) | 20.25 → 20.72 | +2.33% (3/5) | 161 → 153 s |
+| 12 → 13 | 907.54 → 957.22 | +5.47% (5/5) | 19.30 → 20.19 | +4.63% (3/5) | 154 → 148 s |
+| 14 → 15 | 969.68 → 1,157.79 | +19.40% (5/5) | 18.33 → 15.43 | -15.82% (5/5) | 146 → 124 s |
+| 31 → 33 | 1,158.28 → 1,161.11 | +0.24% (4/5) | 16.98 → 15.48 | -8.83% (4/5) | 123 → 123 s |
+| 0 → 34 | 880.41 → 1,164.69 | +32.29% (5/5) | 21.02 → 14.97 | -28.78% (4/5) | 159 → 123 s |
+
+The last row compares upstream with the full stack. On patch 15 the individual throughput changes were +14.84%, +22.47%, +18.87%, +18.75%, +22.38%. The first-token changes in the same order were -12.30%, -15.93%, -0.86%, -7.02%, -36.88%. Treat five pairs as exploratory. On the [Dell](RECIPES.html#hyperflare-on-the-dell-rtx-pro-6000), the same patch improved four-client throughput by 35.97%.
+
+All 32 builds ran on the same Spark with DFlash2, up to seven draft tokens, four server slots and four concurrent clients. Each fresh server handled four warmups followed by twelve timed 8K prompts with 16 output tokens each. We verified four overlapping requests in every session, 100,129 formatted input tokens per session and zero cached tokens across [1,920 requests](muse-glimmer-1.5-30b/spark-cold-np4-requests.csv). The [aggregate rate](muse-glimmer-1.5-30b/spark-cumulative.csv) divides total measured input tokens by elapsed wall time. [Command times](muse-glimmer-1.5-30b/spark-elapsed.csv) are medians including warmups and excluding server startup.
+
+## Muse serving on DGX Spark
+
+**Dense MXFP8 helped long prompts.** From patch 14 to 15, cold 8k throughput rose 16.70% and AgentPerf end-to-end throughput rose 2.93%. Both improved in all five pairs. AgentPerf’s median time to first token barely changed, from 668.85 to 670.32 ms, while the sum of first-token waits fell by 17.38 seconds per replay.
+
+| Build | Cold 8k tok/s | SpeedBench C1 tok/s | AgentPerf output tok/s | End to end tok/s | Median TTFT ms | Total TTFT s |
+|---|---:|---:|---:|---:|---:|---:|
+| Upstream | 935.73 | 46.60 | 63.37 | 44.11 | 670.15 | 215.33 |
+| 9 | 935.87 | 46.30 | 62.48 | 43.56 | 673.21 | 217.30 |
+| 10 | 1,015.09 | 45.64 | 61.90 | 43.17 | 673.78 | 219.01 |
+| 12 | 1,001.03 | 45.63 | 62.37 | 43.41 | 675.29 | 218.71 |
+| 13 | 1,069.01 | 45.91 | 63.33 | 44.38 | 673.05 | 210.82 |
+| 14 | 1,069.02 | 46.24 | 61.99 | 43.80 | 668.85 | 209.49 |
+| 15 | 1,247.58 | 45.85 | 62.33 | 45.08 | 670.32 | 192.11 |
+| 30 | 1,258.39 | 46.39 | 63.70 | 45.84 | 665.48 | 191.43 |
+| 31 | 1,263.63 | 46.68 | 63.62 | 46.10 | 637.19 | 187.04 |
+| 33 | 1,259.87 | 47.68 | 64.03 | 46.44 | 627.05 | 185.22 |
+| 34 | 1,257.92 | 47.38 | 63.41 | 46.11 | 623.98 | 185.20 |
+
+**Where the time went.** In each replay, 32 of 168 turns had at least 2,048 uncached prompt tokens on patch 14. Those turns saved a combined 17.47 seconds on average, with a saving of 15.95 to 18.34 seconds in each pair. The other 136 turns took 0.09 seconds longer on average. We grouped requests by the baseline prompt length. A prompt can span several batches, so this split does not identify which kernel ran.
+
+| Round | All 32 long turns, seconds saved | Long turns with equal uncached counts | Seconds saved on those turns |
+|---|---:|---:|---:|
+| 1 | 15.95 | 27 | 13.13 |
+| 2 | 17.99 | 29 | 15.84 |
+| 3 | 16.82 | 29 | 15.04 |
+| 4 | 18.34 | 28 | 15.51 |
+| 5 | 18.28 | 29 | 16.96 |
+
+The [1,680 individual turn measurements](muse-glimmer-1.5-30b/spark-14-15-turns.csv) match by round and replay position. All output lengths matched. Uncached prompt counts matched on 142 of 160 long-turn comparisons. Restricting the sum to those turns still gives 15.29 seconds saved per replay. Turns share cache state, so the experiment has five independent round pairs at most.
+
+**Full stack.** From upstream to patch 34, cold prefill improved 34.43% and AgentPerf end-to-end throughput improved 4.54%. First-token waits fell 30.13 seconds per replay. Time generating the remaining tokens fell just 0.09 seconds. Patch 31 alone lowered checkpoint save time from 45.19 to 30.79 ms per turn and median first-token time by 4.25%.
+
+**Method.** The table averages five [session scores per build](muse-glimmer-1.5-30b/spark-cumulative.csv), including each session’s median time to first token. Total TTFT also comes from AgentPerf. The two-Spark schedule kept adjacent builds on one GPU within each round. Round 3 restarted patch 34 after a reboot. SpeedBench C1, AgentPerf and cold NP1 used the [standard suite](TOOLS.html#benchmark-suite). On patch 34 the [median commands](muse-glimmer-1.5-30b/spark-serving-times.csv) took 533, 679 and 110 seconds respectively, including warmups. These exploratory comparisons have a minimum two-sided sign-test p of 0.0625.
+
+## Bolt and the draft vocabulary on DGX Spark
+
+**Patch 3 with the full vocabulary.** On Nemotron 3.5 Bolt, AgentPerf output averaged 91.03 → 88.74 tok/s (-2.51%). Patch 3 won 2/5 pairs. The first pair measured -5.64%. The follow-up pairs alone measured -1.72%. Leaving out one pair at a time gives -4.73% to -0.60%. The two-sided sign test gives p = 1.0000. The last two pairs reversed direction. The five runs do not establish a repeatable slowdown.
+
+| Pair | Output tok/s | Change | Accepted (%) | ms per round | End to end (tok/s) | AgentPerf time (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 92.33 → 87.13 | -5.64% | 62.41 → 57.65 | 55.50 → 55.38 | 55.75 → 53.90 | 560 → 579 |
+| 2 | 96.91 → 90.80 | -6.31% | 66.29 → 61.31 | 55.47 → 55.69 | 57.28 → 55.01 | 546 → 567 |
+| 3 | 94.37 → 85.12 | -9.81% | 64.23 → 56.72 | 55.47 → 56.01 | 56.31 → 52.87 | 554 → 590 |
+| 4 | 87.91 → 93.85 | +6.75% | 59.29 → 63.54 | 56.00 → 55.36 | 54.00 → 56.08 | 578 → 557 |
+| 5 | 83.61 → 86.82 | +3.83% | 55.04 → 57.70 | 55.70 → 55.59 | 52.43 → 53.61 | 595 → 582 |
+
+Arrows compare patch 1 with patch 3. Pair 1 came from the cumulative sweep. The follow-up ran patch 3 first in even pairs and patch 1 first in odd pairs, on the same Spark with the same two binaries. The dashboard’s main grid keeps complete sweeps separate from this focused check. See the [individual sessions](nemotron-3.5-bolt/spark-lilicorr-01-03.csv) and [turn timings](nemotron-3.5-bolt/spark-lilicorr-01-03-turns.csv).
+
+**Where the time went.** The share of accepted draft tokens moved from 61.45% to 59.39%. It moved in the same direction as output throughput in 5/5 pairs. Estimated verification rounds changed by +2.46%, while server time per round changed by -0.04%. We estimate the number of rounds by subtracting accepted proposals from output tokens. Client generation time changed by +8.19 seconds per replay. The three longest turns (18, 39 and 52) contributed +6.73 seconds. Time waiting for first tokens changed by +0.36 seconds across all 168 turns.
+
+**What ran.** Each fresh one-slot server ran SpeedBench C1, AgentPerf and cold NP1, in order. The table times AgentPerf alone. Across these same pairs, end-to-end throughput changed by -1.56%, SpeedBench C1 by +1.39% and cold NP1 by -0.10%. The 24 GB Bolt checkpoint used LiLiCorr with up to seven proposals per step and a 4,096-token batch and microbatch. AgentPerf requested temperature 0.7, top-p 0.8, top-k 20 and min-p 0. All sessions used the same output lengths per turn, totaling 30,883 output tokens, 198,665 uncached input tokens and 2,474,734 cached tokens.
+
+Neither build used a draft vocabulary file. Without one, patch 3 leaves the subset empty and the graph uses the original output weights. These runs compare whole builds. They cannot establish a cost for the reduced head or explain why acceptance changed. The [Dell study](RECIPES.html#hyperflare-on-the-dell-rtx-pro-6000) also used the full vocabulary.
+
+## Bolt prefill on DGX Spark
+
+**Patch 10 needs a narrower dispatch rule.** The same change that helped Qwen4 slowed Nemotron 3.5 Bolt at 4K and 8K in every pair. At 8K the five changes in run order were -13.64%, -11.77%, -11.07%, -11.39%, -12.50%. Leaving out any one pair gives -12.33% to -11.68%. The [Dell results](PATCHES.html#10-tbd-cublas-for-large-dense-quantized-matmuls) also show a loss at 8K (−12.54%).
+
+| Builds | 512 | 1,024 | 4,096 | 8,192 | 8K tok/s | 8K pair range | Command time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 9 → 10 | -0.44% | -0.48% | -12.14% | -12.08% | 1,518.49 → 1,335.12 | -13.64% to -11.07% | 40 → 45 s |
+| 12 → 13 | +0.10% | +0.11% | +2.15% | +2.76% | 1,331.67 → 1,368.43 | +2.18% to +3.79% | 45 → 44 s |
+| 14 → 15 | +0.90% | +0.15% | +1.39% | +1.60% | 1,364.96 → 1,386.84 | +0.46% to +2.21% | 44 → 43 s |
+| 15 → 16 | -0.22% | -0.73% | +4.40% | +3.62% | 1,386.84 → 1,437.03 | +2.25% to +5.60% | 43 → 43 s |
+| 0 → 34 | +0.51% | +0.82% | -2.54% | -2.61% | 1,501.20 → 1,461.99 | -3.02% to -1.73% | 41 → 43 s |
+
+The last row compares upstream with the entire stack. At 8K, patch 34 finished 2.61% below upstream across these five runs. Patch 13 caches converted weights, patch 15 uses dense MXFP8 and patch 16 groups eligible expert operations. All three helped at 8K. Their gains come from separate comparisons. To measure the cost of patch 10 on the final build, test that build with and without the dispatch change.
+
+**What to test next.** At 2,048 tokens on Blackwell, patch 10 switches dense quantized operations to cuBLAS. [Bolt has 80 dense NVFP4 projections](nemotron-3.5-bolt/dense-weights.csv) in its state-space layers. The switch can bypass native FP4 arithmetic. Test an exception for those weights and repeat the [Qwen4 threshold check](RECIPES.html#patch-10-at-the-2048-token-cutoff). The timing pattern alone cannot identify the kernel responsible.
+
+**How to read the table.** Percentages compare mean llama-bench throughput across five rounds on one GB10. Rounds 1, 3 and 5 ran in ascending patch order and 2 and 4 in reverse. The time column gives the median seconds per complete command including warmup and all four sizes. Three internal repetitions count as one observation per size. Five losses give a two-sided sign-test p-value of 0.0625. Treat these as exploratory measurements. See the [32 builds](nemotron-3.5-bolt/spark-cumulative.csv), [individual timings](nemotron-3.5-bolt/spark-bench-samples.csv) and [command durations](nemotron-3.5-bolt/spark-elapsed.csv).
+
+```sh
+llama-bench -m NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf -p 512,1024,4096,8192 -n 0 -b 4096 -ub 4096 -fa 1 -r 3 -o jsonl
+```
+
+The cumulative run enabled `LLAMA_RAGGED` at 1, `GGML_CUDA_NVFP4_GROUPED` at 11, `GGML_CUDA_DENSE_WEIGHT_CACHE` at 13, `GGML_CUDA_DENSE_MXFP8` at 15 and `GGML_CUDA_MXFP8_GROUPED` at 16, each set to `1`. This standalone test used the target model alone.
+
+**Bolt four-client cold prefill.** Patch 10 lowered aggregate throughput by 10.68% on DGX Spark. Median first-token latency rose 12.09% on average. Patches 13, 15 and 16 recovered much of the lost throughput. The full stack still trailed upstream by 1.39% in the mean and lost all five pairs. This makes the dense NVFP4 dispatch rule the first change to isolate on Bolt.
+
+| Builds | Input tok/s | Change | Faster pairs | TTFT change | Command time |
+|---|---:|---:|---:|---:|---:|
+| 9 → 10 | 1,348.72 → 1,204.74 | -10.68% | 0/5 | +12.09% | 103 → 114 s |
+| 12 → 13 | 1,202.56 → 1,239.80 | +3.10% | 5/5 | -2.93% | 114 → 111 s |
+| 14 → 15 | 1,240.70 → 1,255.75 | +1.21% | 5/5 | -1.14% | 111 → 110 s |
+| 15 → 16 | 1,255.75 → 1,312.03 | +4.48% | 5/5 | -4.29% | 110 → 106 s |
+| 0 → 34 | 1,337.02 → 1,318.49 | -1.39% | 0/5 | +1.32% | 103 → 106 s |
+
+All 32 builds used the target model alone for this test. We checked [1,920 timed requests](nemotron-3.5-bolt/spark-cold-np4-requests.csv) against the [per-build results](nemotron-3.5-bolt/spark-cumulative.csv) and [command times](nemotron-3.5-bolt/spark-elapsed.csv). Each fresh four-slot server ran four clients, four warmups and twelve measured prompts. Each prompt had 8,208 input tokens after formatting, at most five cached tokens and 16 output tokens. The rate divides all measured input tokens by elapsed wall time. The command column shows median seconds including warmups, excluding startup. As with llama-bench, these five pairs are exploratory.
+
+## Upstream ragged batching on Inkling
+
+**Inkling lost 4.42% at 8K even with the environment variable unset.** We tested the upstream [PR](https://github.com/ggml-org/llama.cpp/pull/32337) directly on December 28, 2026. We compared its [parent](https://github.com/ggml-org/llama.cpp/commit/1d113fe07aaf9ab8cd2348b386df10c6df711374) with [the PR head](https://github.com/ggml-org/llama.cpp/commit/535ab25ec6bee4386d755add711717095413e3e7) on one DGX Spark GB10, driver 580.142. Both Release builds used CUDA 13.0 and architecture `121a-real`. This test is separate from the [Clawma port](RECIPES.html#patch-1-on-inkling-and-glimmer).
+
+The parent and the default PR run left `LLAMA_RAGGED` unset. A third run used the same PR binary with `LLAMA_RAGGED=1`. All 24 PR invocations logged `ragged = false`. Inkling falls outside the Qwen35 and Qwen35MoE architecture check. The flag changed the mean 8K rate by -0.002% within the PR build. We used no draft model or speculative decoding.
+
+| Prompt tokens | Parent | PR unset | PR set to 1 | Unset vs parent | Set vs parent |
+|---:|---:|---:|---:|---:|---:|
+| 512 | 1,879.01 (0.22%) | 1,850.39 (0.25%) | 1,848.77 (0.29%) | -1.52% | -1.61% |
+| 1,024 | 1,992.45 (0.23%) | 1,921.15 (0.26%) | 1,919.98 (0.20%) | -3.58% | -3.64% |
+| 4,096 | 1,588.11 (0.03%) | 1,525.15 (0.24%) | 1,524.12 (0.23%) | -3.96% | -4.03% |
+| 8,192 | 1,570.25 (0.08%) | 1,500.78 (0.13%) | 1,500.75 (0.12%) | -4.42% | -4.43% |
+
+Values show mean tok/s and relative standard deviation across 12 rounds. In each block of six rounds we shuffled the six possible run orders and used each once. Each fresh process contributed one average rate per prompt length from three timed repetitions. The median command took 40.0 seconds. The [individual timings](inkling-2-mini/spark-ragged-32337.csv) include the order, both revisions and elapsed time. Count the command time once for all four lengths.
+
+At 8K the default PR build lost all 12 comparisons (two-sided paired sign test p = 0.00049). The geometric mean change was -4.42% overall, -4.41% with the parent first and -4.43% with the PR first. All eight comparisons of either PR setting against the parent across the four lengths lost every round. For those eight losses, Holm-adjusted p = 0.00586 across 12 tests including the four within-PR flag checks. This three-way test measures prefill throughput only.
+
+```sh
+# Use each build's bin directory. Repeat the PR command with LLAMA_RAGGED=1.
+unset LLAMA_RAGGED LLAMA_RS_REPLAY
+llama-bench -m Inkling-2-Mini-UD-Q4_K_XL.gguf -p 512,1024,4096,8192 -n 0 -b 4096 -ub 4096 -fa 1 -r 3 -o jsonl -v
+```
+
+**CUDA library check.** We kept the PR executable and its other libraries fixed, left the switch unset and ran only `-p 8192`. We used `LD_PRELOAD` to select each build’s `libggml-cuda.so` and checked the process maps. In six fresh pairs, three in each order, prefill fell from 1,573.53 (0.23%) to 1,501.12 (0.14%) tok/s with the PR library (-4.60%, six losses, two-sided sign test p = 0.03125 before adjustment). The geometric mean changes by order were -4.68% and -4.52%. This follow-up points to the CUDA changes. It cannot identify a particular kernel or establish accuracy, and the mixed build is for diagnosis only.
+
+## Patch 1 on Inkling and Glimmer
+
+**Inkling spent longer waiting for the first token. Glimmer spent longer generating the answer.** We compared upstream `06a0bf671` with the Clawma patch 1 build `b35ca4f31` in five paired rounds. The launcher set `LLAMA_RAGGED=1` on patch 1, but the architecture check in `src/llama-context.cpp` excludes both models. The build also changes shared CUDA Flash Attention code. These timings cannot isolate the cause or establish a regression in the upstream PR.
+
+| Metric | Inkling Spark | Glimmer Spark | Inkling Dell | Glimmer Dell |
+|---|---:|---:|---:|---:|
+| llama-bench 8K | **−4.03%** | −0.34% | **−0.78%** | −0.42% |
+| Cold 8K, one slot and one client | **−4.15%** | −0.03% | +0.78% | −0.04% |
+| Cold 8K, four slots and four clients | **−10.13%** | **−1.06%** | −0.31% | **−0.72%** |
+| SpeedBench C1 | +0.40% | +0.02% | +0.38% | +0.37% |
+| AgentPerf output | +0.05% | **−1.87%** | −0.24% | −0.87% |
+| AgentPerf end to end | −1.06% | **−1.54%** | −0.13% | −0.68% |
+
+Percentages compare mean token rates. **Bold** marks five losses in five pairs. The two-sided sign test gives p = 0.0625 for each such comparison before accounting for multiple metrics. Treat these as exploratory. See the individual changes for [Inkling Spark](inkling-2-mini/effects-inkling.csv), [Glimmer Spark](muse-glimmer-1.5-30b/effects-muse.csv), [Inkling Dell](inkling-2-mini/effects-inkling-rtx6000.csv) and [Glimmer Dell](muse-glimmer-1.5-30b/effects-muse-rtx6000.csv).
+
+**DGX Spark.** [Inkling](inkling-2-mini/spark-serving-times.csv) spent 8.17 extra seconds per 168-turn AgentPerf replay waiting for first tokens. Generation took 0.36 seconds less. In a separate four-client cold test, median first-token latency rose from 23.21 to 25.73 seconds (+10.85%). [Glimmer](muse-glimmer-1.5-30b/spark-serving-times.csv) took 11.07 seconds longer per replay, including 9.32 seconds in generation and 1.75 seconds waiting for first tokens. Glimmer generation took longer in every pair.
+
+## Inkling serving on DGX Spark
+
+**The full stack gained 2.82% in AgentPerf end-to-end throughput and 4.26% in cold 8K prefill with one client.** Both improved in all five rounds against upstream. AgentPerf saved 20.15 seconds per replay on average. Generation saved 14.48 seconds and first-token waits fell by 5.67 seconds. The [four-client prefill test](RECIPES.html#inkling-prefill-on-dgx-spark) lost 4.14% and ran without DSpark.
+
+| Build | Cold NP1 tok/s | SpeedBench C1 tok/s | AgentPerf output tok/s | End to end tok/s | Median TTFT ms | Save ms/turn | Restore ms/turn |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Upstream | 1,414.26 | 40.79 | 58.52 | 42.07 | 731.14 | 106.71 | 19.23 |
+| 1 | 1,355.52 | 40.95 | 58.56 | 41.63 | 743.22 | 106.69 | 19.23 |
+| 10 | 1,361.56 | 40.96 | 58.40 | 41.64 | 743.59 | 106.03 | 19.39 |
+| 11 | 1,430.22 | 41.20 | 58.73 | 42.22 | 736.53 | 105.67 | 19.20 |
+| 14 | 1,437.61 | 40.99 | 58.25 | 42.00 | 741.01 | 105.02 | 18.96 |
+| 15 | 1,487.04 | 41.07 | 58.33 | 42.14 | 737.26 | 105.56 | 19.14 |
+| 19 | 1,488.62 | 41.02 | 58.71 | 42.41 | 734.15 | 104.61 | 19.32 |
+| 20 | 1,487.71 | 42.07 | 60.44 | 43.31 | 729.99 | 102.08 | 19.34 |
+| 30 | 1,488.01 | 41.84 | 60.08 | 43.12 | 734.37 | 101.64 | 19.35 |
+| 31 | 1,484.28 | 41.40 | 59.81 | 43.00 | 734.38 | 101.99 | 19.47 |
+| 33 | 1,478.42 | 41.54 | 60.15 | 43.16 | 728.17 | 116.54 | 4.36 |
+| 34 | 1,474.50 | 41.21 | 60.16 | 43.26 | 718.19 | 118.26 | 4.35 |
+
+**Checkpoint transfers.** From patch 31 to 33, saves took 14.27% longer per turn and restores took 77.61% less time. Both effects appeared in all five pairs. Over a 168-turn replay, saves added 2.45 seconds and restores saved 2.54 seconds. Together they saved only 0.09 seconds on average. Just two pairs saved time overall. The [ten sessions](inkling-2-mini/spark-31-33-transfers.csv) report transfer counts and sizes where available. In four pairs the replay moved the same bytes while host registrations fell from 615 to one. Round 4 retained timings but lacks the registration and byte counts.
+
+**Single-slot scheduling.** From patch 33 to 34, median first-token latency fell 1.37% and total first-token waits decreased by 1.44 seconds per replay. Both improved in five pairs. SpeedBench C1 fell 0.81% on average, with one faster pair.
+
+The table averages [five scores per build](inkling-2-mini/spark-cumulative.csv), including the median TTFT in each AgentPerf session. The two-Spark schedule kept each pair on the same device. All 160 single-client sessions used UD-Q4_K_XL, a Q8_0 DSpark draft with up to two proposals and a 4,096-token batch. The patch 34 [median command times](inkling-2-mini/spark-serving-times.csv) were 530 seconds for SpeedBench C1, 723 for AgentPerf and 90 for cold NP1. These comparisons are exploratory. Even five wins have a two-sided sign-test p of 0.0625.
+
+## Inkling queue wakeups on DGX Spark
+
+**Patch 20 saved 15.13 seconds per AgentPerf replay.** After the first token, generation took 508.34 seconds instead of 523.40. Total first-token waits changed by only 0.07 seconds. All [840 paired turns](inkling-2-mini/spark-19-20-turns.csv) matched in uncached prompt length and output length. This places the gain in generation. The measurements do not isolate time spent waking the worker.
+
+Inkling-2-Mini uses DSpark. The same [server change](RECIPES.html#queue-wakeups-and-draft-acceptance) also helped Qwen4 with MTP. On Inkling, SpeedBench C1 improved by 2.55%, AgentPerf output by 2.95% and end-to-end throughput by 2.12%. All three improved in both run orders. Cold NP1 changed by −0.06% (2/5 faster).
+
+| Round | First build | SpeedBench C1 tok/s | AgentPerf output tok/s | End to end tok/s | First-token seconds saved | Generation seconds saved |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 19 | 40.26 → 41.76 | 57.67 → 59.44 | 42.12 → 43.01 | -0.65 | +15.90 |
+| 2 | 20 | 40.49 → 42.10 | 57.85 → 59.91 | 42.14 → 43.29 | +1.17 | +18.21 |
+| 3 | 19 | 41.16 → 42.31 | 58.08 → 59.97 | 42.22 → 43.22 | +0.11 | +16.68 |
+| 4 | 20 | 41.47 → 41.78 | 60.66 → 62.04 | 43.26 → 43.95 | -0.13 | +11.26 |
+| 5 | 19 | 41.73 → 42.41 | 59.27 → 60.82 | 42.32 → 43.10 | -0.17 | +13.24 |
+
+Each arrow compares patch 19 to 20. Positive savings mean patch 20 took less time. The percentages compare arithmetic means of [five session scores per build](inkling-2-mini/spark-cumulative.csv). The 168 turns in each replay share cache state. Counting five pairs gives an exploratory two-sided sign-test p of 0.0625 for each throughput metric.
+
+**Run conditions.** The [single-client suite](TOOLS.html#benchmark-suite) used UD-Q4_K_XL, a Q8_0 DSpark draft, at most two proposals, one slot and a 4,096-token batch. Paired builds ran on the same GPU, with rounds 4 and 5 on a second Spark. Median [command times](inkling-2-mini/spark-serving-times.csv) including warmups were 512 → 556 seconds for SpeedBench, 742 → 724 for AgentPerf and 89 → 89 for cold prefill. SpeedBench generated 15,976 → 17,503 measured tokens per session on average. The extra output helps explain why both throughput and wall time rose.
+
+## Inkling prefill on DGX Spark
+
+Inkling-2-Mini UD-Q4_K_XL ran at **1,521.77 → 1,601.08 tok/s** from upstream through patch 34 at 8,192 tokens (+5.21%). The largest repeatable gains came from grouped NVFP4 experts (11) and dense MXFP8 (15). Both improved all five long-prompt pairs. The cuBLAS change (10) improved Qwen4, while Inkling slowed by 0.57% at the same length.
+
+| Builds | 512 | 1,024 | 4,096 | 8,192 | 8K tok/s | 8K pair range | Command time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 → 1 | -1.24% | -2.93% | -3.42% | -4.03% | 1,521.77 → 1,460.48 | -4.14% to -3.76% | 39 → 41 s |
+| 9 → 10 | -0.15% | +0.10% | -0.46% | -0.57% | 1,472.24 → 1,463.80 | -0.77% to -0.09% | 40 → 41 s |
+| 10 → 11 | +4.05% | +3.62% | +5.00% | +4.89% | 1,463.80 → 1,535.41 | +4.69% to +5.19% | 41 → 40 s |
+| 14 → 15 | -1.37% | -0.94% | +3.58% | +3.53% | 1,548.38 → 1,603.02 | +3.11% to +3.77% | 39 → 38 s |
+
+Each percentage compares the mean throughput of two adjacent builds across five paired rounds. The range covers individual 8K pairs. Times are median wall seconds per full command including warmup and all four sizes. We ran 32 builds in forward order in rounds 1, 3 and 5 and in reverse in rounds 2 and 4. The three repetitions inside each command contribute one score per size. Even five wins out of five give a two-sided sign-test p-value of 0.0625. Use these comparisons to choose what to confirm.
+
+**Why check patch 1?** Inkling slowed in every 8K pair on both Spark and the [Dell RTX PRO 6000](inkling-2-mini/rtx6000-cumulative.csv). Inkling fails the architecture check for ragged batching in `src/llama-context.cpp`. The patch also changes how shared CUDA Flash Attention code chooses query tiles, including a fallback for ordinary inputs. These timings compare entire builds. Isolating the shared code would require a separate test.
+
+**Reproduction.** We used a GB10 with 20 CPU threads, all model layers on the GPU and F16 keys and values. The [builds and scores](inkling-2-mini/spark-cumulative.csv) identify the source trees. We checked all 160 commands against [individual timings](inkling-2-mini/spark-bench-samples.csv) and [elapsed times](inkling-2-mini/spark-elapsed.csv). The launcher enabled `LLAMA_RAGGED` from patch 1, `GGML_CUDA_NVFP4_GROUPED` from 11, `GGML_CUDA_DENSE_WEIGHT_CACHE` from 13, `GGML_CUDA_DENSE_MXFP8` from 15 and `GGML_CUDA_MXFP8_GROUPED` from 16. Each switch used the value `1`. These are standalone prefill results. They do not measure server latency, decode or accuracy.
+
+```sh
+llama-bench -m Inkling-2-Mini-UD-Q4_K_XL.gguf -p 512,1024,4096,8192 -n 0 -b 4096 -ub 4096 -fa 1 -r 3 -o jsonl
+```
+
+**Four-client cold prefill.** Patch 1 cost 10.13% on Spark and 0.31% on Dell. The mean of the five session medians for time to first token rose from 23.21 to 25.73 seconds on Spark. Neither Spark build needed a retry. Patches 11 and 15 recovered part of that loss. Across the full stack, Inkling gained 5.21% on standalone 8K prefill but lost 4.14% with four simultaneous clients.
+
+| Builds | Spark input tok/s | Spark change | Faster pairs | Spark TTFT | Command time | Dell change |
+|---|---:|---:|---:|---:|---:|---:|
+| 0 → 1 | 998.59 → 897.42 | -10.13% | 0/5 | +10.85% | 134 → 148 s | -0.31% |
+| 9 → 10 | 904.77 → 897.29 | -0.83% | 1/5 | +0.73% | 147 → 149 s | +0.39% |
+| 10 → 11 | 897.29 → 933.19 | +4.00% | 5/5 | -3.75% | 149 → 143 s | -1.38% |
+| 11 → 12 | 933.19 → 934.40 | +0.13% | 3/5 | -0.14% | 143 → 143 s | -0.30% |
+| 14 → 15 | 932.28 → 956.17 | +2.56% | 5/5 | -2.43% | 143 → 140 s | +1.57% |
+| 30 → 31 | 957.62 → 957.72 | +0.01% | 3/5 | +0.02% | 140 → 140 s | +0.36% |
+| 33 → 34 | 959.04 → 957.25 | -0.19% | 2/5 | +0.08% | 140 → 140 s | -0.84% |
+| 0 → 34 | 998.59 → 957.25 | -4.14% | 0/5 | +3.93% | 134 → 140 s | +1.41% |
+
+The last row compares the endpoints. Other rows compare adjacent builds. Each device ran five rounds on its own GPU with matching source trees across devices. Spark wins count higher aggregate throughput. Lower TTFT is better. Times are median command durations including four warmups, excluding startup. The results are exploratory. Five losses out of five give a two-sided sign test of p = 0.0625.
+
+We checked [1,920 measured requests on Spark](inkling-2-mini/spark-cold-np4-requests.csv) and [1,920 on Dell](inkling-2-mini/rtx6000-cold-np4-requests.csv). Each command used a fresh four-slot server, four concurrent clients and twelve measured prompts. On Spark each formatted request had 8,207 input tokens, at most 12 cached tokens and 16 output tokens. We divided total input tokens by measured wall time and took median time to first token across the twelve requests.
+
+**Four-client retries.** Across five Spark passes, 18 of the 160 sessions needed a retry. We excluded 23 incomplete commands totaling 3,210 seconds (53 min 30 s). Each produced only 11 of 12 valid responses. The [Spark retry log](inkling-2-mini/spark-np4-retries.csv) separates excluded time from the successful command. Count each successful command once per build and round.
+
+In the first pass on patch 22, the two failed commands took 138 and 139 seconds. The complete command took 139 seconds, including four warmups. That is 416 seconds of benchmark time for one sample, excluding server starts. The [12 accepted requests](inkling-2-mini/spark-cold-np4-requests.csv) took 102.48 seconds and yielded 960.99 input tok/s. The dashboard uses that rate and shows the extra 277 seconds separately. These results describe throughput conditional on a complete run. They do not measure the likelihood of an empty response.
+
+## HyperFlare on the Dell RTX PRO 6000
+
+We ran HyperFlare 0.7.9 on one RTX PRO 6000 Blackwell Workstation Edition with 96 GB of VRAM. Each available score averages five sessions per model. The first three single-client sessions ran on December 25 and the other two on December 26. The links in the first column give each session’s scores. Rates are tokens per second. TTFT is the mean of the session medians in milliseconds. Serving settings and exceptions include speculation, token limits and warmups.
+
+| HyperFlare model | SpeedBench C1 | AgentPerf output | AgentPerf end to end | AgentPerf TTFT | Cold NP1 | Cold NP4 | NP4 TTFT |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| [Qwen4-35B-A3B](qwen4/rtx6000-hyperflare.csv) | 343.80 | 340.43 | 300.69 | 43.04 | 25,874.27 | 23,419.15 | 1,214.93 |
+| [Inkling-2-Mini](inkling-2-mini/rtx6000-hyperflare.csv) | 287.24 | 243.22 | 214.15 | 91.20 | 24,442.18 | 21,780.77 | 1,169.80 |
+| [Muse Glimmer 1.5](muse-glimmer-1.5-30b/rtx6000-hyperflare.csv) | 295.49 | — | — | — | 8,969.02 | 8,626.74 | 3,619.51 |
+
+**Cold prompts.** Each NP1 run measured 12 sequential requests after two warmups. NP4 ran on a fresh server with four slots, four warmups and 12 measured requests. All 15 NP4 sessions reached four concurrent requests. NP1 divides mean input tokens by median TTFT. NP4 divides total input tokens by elapsed profiling time, including the 16 output tokens per request. Compare engines within a column.
+
+| Cold request logs | Input tokens per session | Cached NP1 by session | Cached NP4 by session |
+|---|---:|---:|---:|
+| [Qwen4-35B-A3B](qwen4/rtx6000-hyperflare-cold.csv) | 98,568 | 0 / 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 / 0 |
+| [Inkling-2-Mini](inkling-2-mini/rtx6000-hyperflare-cold.csv) | 98,484 | 0 / 132 / 132 / 0 / 0 | 96 / 96 / 96 / 96 / 96 |
+| [Muse Glimmer 1.5](muse-glimmer-1.5-30b/rtx6000-hyperflare-cold.csv) | 100,129 | 1752 / 0 / 0 / 1752 / 1752 | 0 / 0 / 0 / 0 / 0 |
+
+**Qwen4 on the Dell, patch 34 and HyperFlare.** Clawma generated output 19.3% faster on AgentPerf. Time to first token was 113 ms versus 43 ms. The end-to-end advantage narrowed to 2.4%. The ranges for end-to-end throughput overlap. Clawma processed about half as many cold input tokens per second at both concurrency levels.
+
+| Test | Clawma (range) | HyperFlare (range) | Change | Time (s) |
+| --- | ---: | ---: | ---: | ---: |
+| AgentPerf output | 406.06 (397.78–421.34) | 340.43 (335.49–346.25) | +19.28% | 104 / 106 s |
+| AgentPerf end to end | 307.96 (301.00–319.15) | 300.69 (295.86–306.55) | +2.42% | 104 / 106 s |
+| AgentPerf TTFT (ms) | 112.83 (111.15–114.63) | 43.04 (42.71–43.31) | +162.17% | 104 / 106 s |
+| SpeedBench C1 | 401.14 (395.34–409.41) | 343.80 (334.36–351.80) | +16.68% | 61.5 / 64 s |
+| Cold NP1 | 13,295.84 (12,468.85–13,945.25) | 25,874.27 (25,828.22–25,946.56) | -48.61% | 14 / 10 s |
+| Cold NP4 | 12,313.29 (10,205.74–15,960.20) | 23,419.15 (23,202.75–23,533.34) | -47.42% | 16.5 / 10 s |
+
+Rates are in tok/s. Lower TTFT is better. Change is relative to HyperFlare. Times show the median command duration for Clawma first and HyperFlare second, including warmups and excluding server startup. The three AgentPerf rows share one replay.
+
+The [Clawma single-client suite](qwen4/rtx6000-baseline.csv) and [HyperFlare](qwen4/rtx6000-hyperflare.csv) each contribute 5 sessions per reported score, except for Clawma’s [SpeedBench C1 and cold NP4 throughput](qwen4/rtx6000-arenas-confirm.csv). Those two scores use the geometric mean of ten sessions on patch 34, the control arm of the archived experiment. All other scores use arithmetic means. TTFT averages the session medians. The engines ran in separate sessions with different serving settings. Ranges show the lowest and highest observed scores. See [command times](qwen4/rtx6000-elapsed.csv) and [server settings](TOOLS.html#benchmark-suite).
+
+**Five rounds of Clawma NP4.** Each model ran separately on the Dell RTX PRO 6000. Inkling and Bolt used only the target at four slots. Muse used DFlash2. HyperFlare used different weights and speculation settings. Qwen4’s cumulative sweep runs on DGX Spark. The Dell also has a separate Qwen4 comparison of 34 and 35.
+
+| Clawma model | Upstream → 34 (tok/s) | Change | Range by pair | Command time | 34 / HyperFlare |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Inkling-2-Mini](inkling-2-mini/rtx6000-cumulative.csv) | 5,171.42 → 5,244.30 | +1.41% | -11.95% to +14.60% | 29 → 29 s | 24.1% |
+| [Muse Glimmer 1.5](muse-glimmer-1.5-30b/rtx6000-cumulative.csv) | 4,059.54 → 5,753.03 | +41.72% | +40.33% to +43.11% | 38 → 28 s | 66.7% |
+| [Nemotron 3.5 Bolt](nemotron-3.5-bolt/rtx6000-cumulative.csv) | 7,325.90 → 7,411.68 | +1.17% | -2.13% to +4.84% | 22 → 22 s | — |
+
+The two ends of each sweep can be far apart in time. For individual patch decisions, use adjacent builds below. Each rate is the mean of five commands. The last column compares the two engine means. We have no compatible single-GPU HyperFlare core for Bolt.
+
+**Individual NP4 requests.** Each model ran 32 builds in five rounds, alternating forward and reverse order. All 480 accepted commands reached four simultaneous requests after four warmups. We checked the start and end offsets, token counts and median first-token time across 5,760 measured responses of 16 tokens each. Match prompts by session ID because arrivals can change order. Bolt reused 35 tokens on the upstream build in round three and 40 in the other runs.
+
+| Request log | Measured requests | Input tokens per run | Cached tokens per run |
+| --- | ---: | ---: | ---: |
+| [Inkling-2-Mini](inkling-2-mini/rtx6000-cold-np4-requests.csv) | 1,920 | 98,484 | 96 |
+| [Muse Glimmer 1.5](muse-glimmer-1.5-30b/rtx6000-cold-np4-requests.csv) | 1,920 | 100,129 | 0 |
+| [Nemotron 3.5 Bolt](nemotron-3.5-bolt/rtx6000-cold-np4-requests.csv) | 1,920 | 98,496 | 35 or 40 |
+
+**Selected patches at four clients.** Each row compares the previous retained build with the named patch. For patch 33 the previous build is 31. TTFT averages the five within-run medians. The command time is the median including warmups and excluding server startup. The faster-pair count measures throughput. The 12 requests in each command share a server and count as one run.
+
+| Model · patch | Input tok/s | Change (faster pairs) | TTFT (ms) | Command time |
+| --- | ---: | ---: | ---: | ---: |
+| Inkling · 10 | 5,321.47 → 5,342.09 | +0.39% (4/5) | 4,261 → 4,227 | 28 → 28 s |
+| Muse · 10 | 4,022.90 → 4,068.81 | +1.14% (5/5) | 4,479 → 4,216 | 39 → 38 s |
+| Bolt · 10 | 7,404.85 → 6,707.33 | -9.42% (0/5) | 2,198 → 2,430 | 22 → 24 s |
+| Inkling · 15 | 5,290.88 → 5,373.95 | +1.57% (5/5) | 4,277 → 4,213 | 28 → 27 s |
+| Muse · 15 | 4,279.38 → 5,818.71 | +35.97% (5/5) | 4,501 → 3,205 | 37 → 28 s |
+| Bolt · 15 | 6,897.63 → 7,199.74 | +4.38% (5/5) | 2,368 → 2,273 | 24 → 23 s |
+| Inkling · 16 | 5,373.95 → 5,379.13 | +0.10% (3/5) | 4,213 → 4,209 | 27 → 27 s |
+| Muse · 16 | 5,818.71 → 5,823.19 | +0.08% (3/5) | 3,205 → 3,059 | 28 → 29 s |
+| Bolt · 16 | 7,199.74 → 7,750.01 | +7.64% (5/5) | 2,273 → 2,103 | 23 → 22 s |
+| Inkling · 20 | 5,377.39 → 5,392.48 | +0.28% (2/5) | 4,211 → 4,221 | 28 → 28 s |
+| Muse · 20 | 5,820.93 → 5,827.57 | +0.11% (4/5) | 3,231 → 2,877 | 29 → 28 s |
+| Bolt · 20 | 7,751.40 → 7,709.05 | -0.55% (2/5) | 2,101 → 2,122 | 22 → 22 s |
+| Inkling · 31 | 5,333.77 → 5,352.87 | +0.36% (3/5) | 4,247 → 4,187 | 28 → 29 s |
+| Muse · 31 | 5,824.35 → 5,831.59 | +0.12% (4/5) | 3,160 → 2,820 | 28 → 29 s |
+| Bolt · 31 | 7,686.79 → 7,716.07 | +0.38% (5/5) | 2,129 → 2,122 | 22 → 22 s |
+| Inkling · 33 | 5,352.87 → 5,288.67 | -1.20% (1/5) | 4,187 → 4,249 | 29 → 29 s |
+| Muse · 33 | 5,831.59 → 5,751.81 | -1.37% (0/5) | 2,820 → 3,184 | 29 → 29 s |
+| Bolt · 33 | 7,716.07 → 7,452.21 | -3.42% (0/5) | 2,122 → 2,236 | 22 → 22 s |
+
+The [standalone prefill comparison](PATCHES.html#10-tbd-cublas-for-large-dense-quantized-matmuls) uses llama-bench with no generated tokens. At four clients the server also spends time on generation, scheduling and checkpoints. Use SpeedBench C1 to assess the queue change (20) and AgentPerf to assess checkpoint reuse (31). Cold prefill generates only 16 tokens per request and starts with an empty conversation. Five wins in five non-tied pairs give a two-sided sign-test p-value of 0.0625.
+
+**Inkling NP4 and run order.** The [first two passes](inkling-2-mini/rtx6000-np4-order.csv) used the same 32 builds in opposite order. Each server ran without a draft model. Each command processed 98,484 input tokens across 12 measured requests, with 96 cached tokens. Throughput is aggregate input tok/s. Times in parentheses are full [command durations](inkling-2-mini/rtx6000-elapsed.csv) including warmups.
+
+| Comparison | Upstream first | Patch 34 first |
+|---|---:|---:|
+| Upstream → 34 | 4,836 → 5,153, +6.56% (32 → 29 s) | 5,563 → 4,899, -11.95% (28 → 30 s) |
+| 14 → 15 · Dense MXFP8 | 5,012 → 5,103, +1.81% (29 → 29 s) | 5,588 → 5,689, +1.80% (28 → 27 s) |
+| 29 → 30 · Qwen4 MTP inactive | 5,157 → 5,176, +0.38% (29 → 29 s) | 5,383 → 4,995, -7.21% (28 → 29 s) |
+
+**Five Dell rounds.** We checked all 1,920 [measured requests](inkling-2-mini/rtx6000-cold-np4-requests.csv) against the [160 command results](inkling-2-mini/rtx6000-cumulative.csv). Each pair compares the same round. Rates are means, times are medians and the range shows individual pair changes. The last row compares the two ends of a sweep, which can be far apart in time.
+
+| Builds | Input tok/s | Change | Faster | Pair range | Without round 3 | Command time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 → 1 | 5,171.42 → 5,155.43 | -0.31% | 2/5 | -2.19% to +3.38% | -0.44% | 29 → 29 s |
+| 9 → 10 | 5,321.47 → 5,342.09 | +0.39% | 4/5 | -1.35% to +1.08% | +0.79% | 28 → 28 s |
+| 10 → 11 | 5,342.09 → 5,268.63 | -1.38% | 0/5 | -4.29% to -0.25% | -0.71% | 28 → 27 s |
+| 14 → 15 | 5,290.88 → 5,373.95 | +1.57% | 5/5 | +1.17% to +1.81% | +1.66% | 28 → 27 s |
+| 29 → 30 | 5,408.21 → 5,333.77 | -1.38% | 2/5 | -7.21% to +0.38% | -1.67% | 28 → 28 s |
+| 0 → 34 | 5,171.42 → 5,244.30 | +1.41% | 3/5 | -11.95% to +14.60% | +0.29% | 29 → 29 s |
+
+Patch 15 won every pair. Patch 11 lost every pair, though its mean loss shrinks to 0.71% if we omit the round with its retry. Standalone 8K prefill on the same Dell changed by +0.25% on patch 11, with two wins. The [Spark measurements](RECIPES.html#inkling-prefill-on-dgx-spark) cover a different GPU. For patch 30, the Qwen4 MTP graph was inactive on Inkling, so the 7.21% decline in one round shows how far an individual comparison can move even when the feature is off.
+
+**Inkling single-client retry on the Dell.** Round 2 of patch 8 produced one empty response in the final cold NP1 command. We retained the logs and excluded the whole session. A fresh server repeated all three commands with identical arguments and completed all 12 cold requests. Only the second session counts in the [dashboard timings](inkling-2-mini/rtx6000-serving-times.csv). The retry ran about 19 hours later, so the round 2 comparison with patch 9 spans a long gap.
+
+| Attempt | SpeedBench C1 | AgentPerf | Cold NP1 | Total command time |
+|---|---:|---:|---:|---:|
+| Excluded | 10/10 in 229 s | 168/168 in 172 s | 11/12 in 22 s | 423 s |
+| Accepted | 10/10 in 229 s | 168/168 in 175 s | 12/12 in 24 s | 428 s |
+
+**Incomplete Inkling requests.** On the third pass, patches 11, 13 and 14 each had a run with one empty response. Patch 13 had another in round four. AIPerf recorded 11 of 12 successful requests on each attempt. We excluded those attempts, saved the logs and repeated the full command once with the same settings. All four retries completed 12 requests. Patch 11 ran again after Muse, so its comparison with 10 spans a longer gap. The table includes all valid commands and shows the effect of omitting round three separately.
+
+The [retry log](inkling-2-mini/rtx6000-np4-retries.csv) separates the time spent on incomplete commands from the [accepted command times](inkling-2-mini/rtx6000-elapsed.csv) in the dashboard. For example, patch 11 took about 31 seconds per attempt, or 62 seconds of benchmark time for one valid sample. Its successful timed phase took 20.79 seconds (4,736.09 input tok/s).
+
+The [request log](inkling-2-mini/rtx6000-cold-np4-requests.csv) records client overlap. The server timers in the run-order table are means per request. The state timer sums host transfers logged during the 12 completions. These intervals can overlap, so adding them would overstate elapsed time.
+
+**AgentPerf.** The [Qwen4](qwen4/rtx6000-hyperflare-agentperf.csv) and [Inkling](inkling-2-mini/rtx6000-hyperflare-agentperf.csv) replays each generated 30,883 tokens over 168 matched turns per session. Inkling’s first upstream Clawma run spent 61.55 seconds waiting for first tokens and 119.43 seconds generating the rest. Across 5 sessions HyperFlare averaged 17.95 and 126.59 seconds respectively. The difference in first-token wait explains the lower end-to-end rate despite faster generation in that Clawma run. This comparison uses upstream before any numbered patches.
+
+**SpeedBench C1.** [Qwen4](qwen4/rtx6000-hyperflare-speedbench.csv), [Inkling](inkling-2-mini/rtx6000-hyperflare-speedbench.csv) and [Muse](muse-glimmer-1.5-30b/rtx6000-hyperflare-speedbench.csv) each ran ten measured coding requests per session. For each request, divide output tokens after the first by decode seconds, then average the ten rates. Generated lengths vary. AgentPerf sends its own sampling preset and fixed target lengths.
+
+**Inkling single-client decode.** The [first four builds](inkling-2-mini/rtx6000-dspark-00-04-r1.csv) each ran SpeedBench C1 and AgentPerf on one server with a Q8_0 DSpark draft and up to two proposals per step. The client rates and server logs show the same pattern. On SpeedBench the target accepted a smaller share of proposals and each verification round took longer. Rates below are output tokens per second. Build 0 is upstream.
+
+| Build | SpeedBench C1 | Accepted | ms per round | AgentPerf output | Accepted | ms per round |
+|---|---:|---:|---:|---:|---:|---:|
+| 0 | 83.44 | 64.80% | 28.05 | 257.18 | 87.25% | 10.46 |
+| 1 | 82.52 | 65.54% | 28.24 | 256.87 | 87.53% | 10.49 |
+| 3 | 84.59 | 68.00% | 28.40 | 258.55 | 87.74% | 10.44 |
+| 4 | 83.76 | 69.11% | 28.49 | 256.96 | 86.80% | 10.44 |
+
+Divide accepted drafts by proposed drafts for acceptance. Divide server generation milliseconds by output tokens minus accepted drafts to estimate time per round. Across the 40 coding requests the estimate ranged from 27.39 to 28.98 ms. Across the 672 AgentPerf turns it ranged from 8.94 to 11.62 ms. This difference persists before averaging the rates.
+
+SpeedBench used the server defaults of temperature 1, top-p 1, top-k 0 and min-p 0. The AgentPerf standard preset requested temperature 0.7, top-p 0.8, top-k 20 and min-p 0. The prompts and output lengths also differed, so these runs cannot isolate the cost of sampling. The reduced MTP vocabulary in 3 and NVTX tracing in 4 were both off. Treat changes on those two builds as observations from one pass. Neither test measures a benefit from enabling those options.
+
+**Muse Glimmer single-client decode.** The [first four Dell builds](muse-glimmer-1.5-30b/rtx6000-dflash2-00-04-r1.csv) use DFlash2 with up to seven proposals per step. AgentPerf accepted a larger fraction of drafts than SpeedBench. Estimated verification time stayed near 16 ms per round on both workloads. From 3 to 4, SpeedBench acceptance rose by 2.46 percentage points while AgentPerf acceptance fell by 1.18 points. The rates moved in the same direction as acceptance for each workload. The rates below are output tokens per second, with the same round calculation as for Inkling.
+
+| Build | SpeedBench C1 | Accepted | ms per round | AgentPerf output | Accepted | ms per round |
+|---|---:|---:|---:|---:|---:|---:|
+| 0 | 245.06 | 39.26% | 15.62 | 336.56 | 64.70% | 15.65 |
+| 1 | 234.45 | 38.32% | 15.62 | 328.52 | 62.68% | 15.70 |
+| 3 | 236.01 | 37.99% | 15.64 | 326.10 | 62.20% | 15.70 |
+| 4 | 246.29 | 40.46% | 15.65 | 321.22 | 61.02% | 15.70 |
+
+SpeedBench used server defaults of temperature 1, top-p 0.95, top-k 64 and min-p 0.05. AgentPerf requested temperature 0.7, top-p 0.8, top-k 20 and min-p 0. Both benchmarks ran with chat parsing disabled. These are single runs with different requests and sampling settings. Patches 3 and 4 left the Qwen4 vocabulary option and NVTX tracing off.
+
+**Muse cold prefill NP1.** Each build processed 12 timed prompts with 8,344 or 8,345 input tokens after formatting and zero reported cache hits. Median first-token times ranged from 1,901.41 to 1,918.42 ms across the four builds. The [HyperFlare reference](muse-glimmer-1.5-30b/rtx6000-hyperflare-cold.csv) reported 146 cached tokens per request in session one and zero in sessions two and three. The two sessions with zero cached tokens had medians of 930.09 and 931.26 ms. The difference in cache counts cannot explain the full gap.
+
+**Nemotron 3.5 Bolt single-client decode.** The [first four Dell builds](nemotron-3.5-bolt/rtx6000-lilicorr-00-04-r1.csv) used the 24 GB GGUF and LiLiCorr with up to seven proposals per step. Estimated time per verification round was 12.16–12.20 ms. Output rates are tokens per second. The [four-slot run](TOOLS.html) used the target alone.
+
+| Build | SpeedBench C1 | Accepted | ms per round | AgentPerf output | Accepted | ms per round |
+|---|---:|---:|---:|---:|---:|---:|
+| 0 | 453.91 | 60.95% | 12.17 | 403.37 | 58.99% | 12.18 |
+| 1 | 436.01 | 61.20% | 12.18 | 418.76 | 61.81% | 12.16 |
+| 3 | 458.17 | 61.71% | 12.18 | 398.93 | 58.27% | 12.20 |
+| 4 | 446.52 | 60.36% | 12.19 | 404.87 | 59.32% | 12.17 |
+
+SpeedBench used server defaults of temperature 1, top-p 0.95, top-k 40 and min-p 0.05. AgentPerf requested temperature 0.7, top-p 0.8, top-k 20 and min-p 0. The same server then ran cold NP1. Each timed prompt had 8,208 input tokens after formatting. The first had zero cached tokens and the remaining eleven had five each.
+
+**Bolt checkpoint timing.** Across the four AgentPerf sessions, the server performed 449 partial saves and 166 restores per replay. Each target call handled 172,688,348 bytes. The table shows seconds summed over all 168 turns. Registration is time inside `cudaHostRegister` during those calls. It is already included in checkpoint time. The last two columns overlap the client timers.
+
+| Build | Wait for first tokens | Generation | Client wall time | Target checkpoints | Of which registration |
+|---|---:|---:|---:|---:|---:|
+| 0 | 68.26 | 76.15 | 144.44 | 14.40 | 10.48 |
+| 1 | 64.41 | 73.35 | 137.80 | 11.98 | 7.16 |
+| 3 | 59.22 | 76.99 | 136.25 | 10.03 | 4.70 |
+| 4 | 61.97 | 75.86 | 137.88 | 10.94 | 5.94 |
+
+From build 1 to 3, generation took 3.65 seconds longer while the wait for first tokens fell by 5.19 seconds. Registration time alone varied by 2.46 seconds between these runs. The reduced Qwen4 vocabulary and NVTX tracing stayed off. This first pass shows how decode and end-to-end rates can move in opposite directions. It cannot establish that either option changed performance.
+
+**Inkling cold prefill with one slot on patches 10–12.** Each build ran on a fresh server with DSpark, one active request, a 4,096-token batch and microbatch. The sequence was SpeedBench C1, one AgentPerf replay, then cold prefill. The cold command took a median of 22 seconds including two warmups. [Individual requests](inkling-2-mini/rtx6000-np1-10-12.csv) include timing and cache counts. Each rate is mean input length divided by median first-token time for 12 measured requests.
+
+| Round | #10 | #11 | 10 → 11 | #12 | 11 → 12 |
+|---|---:|---:|---:|---:|---:|
+| 1 | 7,771.3 | 6,873.5 | -11.55% | 7,029.4 | +2.27% |
+| 2 | 7,792.7 | 7,724.1 | -0.88% | 7,715.4 | -0.11% |
+| 3 | 7,808.9 | 7,732.5 | -0.98% | 7,707.6 | -0.32% |
+| 4 | 7,782.1 | 7,699.3 | -1.06% | 7,735.6 | +0.47% |
+| 5 | 7,813.4 | 7,709.5 | -1.33% | 7,723.8 | +0.19% |
+
+The rates are in tok/s. Rounds 1, 3 and 5 ran forward, rounds 2 and 4 in reverse. On the Dell, [Inkling cold 8K NP1](inkling-2-mini/rtx6000-np1-10-12.csv) went from 7,793.7 to 7,547.8 tok/s on patches 10 → 11 (-3.16%, 0/5 faster, two-sided sign test p = 0.0625). On the Dell, [Inkling cold 8K NP1](inkling-2-mini/rtx6000-np1-10-12.csv) went from 7,547.8 to 7,582.4 tok/s on patches 11 → 12 (+0.46%, 3/5 faster, two-sided sign test p = 1.0000). Only patch 11 changes an eligible kernel here. Each pair of complete commands counts once. Five wins or losses give a minimum two-sided sign-test p-value of 0.0625.
+
+**Why the first pair stands out.** The first cold measurements for patches 10 and 11 started 92 minutes apart. Throughput changed by -11.55% in that pair and -0.88% in the next, which ran in reverse order. The dashboard includes all rounds. For comparison, the change in rounds 2–5 alone was -1.06%.
+
+| Median per request, patch 10 → 11 | Round 1 (ms) | Round 2 (ms) |
+| --- | ---: | ---: |
+| Time to first token | 1,056.1 → 1,194.0 | 1,053.2 → 1,062.5 |
+| Server prompt evaluation | 953.4 → 1,063.6 | 952.7 → 961.3 |
+| Three target checkpoint updates combined | 40.1 → 60.9 | 40.2 → 40.0 |
+
+The timing intervals can overlap. Checkpoint time includes any waits inside the update call. These data locate a slowdown in the first run but cannot isolate its cause. The request CSV repeats the GPU summary for each request in the same timed command. Blank fields indicate missing telemetry. GPU sampling started during round 2, so it cannot explain the first pair.
+
+**Bolt on patch 3 across five AgentPerf pairs.** On the Dell RTX PRO 6000, output throughput averaged 416.89 → 409.62 tok/s (-1.74%). Patch 3 won 1/5 pairs. The two-sided sign test gives p = 0.3750. Leaving out one pair at a time gives -3.19% to -0.99%. The four additional pairs alone measured -0.99%. Patch 3 was slower in four pairs and +4.46% faster in pair 5. The evidence is inconclusive. The dashboard keeps all five.
+
+| Pair | Output tok/s | Change | Accepted (%) | ms per round | End to end (tok/s) | Command time (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 418.76 → 398.93 | -4.74% | 61.81 → 58.27 | 12.16 → 12.20 | 224.12 → 226.66 | 141 → 138 |
+| 2 | 435.51 → 434.51 | -0.23% | 64.92 → 64.77 | 12.15 → 12.16 | 237.58 → 235.12 | 133 → 134 |
+| 3 | 417.25 → 401.13 | -3.86% | 61.79 → 58.66 | 12.20 → 12.18 | 234.09 → 228.43 | 134 → 138 |
+| 4 | 418.43 → 401.46 | -4.06% | 62.01 → 58.93 | 12.20 → 12.21 | 235.09 → 229.13 | 133 → 137 |
+| 5 | 394.48 → 412.08 | +4.46% | 57.40 → 60.70 | 12.17 → 12.16 | 227.01 → 232.34 | 139 → 135 |
+
+All arrows compare patch 1 with patch 3. Pair 1 came from the original sweep. Pairs 2 and 4 ran patch 3 first, pairs 3 and 5 ran patch 1 first. The same 24 GB Bolt checkpoint ran with LiLiCorr, up to seven proposals per step, one slot, and a 4,096-token batch and microbatch. The server received no `--spec-draft-vocab` file. Patch 3 changed the build, but the reduced head was inactive.
+
+Each fresh server ran SpeedBench C1, then AgentPerf, then cold NP1. Every AgentPerf replay completed 168 turns with the same per-turn output lengths (30,883 tokens), 198,665 uncached input tokens and 2,474,734 cached tokens. The command times cover AgentPerf only. End-to-end throughput averaged 231.58 → 230.34 tok/s (-0.54%). The mean of the median first-token waits was 216.69 → 216.21 ms (-0.22%).
+
+Draft acceptance averaged 61.59 → 60.27%. We estimate verification rounds as generated tokens minus accepted proposals and divide server generation time by that count. The change in output rate tracked draft acceptance in all five pairs. Across the five runs, average time per verification round changed by +0.06%, while the estimated number of rounds changed by +1.71%. Turns 18, 39 and 52 accounted for 1.17 of 1.31 extra generation seconds per replay. These timings do not establish a slowdown in the vocabulary code. The [ten runs](nemotron-3.5-bolt/rtx6000-lilicorr-01-03.csv) include these turns’ combined times. See [pair 1](nemotron-3.5-bolt/rtx6000-lilicorr-00-04-r1.csv) and [pairs 2–5](nemotron-3.5-bolt/rtx6000-lilicorr-01-03-r2-5.csv) for individual turns. The five paired commands are the units of comparison.
+
+Muse’s HyperFlare replay failed on 124 turns. Its scores are excluded. The fresh one-slot Muse reference runs only SpeedBench C1 and cold prefill. We found no compatible single-GPU GB202 HyperFlare core for Nemotron.
+
+### Inkling serving on the Dell
+
+**Five Dell rounds.** Across the [32 builds](inkling-2-mini/rtx6000-cumulative.csv), Inkling-2-Mini gained 2.99% in AgentPerf output and 1.69% end to end. The table compares arithmetic means. Counts show how often the newer build was faster, including shorter waits and saves. SpeedBench C1, AgentPerf and cold NP1 took median times of 239 s, 169 s and 22 s respectively on patch 34. The separate NP4 runs used the target alone.
+
+| Builds | Cold NP1 | Cold NP4 | SpeedBench C1 | AgentPerf output | End to end | Median TTFT | Save per turn |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Upstream → 1 | +0.78% (1/5) | -0.31% (2/5) | +0.38% (4/5) | -0.24% (2/5) | -0.13% (2/5) | -0.60% (2/5) | +0.08% (3/5) |
+| 1 → 3 | +0.45% (1/5) | +0.04% (2/5) | +0.36% (4/5) | +0.25% (4/5) | +1.06% (3/5) | -3.12% (2/5) | -9.69% (2/5) |
+| 9 → 10 | +0.76% (5/5) | +0.39% (4/5) | -0.66% (1/5) | -0.46% (2/5) | -2.48% (0/5) | +3.67% (1/5) | +13.40% (0/5) |
+| 10 → 11 | -3.16% (0/5) | -1.38% (0/5) | +0.88% (4/5) | +0.29% (2/5) | -0.23% (3/5) | +1.45% (3/5) | +2.93% (2/5) |
+| 12 → 13 | +2.35% (5/5) | +0.93% (5/5) | -0.02% (3/5) | -0.31% (0/5) | +1.95% (5/5) | -4.40% (4/5) | -13.20% (5/5) |
+| 14 → 15 | +2.26% (5/5) | +1.57% (5/5) | +1.05% (4/5) | -0.61% (1/5) | -0.17% (2/5) | -0.20% (1/5) | -0.22% (4/5) |
+| 19 → 20 | +0.08% (3/5) | +0.28% (2/5) | +1.71% (5/5) | +4.05% (5/5) | +2.91% (5/5) | +0.05% (3/5) | -0.54% (4/5) |
+| 30 → 31 | -0.23% (2/5) | +0.36% (3/5) | +0.44% (3/5) | -0.16% (2/5) | -0.85% (2/5) | +0.38% (3/5) | +5.95% (0/5) |
+| 31 → 33 | -3.56% (0/5) | -1.20% (1/5) | +0.19% (3/5) | -0.33% (3/5) | -2.39% (0/5) | +13.01% (0/5) | +38.42% (0/5) |
+| 33 → 34 | +1.19% (5/5) | -0.84% (3/5) | -0.40% (2/5) | +0.03% (2/5) | +1.01% (5/5) | -4.93% (5/5) | +0.47% (1/5) |
+| Upstream → 34 | +2.35% (4/5) | +1.41% (3/5) | +1.66% (5/5) | +2.99% (5/5) | +1.69% (4/5) | +3.60% (2/5) | +29.01% (1/5) |
+
+**Patch 20 saved time during generation.** With the Q8_0 DSpark draft and up to two proposals, AgentPerf output rose from 256.33 to 266.69 tok/s. Each replay generated 30,883 tokens across 168 turns. Generating tokens after the first took 4.66 fewer seconds on average, accounting for most of the 4.76 seconds saved. SpeedBench C1, AgentPerf output and end-to-end throughput improved in all five pairs.
+
+**Patch 33 slowed checkpoint transfers.** Target saves and restores went from 615 host registrations per replay to one. The same 449 saves and 166 restores took 3.54 seconds longer on average, including registration. Total first-token waits grew by 3.76 seconds and the replay grew by 4.14 seconds. These intervals overlap. Patch 34 recovered 1.73 seconds of replay time. Its checkpoint timings stayed close to patch 33.
+
+| Round | 20 vs 19 generation (s) | 20 replay (s) | 33 vs 31 transfers (s) | 33 first-token waits (s) | 33 replay (s) |
+|---:|---:|---:|---:|---:|---:|
+| 1 | -3.96 | -3.93 | +3.16 | +3.26 | +2.63 |
+| 2 | -3.92 | -3.62 | +6.47 | +7.17 | +9.36 |
+| 3 | -5.16 | -5.32 | +2.74 | +2.40 | +3.37 |
+| 4 | -4.34 | -4.44 | +2.76 | +2.90 | +2.80 |
+| 5 | -5.92 | -6.47 | +2.59 | +3.06 | +2.53 |
+
+Each difference is the newer build minus its parent. Negative times indicate savings. See the [target checkpoint calls](inkling-2-mini/rtx6000-checkpoints.csv) and [session intervals](inkling-2-mini/rtx6000-serving-gaps.csv). The latter cover all 155 adjacent comparisons. Patches 20, 31, 33 and 34 followed the planned order in all five rounds with less than 8½ minutes between replay starts. Each five-pair result remains exploratory.
+
+**Inkling AgentPerf retest.** Neither the apparent slowdown at patch 10 nor the speedup at patch 13 held up in fresh, consecutive pairs on the Dell RTX PRO 6000. Both 95% intervals stayed within half a percent of zero. Use this test to judge the two AgentPerf effects. The dashboard grid retains the original five observations per build so every patch still shares its parent’s measurements.
+
+| Patch | End-to-end tok/s | Change | 95% interval | Faster | Adjusted p |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 9 → 10 | 183.60 → 183.72 | +0.06% | −0.40% to +0.45% | 7/10 | 0.984 |
+| 12 → 13 | 183.45 → 183.63 | +0.10% | −0.25% to +0.45% | 6/10 | 0.984 |
+
+On December 27–28 we alternated the comparisons. For each one we randomly selected five of the ten pairs to run the parent first (AB). The others ran the patch first (BA). The second session began within nine seconds of the first session ending. We excluded no pairs. The 168 turns had identical uncached input and output lengths across all 40 replays.
+
+The two planned tests covered AgentPerf end-to-end throughput. Rates are geometric means. The exact test uses all 252 balanced orders and gives a per-comparison 95% interval under a constant log effect. We adjusted the two p-values with Holm’s method. Confirmation required adjusted p ≤ 0.05, at least 1% change, eight matching directions and the same sign in both order groups. Patch 10 changed by −0.21% in AB and +0.33% in BA. Patch 13 changed by +0.26% in AB and −0.06% in BA.
+
+[All 20 pairs](inkling-2-mini/rtx6000-agent-validation.csv) · [All metrics and command times for 40 sessions](inkling-2-mini/rtx6000-agent-validation-runs.csv) · [Test statistics](inkling-2-mini/rtx6000-agent-validation-tests.csv)
+
+**Individual AgentPerf pairs.** Rates always show parent → patch in tok/s. Order gives the actual schedule.
+
+| Pair | Order | 9 → 10 | Change | Order | 12 → 13 | Change |
+| ---: | --- | ---: | ---: | --- | ---: | ---: |
+| 1 | BA | 183.92 → 184.80 | +0.48% | BA | 182.52 → 183.08 | +0.30% |
+| 2 | BA | 184.28 → 184.06 | -0.12% | AB | 183.67 → 184.90 | +0.67% |
+| 3 | AB | 183.89 → 184.13 | +0.13% | BA | 183.83 → 183.89 | +0.03% |
+| 4 | AB | 183.49 → 181.59 | -1.04% | AB | 183.03 → 183.74 | +0.39% |
+| 5 | AB | 183.01 → 183.77 | +0.41% | BA | 183.33 → 184.16 | +0.45% |
+| 6 | BA | 183.10 → 183.50 | +0.22% | AB | 182.92 → 184.10 | +0.65% |
+| 7 | AB | 184.53 → 182.86 | -0.90% | AB | 183.68 → 183.51 | -0.09% |
+| 8 | BA | 183.40 → 184.28 | +0.48% | AB | 183.77 → 183.24 | -0.29% |
+| 9 | AB | 182.89 → 183.57 | +0.37% | BA | 184.18 → 183.01 | -0.64% |
+| 10 | BA | 183.49 → 184.62 | +0.61% | BA | 183.56 → 182.71 | -0.46% |
+
+**Other measurements.** Each fresh server used Inkling-2-Mini with DSpark, one slot, one client and a 4,096-token batch and microbatch. Median command times were 254 s for SpeedBench C1, 172 s for AgentPerf and 22 s for cold NP1, in that order. Server startup took a median 12 s. Both patches improved cold NP1 in ten of ten pairs. These additional metrics were descriptive and outside the two planned tests.
+
+| Patch | Cold NP1 | SpeedBench C1 | AgentPerf output | AgentPerf median TTFT | Save per turn | Restore per turn |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 9 → 10 | +1.03% | +0.26% | −0.20% | −0.87% | −0.12% | +0.19% |
+| 12 → 13 | +0.50% | −0.83% | +0.18% | +0.63% | +0.28% | +0.12% |
+
+**Original five-round sweep.** On Inkling-2-Mini with DSpark, AgentPerf end-to-end throughput fell from 183.27 to 178.72 tok/s on patch 10 (-2.48%). It rose from 179.46 to 182.97 tok/s on patch 13 (+1.95%). All five rounds agreed on direction for each comparison. Both results are exploratory. The two-sided sign test gives p = 0.0625 for each.
+
+We prioritized patches 10–12 to check grouped NVFP4. The Dell ran that group together in rounds 2–5, alternating its direction. That placed patch 10 before 9 in four rounds and patch 13 after 12 in every round. The table gives the actual order and minutes between AgentPerf starts. Each percentage still compares the newer build with its parent.
+
+| Round | Order and minutes apart | Patch 10 vs 9 | Order and minutes apart | Patch 13 vs 12 |
+|---:|---|---:|---|---:|
+| 1 | 9 → 10, 9.4 | -1.69% | 12 → 13, 101.3 | +3.61% |
+| 2 | 10 → 9, 263.4 | -2.87% | 12 → 13, 271.1 | +0.68% |
+| 3 | 10 → 9, 1,538.9 | -2.94% | 12 → 13, 1,529.9 | +1.76% |
+| 4 | 10 → 9, 1,809.4 | -3.11% | 12 → 13, 1,817.0 | +2.38% |
+| 5 | 10 → 9, 1,932.6 | -1.81% | 12 → 13, 1,924.9 | +1.41% |
+
+**Where the wait changed.** All 25 replays matched uncached input and output lengths turn by turn. Patch 10 added 1.49 seconds of first-token wait across the 131 turns below 2,048 uncached tokens and 2.25 seconds across the other 37, on average. Patch 13 saved 1.50 and 2.20 seconds respectively. Short turns fall below the dense dispatch threshold. The replay totals alone cannot tell us how much time the kernel change caused. The consecutive pairs above address the timing gap without identifying its cause.
+
+The [individual comparisons](inkling-2-mini/rtx6000-09-13-order.csv) give start gaps in seconds for the SpeedBench profile, AgentPerf replay and cold NP1 profile. A negative gap means the newer build ran first. Each fresh one-slot server ran those three commands in sequence with a 4,096-token batch and microbatch. See [scores](inkling-2-mini/rtx6000-cumulative.csv) and [command times](inkling-2-mini/rtx6000-serving-times.csv).
+
+### Bolt serving on the Dell
+
+**Five rounds across 32 builds.** On this RTX PRO 6000 Workstation Edition, the full stack moved AgentPerf output from 414.63 to 433.21 tok/s. End-to-end throughput went from 225.33 to 227.20 tok/s and improved in only two rounds. Median time to first token went from 231.64 to 261.25 ms. Build 34 took a median of 56 s for SpeedBench C1, 138 s for AgentPerf, 31 s for cold NP1 and 22 s for cold NP4.
+
+| Builds | Cold NP1 | Cold NP4 | SpeedBench C1 | AgentPerf output | End to end | Median TTFT | Save time |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 9 → 10 | -7.40% (0/5) | -9.42% (0/5) | +0.50% (1/5) | -3.34% (2/5) | -3.04% (2/5) | -0.16% (4/5) | +0.88% (3/5) |
+| 12 → 13 | +2.23% (5/5) | +2.61% (5/5) | -0.38% (2/5) | +0.32% (3/5) | +1.29% (4/5) | -1.32% (4/5) | -4.05% (4/5) |
+| 14 → 15 | +2.87% (5/5) | +4.38% (5/5) | -0.03% (3/5) | +2.42% (3/5) | +1.99% (4/5) | -1.24% (4/5) | -0.27% (3/5) |
+| 15 → 16 | +4.16% (5/5) | +7.64% (5/5) | +0.30% (4/5) | +0.55% (3/5) | +1.18% (4/5) | +2.31% (1/5) | +1.13% (2/5) |
+| 19 → 20 | -1.93% (0/5) | -0.55% (2/5) | +4.98% (4/5) | +3.88% (4/5) | +1.63% (4/5) | +1.67% (0/5) | +3.04% (2/5) |
+| 30 → 31 | -0.23% (3/5) | +0.38% (5/5) | +1.19% (2/5) | +2.42% (3/5) | +1.83% (4/5) | -2.08% (4/5) | -2.73% (4/5) |
+| 31 → 33 | -6.13% (0/5) | -3.42% (0/5) | -0.46% (3/5) | -0.18% (3/5) | -5.25% (0/5) | +21.18% (0/5) | +61.15% (0/5) |
+| 33 → 34 | +1.44% (4/5) | -0.54% (0/5) | -0.75% (1/5) | -0.35% (1/5) | +1.53% (4/5) | -2.75% (4/5) | -6.97% (4/5) |
+| Upstream → 34 | +1.55% (3/5) | +1.17% (3/5) | +1.85% (3/5) | +4.48% (4/5) | +0.83% (2/5) | +12.79% (1/5) | +36.34% (1/5) |
+
+Each row compares means across five rounds. Counts show faster rounds, including shorter times for first tokens and checkpoint saves. TTFT compares means of AgentPerf session medians. The last row spans the entire stack. [All adjacent patch effects](nemotron-3.5-bolt/effects-nemotron-rtx6000.csv) include the individual percentage changes. These are exploratory comparisons. Even five losses in five pairs give p = 0.0625 in a two-sided sign test.
+
+**Bolt four-client retest.** Patches 10 and 33 each reduced aggregate cold prefill throughput in all ten fresh pairs on the Dell RTX PRO 6000 Workstation Edition. Both passed the planned test for a regression. These results apply to Nemotron 3.5 Bolt 74B-A9B with four concurrent clients and no draft model. The dashboard grid keeps the original five rounds separate.
+
+| Builds | Aggregate input tok/s | Change | 95% interval | Adjusted p | Median command time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 9 → 10 | 7,274.13 → 6,585.91 | −9.46% | −9.79% to −9.12% | 0.0159 | 22.5 → 25 s |
+| 31 → 33 | 7,641.76 → 7,306.58 | −4.39% | −4.86% to −3.96% | 0.0159 | 22 → 22.5 s |
+
+**What changed.** On patch 10, the timed phase took 1.415 s longer per session, while partial checkpoint transfers took only 0.028 s longer. Test the dense NVFP4 dispatch separately before upstreaming. On patch 33, the phase took 0.591 s longer. Each session made 36 partial saves and eight restores of 172,688,348 bytes each. Skipping all 44 host registrations increased their combined time by 0.575 s. These timers can overlap. The comparison does not isolate the cost of any one kernel.
+
+[All 20 pairs](nemotron-3.5-bolt/rtx6000-np4-validation.csv) · [40 sessions with checkpoint timings](nemotron-3.5-bolt/rtx6000-np4-validation-runs.csv) · [480 requests](nemotron-3.5-bolt/rtx6000-np4-validation-requests.csv) · [Exact tests](nemotron-3.5-bolt/rtx6000-np4-validation-tests.csv)
+
+**Run order.** Each arrow shows parent → patch in input tok/s. AB ran the parent first. BA ran the patch first. The second server launch sequence began within nine seconds of the preceding command ending. No pairs were excluded.
+
+| Pair | Order | 9 → 10 | Change | Order | 31 → 33 | Change |
+| ---: | --- | ---: | ---: | --- | ---: | ---: |
+| 1 | BA | 7,349.7 → 6,626.2 | -9.84% | AB | 7,727.6 → 7,331.2 | -5.13% |
+| 2 | BA | 7,300.5 → 6,675.7 | -8.56% | BA | 7,694.8 → 7,396.4 | -3.88% |
+| 3 | AB | 7,315.5 → 6,560.8 | -10.32% | AB | 7,664.2 → 7,260.9 | -5.26% |
+| 4 | AB | 7,291.2 → 6,563.7 | -9.98% | BA | 7,661.9 → 7,289.0 | -4.87% |
+| 5 | BA | 7,233.8 → 6,565.6 | -9.24% | BA | 7,644.8 → 7,299.1 | -4.52% |
+| 6 | BA | 7,245.5 → 6,570.8 | -9.31% | BA | 7,626.3 → 7,306.7 | -4.19% |
+| 7 | AB | 7,227.2 → 6,567.8 | -9.12% | AB | 7,602.5 → 7,298.6 | -4.00% |
+| 8 | AB | 7,278.6 → 6,575.8 | -9.66% | AB | 7,591.8 → 7,283.8 | -4.06% |
+| 9 | AB | 7,271.5 → 6,567.8 | -9.68% | AB | 7,578.5 → 7,299.4 | -3.68% |
+| 10 | BA | 7,228.8 → 6,585.8 | -8.89% | BA | 7,626.5 → 7,301.4 | -4.26% |
+
+**Reproduction.** On December 28, 2026 we reused the five-round builds and launch settings with a fresh four-slot server for each run. We ran AIPerf 0.12 with `--concurrency 4 --isl 8192 --isl-stddev 0 --osl 16 --osl-stddev 0 --warmup-request-count 4 --request-count 12 --random-seed 7`. The command times include warmups and exclude startup. Every session reached four simultaneous requests. We divided total measured input tokens by the duration of the profiling phase.
+
+We alternated the two comparisons and randomly selected five parent-first pairs independently for each. Changes compare geometric mean rates. The two-sided test enumerated the 252 balanced orders per comparison. The intervals assume a constant log effect per comparison. Both unadjusted p-values were 0.00794. We applied Holm’s correction across the two planned throughput tests. Confirmation required adjusted p ≤ 0.05, at least a 1% change, eight agreeing pairs and the same sign in both orders. Patch 10 lost 9.75% in AB and 9.17% in BA. Patch 33 lost 4.43% and 4.34%, respectively.
+
+**Patch 33 cost time on every Bolt replay.** Keep `GGML_CUDA_PAGEABLE_BATCH` off for Bolt on this Dell pending a repeat with the flag toggled on one binary. Median time to first token rose from 221.69 to 268.65 ms. Each replay made 449 partial saves and 166 restores of 172,688,348 bytes each. Patch 31 spent 5.63 s registering host memory. Patch 33 eliminated those 615 registrations, yet the combined calls took 6.17 s longer. End-to-end throughput fell from 236.18 to 223.79 tok/s (-5.25%). Output generation alone changed by -0.18%.
+
+| Round | Saves + restores (s) | Added time (s) | First-token waits (s) | Replay (s) | Output tok/s | End-to-end tok/s |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 10.63 → 15.42 | +4.79 | +6.57 | +2.59 | +5.81% | -1.93% |
+| 2 | 9.29 → 17.63 | +8.34 | +11.08 | +8.20 | +4.21% | -6.02% |
+| 3 | 11.85 → 18.84 | +7.00 | +6.97 | +8.65 | -2.39% | -6.14% |
+| 4 | 9.97 → 11.89 | +1.91 | +0.31 | +6.33 | -8.06% | -4.71% |
+| 5 | 11.91 → 20.70 | +8.79 | +10.87 | +10.87 | +0.01% | -7.49% |
+
+The timing columns after the arrow show changes in seconds, patch 33 minus 31. Waiting for first tokens across all 168 turns took 7.16 s longer on average. Total replay time increased by 7.33 s. These intervals overlap with the checkpoint calls and cannot be added together. Each cold NP1 command made 42 saves and 12 restores including warmups. The calls took 0.63 s longer on average. See [checkpoint counts, bytes and timings](nemotron-3.5-bolt/rtx6000-checkpoints-30-34.csv) and the [four-client trace](PATCHES.html#33-skip-host-registration-for-dma-batches).
+
+**Patch 10 slowed cold prefill in both run orders.** Mean throughput fell from 4,451.13 to 4,121.83 tok/s (-7.40%). Removing any one pair leaves a loss of 6.80% to 8.14%. All five pairs slowed, giving an exact two-sided sign-test p-value of 0.0625. The [four-client test](PATCHES.html#10-tbd-cublas-for-large-dense-quantized-matmuls) also slowed in every pair (-9.42%). These measurements support testing a separate rule for dense NVFP4 weights. They do not isolate the kernel responsible.
+
+| Round | First build | Cold NP1 tok/s | Change | Cold command (s) | SpeedBench C1 | AgentPerf output | End to end |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 9 | 4,555.70 → 4,153.97 | -8.82% | 31 → 33 | -0.50% | +7.78% | +2.77% |
+| 2 | 10 | 4,703.10 → 4,360.90 | -7.28% | 31 → 33 | -0.17% | -3.27% | -2.89% |
+| 3 | 9 | 4,529.88 → 4,325.59 | -4.51% | 31 → 33 | +7.30% | +0.53% | +0.20% |
+| 4 | 10 | 4,165.34 → 3,891.89 | -6.56% | 33 → 34 | -2.61% | -8.72% | -6.30% |
+| 5 | 9 | 4,301.65 → 3,876.83 | -9.88% | 32 → 34 | -1.32% | -12.35% | -8.92% |
+
+Each arrow and percentage compares build 9 with build 10 regardless of execution order. Each fresh server ran SpeedBench C1, the 168-turn AgentPerf replay and cold prefill in sequence. Cold NP1 used one slot, one client, 12 measured 8,192-token prompts and 16 output tokens per prompt. The timed command includes warmup and excludes server startup. The four-client run used the target alone. Single-client runs used LiLiCorr.
+
+**AgentPerf changed direction.** Output throughput in the first pair rose 7.78%. Across five pairs the mean changed from 427.88 to 413.61 tok/s (-3.34%). Build 10 was faster in two of the five pairs. End-to-end throughput changed by -3.04%. Of the 2.67 extra seconds spent generating each replay on average, 2.20 came from the three longest turns. SpeedBench C1 changed by +0.50%. The mixed results leave decode performance uncertain.
+
+[All rates](nemotron-3.5-bolt/rtx6000-cumulative.csv) · [Replay timings](nemotron-3.5-bolt/rtx6000-serving-times.csv) · [Command durations](nemotron-3.5-bolt/rtx6000-elapsed.csv)
+
+### Muse serving on the Dell
+
+**Build 34 processed cold prompts faster than upstream.** It gained 50.19% at one client and 41.72% at four. SpeedBench C1 gained 4.21%. HyperFlare 0.7.9 remained ahead on those three measures. Its Muse core rejected 124 of 168 replay turns, so there is no valid AgentPerf comparison between engines.
+
+| Metric | Upstream | Patch 34 | Change | HyperFlare | Clawma vs HyperFlare |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SpeedBench C1 | 240.65 | 250.77 | +4.21% (5/5) | 295.49 | -15.13% |
+| AgentPerf output | 332.33 | 337.66 | +1.60% (4/5) | — | — |
+| AgentPerf end to end | 213.05 | 227.49 | +6.78% (5/5) | — | — |
+| Cold NP1 | 4,415.32 | 6,631.36 | +50.19% (5/5) | 8,969.02 | -26.06% |
+| Cold NP4 | 4,059.54 | 5,753.03 | +41.72% (5/5) | 8,626.74 | -33.31% |
+
+Rates are tok/s. Each Clawma column averages five full sessions on one RTX PRO 6000 Workstation Edition. Counts show how many matched rounds improved against upstream. The last column compares means from separate engine runs. [HyperFlare](muse-glimmer-1.5-30b/rtx6000-hyperflare.csv) used different weights, a local relay and a different warmup history at NP1. Its cache reused some input tokens. These differences limit the comparison.
+
+**Which patches changed serving performance?** Each row compares adjacent cumulative builds on this GPU. Counts show faster rounds, including shorter times for first tokens and checkpoint saves. The TTFT column compares means of AgentPerf session medians. Five pairs are exploratory, with a two-sided sign-test p-value of 0.0625 even for five wins.
+
+| Builds | SpeedBench C1 | AgentPerf output | End to end | Median TTFT | Cold NP1 | Save time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 9 → 10 | +1.73% (5/5) | +0.25% (3/5) | +0.31% (3/5) | -0.16% (2/5) | +1.29% (5/5) | -0.26% (3/5) |
+| 12 → 13 | +0.87% (5/5) | +1.60% (4/5) | +2.18% (5/5) | +0.23% (2/5) | +5.49% (5/5) | -2.73% (3/5) |
+| 13 → 14 | +0.29% (4/5) | -2.60% (0/5) | -1.61% (0/5) | -0.71% (4/5) | -0.06% (2/5) | +0.16% (3/5) |
+| 14 → 15 | -0.31% (2/5) | +0.68% (2/5) | +5.16% (5/5) | +0.30% (0/5) | +42.72% (5/5) | +0.22% (2/5) |
+| 30 → 31 | +1.18% (4/5) | -1.19% (2/5) | -0.06% (2/5) | -4.44% (5/5) | +0.06% (4/5) | -31.36% (5/5) |
+| 31 → 33 | -0.86% (1/5) | -0.42% (2/5) | -1.95% (2/5) | +7.89% (0/5) | -1.71% (0/5) | +57.30% (0/5) |
+| 33 → 34 | +2.83% (4/5) | +0.67% (2/5) | +0.92% (3/5) | -2.13% (5/5) | +0.14% (4/5) | +0.25% (1/5) |
+
+**Patch 15 helped long prompts.** Mean total time waiting for first tokens across a replay went from 50.31 to 43.86 seconds. The median turn changed by +0.30%. Mean replay time fell from 144.64 to 137.53 seconds, with faster end-to-end throughput in all five rounds. The [earlier turn analysis](PATCHES.html#15-mxfp8-dense-matmuls-opt-in) separates short requests from long ones.
+
+**Patches 31 and 33 moved checkpoint costs in opposite directions.** Average save time per turn fell from 18.51 to 12.70 ms with reuse and rose to 19.98 ms after skipping host registration. AgentPerf median first-token time moved from 176.91 to 169.05 ms and then to 182.39 ms. Each direction held across five pairs. Patch 33 also slowed cold NP1 in all five pairs. This makes the host registration setting worth checking separately by device.
+
+Each fresh one-slot server ran SpeedBench C1, AgentPerf and cold NP1 in that order, using DFlash2 with up to seven proposals. The median build 34 command times were 102 s, 138 s and 24 s respectively. NP4 used a separate server and took 28 s. These durations include warmups and exclude server startup. See the [individual scores](muse-glimmer-1.5-30b/rtx6000-cumulative.csv), [command times](muse-glimmer-1.5-30b/rtx6000-elapsed.csv) and [replay timings](muse-glimmer-1.5-30b/rtx6000-serving-times.csv).

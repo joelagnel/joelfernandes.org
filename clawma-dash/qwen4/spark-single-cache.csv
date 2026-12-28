@@ -1,0 +1,6 @@
+run,client_prompt_tokens,client_cached,client_uncached,server_prefill_work,server_extra,server_prompt_tokens,server_first_admission_uncached,server_lookup_tokens,server_reused_tokens,server_preemptions,server_prompt_checkpoints
+1,2506981,2214011,292970,346208,53238,,,,,,
+2,2506981,2265062,241919,241919,0,2506981,241919,2506981,2265062,0,111
+3,2506981,2265062,241919,241919,0,2506981,241919,2506981,2265062,0,111
+4,2506981,2231230,275751,328985,53234,,,,,,
+5,2506981,2261500,245481,245481,0,2506981,245481,2506981,2261500,0,109

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer"><title>Clawma · Baseline</title>
+<style>
+:root{color-scheme:light dark}body{margin:2em auto;padding:0 1.3em;max-width:70rem;font:16px/1.6 system-ui;overflow-wrap:anywhere}a{color:light-dark(#006b6b,#72dfce)}h1,h2,h3{line-height:1.2}h2{margin-top:2em}table{border-collapse:collapse;font-size:90%}th,td{padding:.55em .75em;border:1px solid #849bb799;vertical-align:top;overflow-wrap:normal}pre,.table{overflow:auto}pre,th{background:#8396ac22;padding:1em}code{font-size:.94em}img{max-width:100%}
+</style></head><body>
+<nav><a href="./">Clawma Dash</a> · <a href="PATCHES.html">Patch notes</a> · <a href="RECIPES.html">Results</a> · <a href="TOOLS.html">Benchmarks</a></nav>
+<main><h1>Baseline</h1><h2 id="single-request">Single request</h2>
+<p>SpeedBench coding at concurrency 1 (tok/s per user, TTFT p50 ms) and AgentPerf single replay (output tok/s, end-to-end tok/s, TTFT p50 ms, p95 turn ms). All 168 AgentPerf turns succeeded for every arm listed here.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Arm</th>
+<th>SpeedBench per user</th>
+<th>SpeedBench TTFT</th>
+<th>AgentPerf output</th>
+<th>AgentPerf end-to-end</th>
+<th>AgentPerf TTFT</th>
+<th>AgentPerf p95 turn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>upstream, MTP</td>
+<td>91.3</td>
+<td>263</td>
+<td>94.9</td>
+<td>67.2</td>
+<td>446</td>
+<td>4,565</td>
+</tr>
+<tr>
+<td>upstream, DFlash2</td>
+<td>84.9</td>
+<td>256</td>
+<td>49.1</td>
+<td>40.6</td>
+<td>456</td>
+<td>6,192</td>
+</tr>
+<tr>
+<td>upstream, no speculation</td>
+<td>54.7</td>
+<td>209</td>
+<td>52.6</td>
+<td>43.5</td>
+<td>405</td>
+<td>7,877</td>
+</tr>
+<tr>
+<td>PR fork (graph arenas, pinned pool), MTP</td>
+<td>93.0</td>
+<td>247</td>
+<td>93.9</td>
+<td>66.8</td>
+<td>450</td>
+<td>5,078</td>
+</tr>
+<tr>
+<td>Tether branch (HC fusion), MTP</td>
+<td>81.4</td>
+<td>247</td>
+<td>82.0</td>
+<td>61.5</td>
+<td>389</td>
+<td>4,794</td>
+</tr>
+<tr>
+<td>adaptive draft length port, MTP</td>
+<td>90.1</td>
+<td>244</td>
+<td>91.7</td>
+<td>65.6</td>
+<td>444</td>
+<td>4,618</td>
+</tr>
+<tr>
+<td>fused hc_post + norm port, MTP</td>
+<td>89.0</td>
+<td>259</td>
+<td>92.4</td>
+<td>66.0</td>
+<td>440</td>
+<td>4,570</td>
+</tr>
+<tr>
+<td>vLLM, NVFP4 checkpoint, MTP</td>
+<td>60.3</td>
+<td>148</td>
+<td>61.9</td>
+<td>53.0</td>
+<td>391</td>
+<td>6,278</td>
+</tr>
+<tr>
+<td>day 0 (<code>74e7f4465</code>, 2026-12-03), MTP</td>
+<td>90.0</td>
+<td>261</td>
+<td>92.6</td>
+<td>64.9</td>
+<td>467</td>
+<td>5,057</td>
+</tr>
+<tr>
+<td>day 0, DFlash2</td>
+<td>83.7</td>
+<td>248</td>
+<td>47.4</td>
+<td>39.3</td>
+<td>456</td>
+<td>7,383</td>
+</tr>
+<tr>
+<td>day 0, no speculation</td>
+<td>54.4</td>
+<td>227</td>
+<td>51.6</td>
+<td>42.5</td>
+<td>426</td>
+<td>7,861</td>
+</tr>
+<tr>
+<td>buun-llama-cpp, DFlash (single slot)</td>
+<td>110.3</td>
+<td>225</td>
+<td>70.7</td>
+<td>20.7</td>
+<td>5,054</td>
+<td>19,349</td>
+</tr>
+<tr>
+<td>buun-llama-cpp, adaptive MTP (single slot)</td>
+<td>109.1</td>
+<td>221</td>
+<td>101.8</td>
+<td>20.5</td>
+<td>5,740</td>
+<td>21,684</td>
+</tr>
+<tr>
+<td>ik_llama.cpp, MTP (single slot, <code>--jinja</code>)</td>
+<td>66.6</td>
+<td>347</td>
+<td>61.9</td>
+<td>42.9</td>
+<td>1,250</td>
+<td>6,666</td>
+</tr>
+<tr>
+<td>Strata</td>
+<td>63.6</td>
+<td>310</td>
+<td>not runnable (ignores <code>ignore_eos</code>)</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+</main></body></html>

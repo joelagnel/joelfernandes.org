@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer"><title>Clawma · Benchmark guide</title>
+<style>
+:root{color-scheme:light dark}body{margin:2em auto;padding:0 1.3em;max-width:70rem;font:16px/1.6 system-ui;overflow-wrap:anywhere}a{color:light-dark(#006b6b,#72dfce)}h1,h2,h3{line-height:1.2}h2{margin-top:2em}table{border-collapse:collapse;font-size:90%}th,td{padding:.55em .75em;border:1px solid #849bb799;vertical-align:top;overflow-wrap:normal}pre,.table{overflow:auto}pre,th{background:#8396ac22;padding:1em}code{font-size:.94em}img{max-width:100%}
+</style></head><body>
+<nav><a href="./">Clawma Dash</a> · <a href="PATCHES.html">Patch notes</a> · <a href="RECIPES.html">Results</a> · <a href="TOOLS.html">Benchmarks</a></nav>
+<main><h1>Benchmark guide</h1><h2 id="benchmark-suite">Benchmark suite</h2>
+<p>Cap both concurrent requests and server slots at eight. Use one slot and client for SpeedBench and AgentPerf. Measure cold prefill with one slot and client (NP1/C1) and separately with four simultaneous requests on four slots (NP4/C4). Reserve SpeedBench C4 and AgentPerf ×4 for a promising patch, evidence for an upstream submission or a specific concurrency question. Choose each extra test independently and use the same phases on both builds. Keep prefill at <code>-b 4096 -ub 4096</code> and the WikiText check at <code>-b 2048 -ub 512</code>. Preserve gaps in patch numbering when a change is retired. SpeedBench C4 runs 16 measured requests, four at a time, after four warmups. Use the same count on both engines and both patch builds. Keep prior 64-request results separate. Earlier releases also used 16 slots.</p>
+<p><strong>Every patch from 30 onward.</strong> Use the DGX Spark and the same NVFP4-HQ target, Q4_K draft with Q8_0 output head, tokenizer, vocabulary and sampling settings on both sides. Compare the preceding retained patch with that build plus one change. Keep the fixed MXFP8 cache on both sides when rebuilding earlier patches. Keep historical release measurements separate.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Record on the dashboard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WikiText-2</td>
+<td>Perplexity, mean KL divergence against BF16 and top-1 agreement. Use the same reference and microbatch for every build.</td>
+</tr>
+<tr>
+<td><code>llama-bench</code></td>
+<td>Prompt throughput at 512, 1,024, 4,096 and 8,192 tokens.</td>
+</tr>
+<tr>
+<td>SpeedBench coding</td>
+<td>C=1 per-user output rate and median time to first token. C=4 aggregate throughput is optional.</td>
+</tr>
+<tr>
+<td>AgentPerf</td>
+<td>Single-replay output rate, end-to-end rate and median time to first token. Four-replay aggregate throughput is optional. Collect target checkpoint save and restore time per turn from the same single replay with identical instrumentation on both builds.</td>
+</tr>
+<tr>
+<td>Cold 8k NP1</td>
+<td>Mean input length divided by median time to first token on fresh prompts. One slot, one client.</td>
+</tr>
+<tr>
+<td>Cold 8k NP4</td>
+<td>Aggregate input tokens per second on a fresh four-slot server with four simultaneous requests.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Run accuracy first. For speed, alternate the two builds for at least five rounds on an otherwise idle GPU. Reverse order on alternate rounds. Share a control across adjacent patches only when the binaries, settings, test order and session match. Run P1 and P4 with separate labels when collecting on different machines. Use the same Spark for all builds within each phase. Leave skipped P2 and P3 cells empty and preserve previously measured results. For prompt processing, run the following with the same backend environment as the server.</p>
+<pre><code class="language-sh">build/bin/llama-bench -m "$CLAWMA_MODEL" -p 512,1024,4096,8192 -n 0 \
+  -b 4096 -ub 4096 -at bf16 -fa 1 -r 3 -o jsonl
+</code></pre>
+<p>Validate request counts and require 168 successful turns with 30,883 output tokens per AgentPerf replay. Reject short outputs and errors. A fresh single replay and one after SpeedBench have different server histories. Compare like with like. Report each arm’s mean, sample relative standard deviation and paired wins. Keep control values in the patch details. Only the measured patch gets a column. Use fixed greedy output checks for correctness when needed. Leave extra generation tests out of routine timing and scoring.</p>
+<p><code>bench/run_suite.sh LABEL BIN_DIR "ENV=1 ..." "extra server flags"</code>. The script uses server defaults unless extra flags override them. The model is <code>$CLAWMA_MODEL</code> (Q4_K_XL GGUF) with the MTP head <code>$CLAWMA_MTP</code> as the draft, <code>--spec-type draft-mtp --spec-draft-n-max 3</code> and <code>--chat-template-kwargs '{"preserve_thinking": true}'</code> (the NVIDIA DGX Spark llama.cpp playbook recipe). Systemd user units listed in <code>$CLAWMA_PAUSE_UNITS</code> are stopped for the run and restarted afterwards.</p>
+<p>The default <code>CLAWMA_PHASES=1</code> starts one server. Use <code>CLAWMA_PHASES=2</code> for SpeedBench C4 alone or <code>CLAWMA_PHASES=3</code> for AgentPerf ×4 alone. Use <code>CLAWMA_PHASES=4</code> for cold NP4/C4 alone. Combine phase numbers in ascending order. For example, <code>CLAWMA_PHASES=14</code> collects both cold tests, SpeedBench C1 and a single AgentPerf replay. Each selected phase starts a fresh server. On the Spark, recent P1 runs took about 11 minutes. P2 added about 11 minutes and P3 about 17 minutes.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Server flags</th>
+<th>Workload</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1 (default)</td>
+<td><code>-np 1 -c 65536</code> (65,536 tokens is the AgentPerf minimum)</td>
+<td>SpeedBench coding, concurrency 1: 10 requests after 3 warmups, <code>--osl 4096</code>, seed 42. AgentPerf single replay. Cold 8,192-token prefill.</td>
+</tr>
+<tr>
+<td>P2 (optional)</td>
+<td><code>-np 4 -c 65536</code></td>
+<td>SpeedBench coding at concurrency 4 with 16 requests after 4 warmups</td>
+</tr>
+<tr>
+<td>P3 (optional)</td>
+<td><code>-np 4 -c 262144</code> (65,536 tokens per slot)</td>
+<td>AgentPerf, four replay processes in parallel, each with its own cache namespace</td>
+</tr>
+<tr>
+<td>P4</td>
+<td><code>-np 4 -c 65536</code></td>
+<td>Cold prefill only. Four clients, four warmups, 12 fresh 8,192-token prompts, 16 output tokens each, seed 7.</td>
+</tr>
+</tbody>
+</table></div>
+<p>P4 stores the AIPerf export in <code>prefill-np4/</code> and the server trace in <code>prefill-np4-server.log</code>. The summary checks for four measured requests in progress at once. It reports aggregate input throughput and median time to first token in <code>prefill_8k_np4</code>. P1 keeps the original <code>prefill_8k</code> field. Use a fresh run label for each measurement.</p>
+<p><strong>Accuracy note.</strong> The following command reproduces the historical release settings. On 0.3–0.5, omit <code>GGML_CUDA_DENSE_MXFP8=1</code> for serving. See the batch-size comparison.</p>
+<p>To benchmark clawma-0.5 with Recipe B, run the following from the repository root after building with CUTLASS. Set the dataset, tokenizer and executable paths in bench/env.sh or export their overrides. Use a directory without spaces for the vocabulary path because the suite expands the extra flags as words.</p>
+<pre><code class="language-bash">M=/path/to/models
+export CLAWMA_MODEL="$M/Qwen4-35B-A3B-NVFP4-HQ.gguf"
+export CLAWMA_MTP="$M/mtp-Qwen4-35B-A3B-Q4_K.gguf"
+source clawma/bench/env.sh
+envs="LLAMA_SERVER_CHECKPOINT_REUSE=1 LLAMA_RAGGED=1 GGML_CUDA_NVFP4_GROUPED=1 GGML_CUDA_DENSE_WEIGHT_CACHE=1 GGML_CUDA_DENSE_MXFP8=1 GGML_CUDA_MXFP8_GROUPED=1"
+flags="--spec-draft-sampling probabilistic --backend-sampling --temp 1 --top-p 0.95 --top-k 20 --min-p 0 -kvu --load-mode none --act-type bf16 -b 4096 -ub 4096 --spec-draft-vocab $PWD/clawma/vocab-65536.json"
+CLAWMA_PHASES=123 flock "$CLAWMA_HOME/gpu.lock" bash clawma/bench/run_suite.sh clawma-05 "$PWD/build/bin" "$envs" "$flags"
+</code></pre>
+<p>The suite supplies the MTP draft count, chat template arguments and per-phase slot counts. The 0.5 comparison used fixed AgentPerf namespaces across engines. The script derives its namespaces from the run label. For matching replay prefixes across local builds, keep the same label and use a different <code>CLAWMA_OUT</code> directory for each run.</p>
+<p>SpeedBench coding (AIPerf 0.12.0):</p>
+<pre><code>aiperf profile --model m --endpoint-type chat --streaming --use-server-token-count \
+  --url http://127.0.0.1:$PORT --custom-dataset-type speed_bench_coding --input-file $CLAWMA_SPEED_DATA \
+  --concurrency N --osl 4096 --request-count R --warmup-request-count W \
+  --tokenizer-trust-remote-code --tokenizer $CLAWMA_TOKENIZER --random-seed 42
+</code></pre>
+<p>Use <code>N=1 R=10 W=3</code> for C1 and <code>N=4 R=16 W=4</code> for C4. Each command counts as one sample. The suite records the measured request count in the Markdown and JSON summaries. For a new patch, rerun its parent with the same count before computing a C4 delta. Keep profiler captures separate from benchmark scores. See the <a href="RECIPES.html#speedbench-c4-request-count-on-dgx-spark">five-pair request count comparison</a>.</p>
+<p>The input file is the "qualitative coding" subset of NVIDIA's SPEED-Bench prepared into AIPerf's <code>speed_bench_coding</code> JSONL form (the preparation script from the earlier study is <code>prepare-speed-coding-r1.py</code>; its provenance was not re-verified for this package). The workload is decode-heavy. <code>--osl 4096</code> sets an output cap. Answers can end early, and the next turn can include the sampled answer.</p>
+<p>In the <a href="bench/speedbench-c1-lengths.csv">18 single-client runs</a> for builds 29 through 35 (including the retired trial), each run used the same eight opening requests and two follow-ups. The openings always totaled 1,147 input tokens. The follow-ups ranged from 3,454 to 5,022 input tokens combined. Total output over the ten requests ranged from 14,456 to 20,243 tokens. Seed 42 preserved the selection of questions, while the amount of work varied.</p>
+<p>For a small throughput change, compare the individual runs and the exact-length AgentPerf replay. To check the workload, match the profiling records in <code>profile_export.jsonl</code> to <code>inputs.json</code> by conversation ID within each run. Compare the messages and turn indices across runs. Exclude warmups. The sum of server prompt tokens minus cached tokens should match the prompt evaluation counts in the server log.</p>
+<p>AA AgentPerf (agentperf-local 0.4.0, bundled replay <code>agentperf-default-v1</code>: 8 recorded agent tasks, 168 turns, 30,883 output tokens; contexts up to about 58,000 tokens):</p>
+<pre><code>agentperf-local run --replay agentperf-default-v1 --base-url http://127.0.0.1:$PORT/v1 --model m \
+  --output-dir DIR --output-token-policy exact --tool-choice none --tool-mode none \
+  --cache-namespace clawma-rtx-18 --timeout-seconds 300 --no-progress
+</code></pre>
+<p><strong>Request sampling.</strong> AgentPerf 0.4.0 uses its standard preset unless the client command overrides it. Each request sends <code>temperature=0.7</code>, <code>top_p=0.8</code>, <code>top_k=20</code> and <code>min_p=0</code>. These values take precedence over Clawma startup flags. Check <code>config.sampling</code> in each replay’s <code>summary.json</code>. The first two settings are direct fields and the last two are in <code>extra_body</code>. Use the same preset on both arms. The AIPerf commands for SpeedBench and cold prefill do not set this preset.</p>
+<p><code>exact</code> sends <code>ignore_eos</code> so every turn generates its recorded length; the server must honor it (Strata does not; ik_llama.cpp needs <code>--jinja</code>). <code>--tool-choice none --tool-mode none</code> removes tool grammars and tool time, so the replay measures inference only. For four concurrent clients, launch four independent processes. Give each a separate output directory and use <code>--cache-namespace clawma-rtx21-client-$i --timeout-seconds 600</code> with <code>i</code> from 0 to 3. Divide total output tokens by elapsed wall time.</p>
+<p><strong>Cold prefill by slot count.</strong> Keep the total context fixed for each model. Launch Qwen4 with <code>-np 1 -c 65536</code> for NP1 and <code>-np 4 -c 65536</code> for NP4. Both use <code>-b 4096 -ub 4096</code>, 12 fresh 8k prompts and 16 output tokens per request. Compare adjacent patches within each row.</p>
+<ul>
+<li><strong>NP1/C1</strong> (<code>pp</code>) follows SpeedBench and AgentPerf. Discard two sequential warmups. Divide mean input length by median time to first token in seconds.</li>
+<li><strong>NP4/C4</strong> (<code>pp_np4</code>) uses a fresh server for cold prefill alone. Set <code>--concurrency 4 --warmup-request-count 4</code> in the command below. Verify that four requests overlapped. Use AIPerf’s <code>input_token_throughput.avg</code>, all measured input tokens divided by elapsed benchmark seconds, including the short outputs. Record median TTFT separately. No SpeedBench C4 or AgentPerf ×4 run is needed.</li>
+</ul>
+<p>To reproduce the NP4 score from AIPerf 0.12, select the 12 <code>profiling</code> requests in <code>profile_export.jsonl</code>. Sum their input token counts, including any cached prefix. Divide by the profiling phase duration in seconds, computed as <code>(end_ns - start_ns) / 1e9</code> from <code>phase_manifest.json</code>. The separate <code>benchmark_duration</code> field covers a slightly shorter request interval. Check that four measured requests overlapped and report any substantial cache reuse.</p>
+<p><strong>Incomplete cold runs.</strong> If any measured response is empty, keep the failed logs and rerun the entire command on a fresh server with identical settings. Never combine successful requests across attempts. For Inkling NP4, place each excluded command in the model’s <a href="inkling-2-mini/spark-np4-retries.csv">Spark</a> or <a href="inkling-2-mini/rtx6000-np4-retries.csv">Dell</a> retry log. Number repeated attempts from one within the same build and round. The Dell log has one exclusion per affected round and build. The accepted times can appear on multiple rows for the same run. Count that run once.</p>
+<p>Run <code>python3 clawma/bench/check_backfill.py</code> from the repository root before publishing. It checks the accepted command against elapsed times, validates its measured duration against the request log and reports the excluded seconds. Open the patch’s NP4 cell and expand <strong>Individual runs and source data</strong> for the underlying CSVs.</p>
+<p>Cold prefill: <code>aiperf profile ... --isl 8192 --isl-stddev 0 --osl 16 --osl-stddev 0 --concurrency 1 --request-count 12 --warmup-request-count 2 --random-seed 7</code>. Divide mean input length by TTFT p50 in seconds. Use the server token count. In the matched Spark runs, the random prompts had 8,214 input tokens. The first measured request reused zero tokens and the next 11 each reused 13. Run SpeedBench and AgentPerf first on the same server to reproduce the RAM cache contents and eviction timing.</p>
+<h2 id="metrics-and-how-they-are-computed">Metrics and how they are computed</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Source</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agg_tok_s</code></td>
+<td>AIPerf <code>output_token_throughput.avg</code></td>
+<td>Total output tokens per second across all in-flight requests</td>
+</tr>
+<tr>
+<td><code>per_user_tok_s</code></td>
+<td>AIPerf <code>output_token_throughput_per_user.avg</code></td>
+<td>The speed one request sees</td>
+</tr>
+<tr>
+<td><code>ttft_p50_ms</code>, <code>ttft_p99_ms</code></td>
+<td>AIPerf <code>time_to_first_token</code></td>
+<td>Time to first token</td>
+</tr>
+<tr>
+<td>AgentPerf <code>out_tok_s</code></td>
+<td><code>output_tokens_per_second</code> in <code>summary.json</code></td>
+<td>Output tokens divided by generation time only</td>
+</tr>
+<tr>
+<td>AgentPerf <code>e2e_tok_s</code></td>
+<td><code>end_to_end_output_tokens_per_second</code></td>
+<td>The same tokens divided by whole-request time (includes prefill and waiting for the first token)</td>
+</tr>
+<tr>
+<td>AgentPerf <code>replay_s</code></td>
+<td><code>totals.total_agentic_replay_ms</code> / 1000</td>
+<td>Total replay time</td>
+</tr>
+<tr>
+<td><code>agentperf_n4.agg_tok_s</code></td>
+<td>sum of <code>total_server_output_tokens</code> over four replays / wall seconds</td>
+<td>Aggregate throughput of parallel replays</td>
+</tr>
+<tr>
+<td><code>prefill_8k.tok_s</code></td>
+<td>prompt length / TTFT p50</td>
+<td>Cold prefill speed through the server</td>
+</tr>
+<tr>
+<td><code>prefill_8k_np4.agg_tok_s</code></td>
+<td>AIPerf <code>input_token_throughput.avg</code></td>
+<td>Aggregate input tok/s across four clients, including time spent generating 16 tokens per request</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>bench/summary.py LABEL</code> writes both <code>summary.md</code> (a table for commit messages) and <code>summary.json</code> (keys <code>speedbench_c1|c4</code>, <code>agentperf_single</code>, <code>agentperf_n4</code>, <code>prefill_8k</code>, <code>prefill_8k_np4</code>) for automated comparison. The <code>phases</code> file records the selection. Skipped results are null in JSON and omitted from the table even if old artifacts are present. Use fresh result directories for every run.</p>
+<h2 id="embedding-table-cache">Embedding table cache</h2>
+<p><strong>Warm the Qwen4 embedding rows before comparing builds.</strong> On the Dell RTX PRO 6000, the same #34 binary ran about twice as fast at 8k when Linux already held the requested embedding rows in RAM. For a warm comparison, run the complete command once without scoring it. Then repeat the identical prompt sizes in the same order. If another model evicts those pages, warm the command again. Keep first-touch results separate. Server cold prefill measures a different condition, a request without a reusable prompt prefix.</p>
+<p>The <a href="qwen4/rtx6000-ple-original.csv">first five runs</a> had unknown cache state. At 8k, relative standard deviation was 34.7%. We kept those values for reference. The dashboard uses the arithmetic mean of the ten warm runs below. Each fresh process measured four sizes, taking a median <strong>7.6 s cold</strong> and <strong>5.4 s warm</strong> including launch, loading and warmups. Individual wall times accompany the <a href="qwen4/rtx6000-ple-residency.csv">observations</a>. The dashboard uses command log times to the nearest second.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:right">Prompt tokens</th>
+<th style="text-align:right">Cold tok/s</th>
+<th style="text-align:right">Warm tok/s</th>
+<th style="text-align:right">Change</th>
+<th style="text-align:right">Pointwise 95% interval</th>
+<th style="text-align:right">Relative SD, cold / warm</th>
+<th style="text-align:right">Holm p</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">512</td>
+<td style="text-align:right">7,158</td>
+<td style="text-align:right">10,925</td>
+<td style="text-align:right">+52.63%</td>
+<td style="text-align:right">+51.41% to +53.56%</td>
+<td style="text-align:right">0.83% / 0.44%</td>
+<td style="text-align:right">0.0317</td>
+</tr>
+<tr>
+<td style="text-align:right">1,024</td>
+<td style="text-align:right">9,277</td>
+<td style="text-align:right">16,277</td>
+<td style="text-align:right">+75.46%</td>
+<td style="text-align:right">+74.83% to +76.13%</td>
+<td style="text-align:right">0.44% / 0.31%</td>
+<td style="text-align:right">0.0317</td>
+</tr>
+<tr>
+<td style="text-align:right">4,096</td>
+<td style="text-align:right">12,221</td>
+<td style="text-align:right">26,723</td>
+<td style="text-align:right">+118.66%</td>
+<td style="text-align:right">+118.10% to +119.26%</td>
+<td style="text-align:right">0.22% / 0.17%</td>
+<td style="text-align:right">0.0317</td>
+</tr>
+<tr>
+<td style="text-align:right">8,192</td>
+<td style="text-align:right">14,182</td>
+<td style="text-align:right">29,142</td>
+<td style="text-align:right">+105.48%</td>
+<td style="text-align:right">+105.10% to +105.82%</td>
+<td style="text-align:right">0.31% / 0.14%</td>
+<td style="text-align:right">0.0317</td>
+</tr>
+</tbody>
+</table></div>
+<p>We tested only #34 (<code>04ccd9695</code>) with Qwen4-35B-A3B NVFP4-HQ, BF16 activations and the usual #34 flags. The table compares geometric means over <a href="qwen4/rtx6000-ple-pairs.csv">ten pairs</a>, with A cold and B warm. We randomly assigned five pairs to each order. Every pair favored warm pages at all four sizes. The <a href="qwen4/rtx6000-ple-inference.csv">randomization results</a> include both orders and Holm correction across four comparisons. The experiment isolates file cache state on this machine. It cannot recover the cache state of earlier runs or establish a code improvement.</p>
+<pre><code class="language-sh">llama-bench -m "$HQ" -p 512,1024,4096,8192 -n 0 -b 4096 -ub 4096 -at bf16 -fa 1 -r 3 -o jsonl
+</code></pre>
+<p>The loader maps the 10.73 GiB Q4_0 per-layer embedding table lazily. Each row occupies 72 bytes. The benchmark generates new token IDs during its internal warmup and each repetition, so the first prompt leaves many later rows untouched. Restarting the command repeats the random sequence on this build.</p>
+<p>We replayed the benchmark’s default Linux <code>rand()</code> stream modulo 248,320 tokens with no initial BOS token, using the two- and three-token lookups in <code>src/models/qwen4exp.cpp</code>. Counting the 4 KiB pages touched by each 72-byte row predicted <strong>768,968 distinct pages</strong> over the command. At 8k, even the third measured repetition requested 98,706 new pages. The prediction matches the increase measured after each cold run.</p>
+<p>We used a private copy of the GGUF and one unscored pass. Before cold runs we issued <code>POSIX_FADV_DONTNEED</code> only for whole pages inside this copy’s embedding table. Warm runs reused the pages touched by the preceding command. Linux <code>mincore</code> showed two boundary pages resident before each cold run and about 769,000 pages before warm runs, out of 2,812,564 pages. We left the global cache and the original checkpoint alone.</p>
+<h2 id="benchmark-charts">Benchmark charts</h2>
+<p>The matched Spark series reports per-patch WikiText-2 results with the corrected MXFP8 cache and graph arenas removed. The dashboard uses the matched data as each benchmark finishes. Historical measurements elsewhere in these notes retain their original configuration.</p>
+<p>Run these commands from <code>clawma/</code> with Python 3.10 or later and Matplotlib. Use Lato for the release typography. The script also accepts a PDF output path.</p>
+<pre><code class="language-sh">python3 bench/plot_patches.py
+python3 bench/plot_history.py qwen4/timeline-post05.csv charts/timeline-post05.png --continuous --heat --column-effects qwen4/effects-0.5.csv qwen4/effects-post05.csv --footnote '* Prior 0.3 run.    † HC rerun 311.4 tok/s.    Patches 30–34 use four prefill rounds.    Paired changes use same-session baselines.    HyperFlare is a separate server reference.    Percentages without dots are separate tests.'
+python3 bench/plot_dense_accuracy.py
+python3 bench/plot_history.py bench/timeline-0.5.csv charts/timeline-0.5.png --continuous --heat --footnote '* Prior 0.3 run.   † HC rerun 311.4 tok/s.    Standard Q8_0 draft output head for 30–32.    HyperFlare and 0.5 ran back to back.'
+python3 bench/plot_history.py bench/history-0.4.csv charts/history-0.4.png
+python3 bench/plot_history.py bench/paired-0.4.csv charts/paired-0.4.png --mode paired
+python3 bench/plot_history.py bench/history-post04.csv charts/history-post04.png --footnote '* Prior 0.3.    † HC rerun 311.4 tok/s.    Last two columns before HyperFlare use fixed-prefix AgentPerf and separate prefill and coding runs. HyperFlare ran in the 0.4 session.'
+python3 bench/plot_history.py bench/paired-post04.csv charts/paired-post04.png --mode paired --footnote '‡ Early one-slot test.    * Slow BF16 conv baseline.    Checkpoint reuse uses fixed-prefix AgentPerf on the Q8_0 head. See the history chart for latency.'
+python3 bench/plot_history.py bench/progress-0.5.csv charts/progress-0.5.png --heat --footnote '* Prior 0.3 runs.   Heat compares changes within each series.'
+python3 bench/plot_history.py bench/history-0.5.csv charts/history-0.5.png --heat --footnote '* Earlier 0.3 runs.    † HC rerun 311.4 tok/s.    0.5 uses the Q8_0 draft head and checkpoint reuse. Heat compares adjacent points on each line.'
+python3 bench/plot_history.py bench/paired-0.5.csv charts/paired-0.5.png --mode paired --heat --footnote '2 and 18 were removed.    * Slow server control.    20–29 share one release suite.    The outlined column shows arena removal.'
+</code></pre>
+<p>Add one CSV row per measured build or patch. The <code>change</code> field uses <code>|</code> for a line break. Set <code>kind</code> to <code>release</code> for a blue milestone, <code>current</code> for the green candidate or <code>reference</code> for a separate orange comparison. Mark a retired experiment such as <a href="PATCHES.html#18-loads-of-the-fused-moe-reduction-in-flight-together">patch 18</a> with <code>kind=dropped</code>. This keeps the measurements in the archive and skips the patch in the dashboard, patch selector and trends. Leave unmeasured cells empty. Keep historical data and paired gains separate.</p>
+<ul>
+<li>
+<p><strong>Column tint.</strong> The header gives the median gain and the number of rate and time comparisons. It includes <a href="qwen4/effects-0.5.csv">earlier measurements</a>, <a href="qwen4/effects-post05.csv">new measurements</a> and previous-sample trends for cells without a measured change. Each tok/s change counts as reported. Each change in milliseconds counts with the opposite sign. A patch with one measurement gets that measurement alone. Grouped results, memory, accuracy and missing values do not contribute. A dash means no individual rate or latency comparison. The median summarizes different tests with equal weight. It cannot predict the overall speedup of a release.</p>
+</li>
+<li>
+<p><strong>Accuracy.</strong> The last three rows use <a href="bench/dense-mxfp8-accuracy.csv">DGX Spark results</a> for Recipe B at a 512-token microbatch limit. Lower perplexity and KL divergence are better. Higher top-token agreement with BF16 is better. Open <a href="PATCHES.html#15-mxfp8-dense-matmuls-opt-in">patch 15</a> on the dashboard for the MXFP8 correction. Both builds in that comparison include patch 33. Top-token agreement rose by 12.301 percentage points. The dashboard keeps retests in the original patch’s details and excludes them from columns, medians and previous-sample trends. The CSV retains the separate measurement.</p>
+</li>
+<li>
+<p><strong>Cell color.</strong> The stronger inset shows the change against that benchmark’s own control. A range on the dashboard marks a shared result at the last patch in a group. The header excludes shared results. The <a href="PATCHES.html#cumulative-spark-measurements">cumulative sweep</a> replaces these comparisons as each pair finishes. Open the patch heading to check the pair count and both scores. Green favors the change, orange favors the control and gray indicates a change below 0.5% in magnitude or no comparison. Intensity increases at 1%, 2%, 5% and 10%.</p>
+</li>
+<li>
+<p>The updated history extends the <a href="qwen4/timeline-post05.csv">timeline</a> through patch 34. The matched Spark series provides the current comparisons for 30–34, including state timers in every single replay. The sweep through 29 updates single-client and llama-bench scores only. The static chart adds the NP4 row once the CSV contains a measured result for it. SpeedBench C4, AgentPerf ×4, WikiText and the MXFP8 retest keep their earlier values. The HyperFlare column uses the December 24 reference run. The accuracy chart uses <a href="bench/dense-mxfp8-accuracy.csv">BF16 comparisons</a> from RTX PRO 6000, filtered to Recipe B with the same logical batch size.</p>
+</li>
+<li>
+<p>The continuous chart plots the measured values from <a href="bench/timeline-0.5.csv">the timeline CSV</a>. Each dot is one observation or the mean of repeated runs. Dashed lines bridge missing measurements without estimating intermediate results. The last column shows HyperFlare separately. The <code>_delta</code> fields color each metric by its change in percent against that test’s control, which can differ from the preceding dot. No control means no color.</p>
+</li>
+<li>
+<p>On the archived 0.5 chart, grouped server runs appear at the last patch measured together. For example, 21–29 have individual prefill tests, with one release suite at 29. Columns 5 and 6 include draft count changes. Column 5 shows the default batch in the early suite while the <a href="PATCHES.html#benchmark-changes-by-patch">individual comparison</a> fixes the microbatch at 2,048.</p>
+</li>
+<li>
+<p>The per-patch graphs use one column per patch or measured group, with an independent scale on each row. The <a href="bench/paired-0.5.csv">plot data</a> show the change relative to the control. Each metric uses the same heat scale. Green shows improvement and orange shows regression, with the direction reversed for latency. Intensity increases at 0.5%, 1%, 2%, 5% and 10%. Gray marks a smaller change or a missing comparison. A dash marks an unmeasured value. The outlined column shows the removal of arenas.</p>
+</li>
+<li>
+<p>The patch matrix uses <a href="bench/patches-0.5.csv">changes in percent</a> for patches 1–31. Panel letters group the columns to keep the labels readable. Color intensity marks absolute changes of 0.5%, 2%, 5% and 10%. Color encodes direction and size. Small changes can fall within measurement noise.</p>
+</li>
+<li>
+<p>The matrix uses the server comparisons and four post-0.4 tests from <a href="bench/paired-post04.csv">the extended paired chart</a>. It also includes <a href="PATCHES.html#summary">early measurements</a> from the individual patch notes. For tests with two timing rounds it uses the ratio of the means when both pairs of rates are available. Earlier changes calculated from rounded rates are approximate. Patch 7 uses the median of three sessions. Patch 12 and dropped patch 18 use dedicated reverts. Patch 19 had an unusually slow server control.</p>
+</li>
+<li>
+<p>In the archived patch matrix, patch 4 adds tracing and patch 6 fixes correctness. Neither had an independent throughput result in that series. The 0.4 column groups the server measurements for patches 20–29 and the prefill measurements for 21–29. The Q4_K option compares draft heads on patch 30. See the cache tests for the controls. The save time for patch 31 comes from a separate instrumented test.</p>
+</li>
+<li>
+<p><a href="bench/history-0.4.csv">History</a> uses absolute rates from the <a href="BASELINE.html#single-request">baseline</a> and saved suite summaries. <code>pp</code> is cold 8k prefill. <code>out</code>, <code>agent</code> and <code>n4</code> are AgentPerf output, end-to-end and four-replay aggregate rates. <code>c1</code>, <code>c4</code> and <code>c16</code> are SpeedBench per-user (one slot) and aggregate (four and sixteen slots) rates. <code>attft</code> and <code>c1ttft</code> are median times to first token in ms. The asterisk marks the prior 0.3 comparison and the dagger marks the low HC run whose rerun reached 311.4 tok/s.</p>
+</li>
+<li>
+<p><a href="bench/paired-0.4.csv">Paired results</a> use <code>100 * (after / before - 1)</code> with unrounded means. Each change uses its own baseline. The first eight columns are the historical server comparisons in RECIPES.md and the 0.3 release. The remaining columns show the <a href="PATCHES.html#changes-in-clawma-04">0.4 experiments</a>. <code>pp4</code> and <code>pp8</code> are interleaved <code>llama-bench</code> rates. The full stack column uses the independently measured combined result.</p>
+</li>
+<li>
+<p>The <a href="bench/history-post04.csv">extended history</a> adds a fresh 0.4 control, the MTP cache change and the same build with a Q4_K draft output head. Two further columns show three more pairs on the Q4_K head, comparing 0.4 with patch 30. The last two Clawma columns compare checkpoint buffer reuse on patch 30 with the original Q8_0 draft head using fixed-prefix AgentPerf from the dedicated check. SpeedBench and cold prefill come from the three instrumented pairs. Each metric compares two builds in the same experiment. The <a href="bench/paired-post04.csv">extended paired chart</a> starts with ragged batching and the three graph arena pairs. These used different early baselines. A blank concurrency cell for arenas means the impact was never isolated in that series. The first MTP and Q4_K server comparisons use the preceding build in their rotation. The final MTP comparison holds the Q4_K head constant. Both short MTP and Q4_K tests used unmodified 0.4 as their control. Use <code>--footnote</code> to describe the comparison when the runs differ from the original release series.</p>
+</li>
+<li>
+<p>The <a href="bench/history-0.5.csv">0.5 history</a> extends the series through the release without per-size arenas. The <a href="bench/progress-0.5.csv">short version</a> omits the alternative Q4_K draft head experiments and most intermediate builds. The 30 retest provides the control for patch 31. See paired AgentPerf for the effect of removing arenas.</p>
+</li>
+</ul>
+</main></body></html>

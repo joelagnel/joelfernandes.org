@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="clawma-dash-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Clawma Dash">
+  <meta name="theme-color" content="#f3f6f8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="clawma-dash-192.png">
+  <title>Clawma · Patch history</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <script src="samples.js" defer></script>
+  <script src="dashboard.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="identity">
+      <svg aria-hidden="true" viewBox="0 0 36 36" width="36" height="36">
+        <rect width="36" height="36" rx="9" fill="#122d40"/>
+        <path d="M6 24l8-8 6 5 10-11" fill="none" stroke="#74e5bf" stroke-width="2.5"/>
+        <circle cx="14" cy="16" r="2.3" fill="white"/>
+        <circle cx="30" cy="10" r="2.3" fill="white"/>
+      </svg>
+      <div>
+        <h1>Clawma <span>/</span> Patch history</h1>
+        <p>Server and kernel benchmarks</p>
+      </div>
+    </div>
+    <select id="device" aria-label="Choose device">
+      <option value="spark">DGX Spark</option>
+      <option value="rtx6000">RTX PRO 6000 · 96 GB</option>
+    </select>
+    <select id="model" aria-label="Choose model">
+      <option value="qwen4" data-dir="qwen4">Qwen4-35B-A3B</option>
+      <option value="inkling" data-dir="inkling-2-mini">Inkling-2-Mini</option>
+      <option value="nemotron" data-dir="nemotron-3.5-bolt">Nemotron 3.5 Bolt 74B-A9B</option>
+      <option value="muse" data-dir="muse-glimmer-1.5-30b">Muse Glimmer 1.5 30B</option>
+    </select>
+    <select id="theme" aria-label="Color theme" title="Color theme">
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+      <option value="sand">Sand</option>
+      <option value="dusk">Dusk</option>
+    </select>
+    <button id="help">Guide &amp; data</button>
+    <button id="collapse" aria-label="Hide header" aria-expanded="true" aria-controls="model device toolbar jumps" title="Hide header" hidden>
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 10 5-5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+    </button>
+  </header>
+
+  <section id="load" aria-live="polite">
+    <h2 id="status">Reading benchmark data…</h2>
+    <p id="pending" hidden>Measurements appear after validation. <a id="alternative"></a></p>
+    <div id="manual" hidden>
+      <p>Select the listed CSVs in the selected model’s directory under <code>clawma-dash/</code> together. Include <code>PATCHES.txt</code> for patch details.</p>
+      <p id="names"></p>
+      <input type="file" id="files" accept=".csv,.txt,.md" multiple aria-label="Select the model’s benchmark CSVs">
+      <p>Reload the page to retry downloading the results.</p>
+    </div>
+  </section>
+
+  <section id="patch-page" hidden aria-labelledby="patch-heading"></section>
+  <main hidden>
+    <div id="toolbar" class="toolbar">
+      <div class="controls">
+        <select id="filter" aria-label="Choose metrics">
+          <option value="all">All metrics</option>
+          <option value="prefill">Prefill</option>
+          <option value="decode">Decode</option>
+          <option value="throughput">Throughput</option>
+          <option value="latency">Latency</option>
+          <option value="accuracy">Accuracy</option>
+        </select>
+        <select id="benchmark" aria-label="Choose benchmark">
+          <option value="all">All benchmarks</option>
+        </select>
+        <select id="evidence" aria-label="Heatmap evidence">
+          <option value="all">All observations</option>
+          <option value="confirmed">Confirmed only</option>
+        </select>
+        <label class="selection">Patches
+          <input type="search" id="patches" autocomplete="off" placeholder="All · 1–5, 9, 31" aria-describedby="patch-help">
+        </label>
+        <input type="search" id="search" aria-label="Filter by patch label" placeholder="Patch label" autocomplete="off">
+        <button id="priority" aria-pressed="false" title="Show only patches recommended for upstream submission">★ Upstream priority</button>
+        <button id="reset">Reset</button>
+        <button id="fit" aria-pressed="false">Fit all</button>
+        <span id="count"></span>
+      </div>
+      <div class="legend">
+        <b id="scope">Observed changes</b><span class="gain">Better</span><span class="loss">Worse</span><span class="neutral">Under 0.5%</span><span class="trend">≈ vs previous sample</span>
+      </div>
+    </div>
+    <div id="patch-help" role="status" hidden></div>
+    <div id="empty" hidden>No metrics match both filters. Change either menu or select Reset.</div>
+    <nav id="jumps" aria-label="Jump to a build">
+      <button id="start">← Start</button>
+      <div id="overview"></div>
+      <button id="latest">Latest →</button>
+    </nav>
+    <div id="viewport" tabindex="0" role="region" aria-label="Scrollable benchmark history">
+      <div id="chart" role="table" aria-label="Patches by benchmark"></div>
+    </div>
+    <output id="inspect">Select a patch heading for its tests. Select a measurement for individual runs and statistics.</output>
+  </main>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <form method="dialog"><button>Close</button></form>
+    <h2 id="guide-title">Reading the chart</h2>
+    <p><strong>Five-pair coverage</strong> counts the selected patch and metric combinations with at least five matched runs against the preceding build. A blank cell counts toward the target. The routine suite covers llama-bench, cold prefill NP1 and NP4, SpeedBench C1 and single-client AgentPerf. Reference columns, WikiText, SpeedBench C4 and AgentPerf ×4 are separate. Five pairs alone do not establish statistical significance.</p>
+    <p><strong>Confirmed only</strong> keeps all measurements and lines. It colors and scores only changes that passed a planned repeatability test. A blank score means no confirmed change. All observations includes exploratory comparisons and earlier samples. Select a patch to inspect the underlying measurements in either view.</p>
+    <p><strong>★ Upstream priority</strong> shows the <a href="./PATCHES.html#upstream-priorities">submission shortlist</a> across devices. Open a starred heading for the Spark evidence and remaining checks. Stars are independent of the heatmap and statistical confirmation.</p>
+    <p><strong>Layout</strong> Use the chevron to hide the header, filters and navigation. Your selection stays in place. The header opens on each visit. Choose Light, Dark, Sand or Dusk to save a theme on this device. Row colors group metrics by benchmark. Only the chart heatmap represents changes.</p>
+    <p><strong>One clock per run.</strong> A line connects metrics collected together. The time beside the first Info link is the median for the whole command across the selected builds. Green means under a minute, orange means one to under five minutes and red means five minutes or more. A dash means timing is unavailable. Select any metric name or Info link for the command and its settings.</p>
+    <p><strong>Filters</strong> combine device, model, metric type, benchmark, patch numbers and words from the patch label. The URL keeps your filters and Fit all when you switch devices or models. Enter patch numbers, ranges or both, such as <code>1–5, 9, 31</code>. Ranges skip retired numbers. For example, <code>30–34</code> selects 30, 31, 33 and 34. Clear it to restore the model’s full history. Fit all uses the same filters.</p>
+    <p>Each model and device has its own measurements and comparisons. The dashboard covers AgentPerf, SpeedBench, cold prefill and llama-bench. Qwen4 on DGX Spark also has WikiText-2. HyperFlare references use the selected device.
+      AgentPerf includes checkpoint saves and restores. The Decode filter shows AgentPerf output and SpeedBench throughput.</p>
+    <p>Select a row name or its right-hand info link for the benchmark method. Filtering preserves the paired changes and overall column scores. A dashed line can also span hidden columns.</p>
+    <p><strong>Columns</strong> follow the saved build order. On wider screens, use Fit all to see every patch together. Select a numbered heading to see its tests. On Qwen4, patch 15 also includes the MXFP8 correction measured with patch 33 enabled.
+      The column shows the median gain across throughput and latency comparisons, including trends. We reverse the sign for time.
+      Grouped tests, memory and accuracy stay outside this median.</p>
+    <p><strong>Cells</strong> show the measured value and the percentage change against the baseline run alongside that patch. Select a measurement or press Enter for the paired baseline, individual runs, box plots and sample statistics. A single run has no sample variance. Two-sided sign tests on repeated backfill pairs are exploratory. A confirmed result requires the separate randomized test and its adjusted p-value. The preceding dot can come from another session. Open the patch heading for both measurements and the test design. Its detail link opens a shareable report for the same patch across all models and GPUs with data.
+      A decrease in milliseconds is a gain. Green and orange deepen at 1%, 2%, 5% and 10%.
+      Colors describe size and direction. Small changes can reflect noise.</p>
+    <p><strong>Dots</strong> mark measurements. Each row keeps the same scale when you filter patches. Dashes bridge missing runs.
+      An open circle and ≈ show a trend against the previous recorded sample for that metric when a paired result is missing.
+      Select the cell to see the baseline. A header marked ≈ includes trends. Hover or focus it to see how many. Trends can span patches or settings.
+      A percentage alone is a separate comparison. Diamonds mark the HyperFlare reference.
+      An asterisk marks the earlier 0.3 session and a dagger marks the HC result that was rerun.</p>
+    <p>Grouped measurements appear at the last patch in the group. A range before a percentage identifies a shared test.
+      TTFT measures time to first token.</p>
+    <h3>Source data</h3>
+    <ul id="sources"></ul>
+    <p>Update the CSVs and refresh the page. When opening the HTML directly, select the files again.
+      See the <a href="./TOOLS.html#benchmark-charts">chart guide</a> and <a href="./PATCHES.html">patch notes</a> for the experiments.</p>
+  </dialog>
+  <dialog id="method" aria-labelledby="method-title">
+    <form method="dialog"><button>Close</button></form>
+    <h2 id="method-title"></h2>
+    <div id="method-body"></div>
+  </dialog>
+  <dialog id="samples" aria-labelledby="sample-title">
+    <form method="dialog"><button>Close</button></form>
+    <h2 id="sample-title"></h2>
+    <div id="sample-body"></div>
+  </dialog>
+  <dialog id="tests" aria-labelledby="test-title">
+    <form method="dialog"><button>Close</button></form>
+    <h2 id="test-title"></h2>
+    <a id="patch-link">Show patch info in detail including all data</a>
+    <div id="patch-about"></div>
+    <div id="details"></div>
+  </dialog>
+</body>
+</html>

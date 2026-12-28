@@ -1,0 +1,21 @@
+engine,benchmark,run,output_tokens,usage_uncached_tokens,server_prefill_work_tokens,client_generation_ms,proposed,accepted,accepted_1_3,accepted_4_7,rounds,source,client_groups
+clawma-34,SpeedBench C1,1,18329,5987,,167975.47498399997,18516,12155,12155,0,6174,estimated from output minus accepted drafts,6170
+clawma-34,AgentPerf,1,30883,187289,,255286.1571617541,25752,22020,22020,0,8863,estimated from output minus accepted drafts,
+clawma-34,SpeedBench C1,2,15410,4893,,136227.248116,14979,10418,10418,0,4992,estimated from output minus accepted drafts,4988
+clawma-34,AgentPerf,2,30883,187289,,262005.91987988446,26534,21767,21767,0,9116,estimated from output minus accepted drafts,
+clawma-34,SpeedBench C1,3,16983,4947,,154193.97871599998,17003,11314,11314,0,5669,estimated from output minus accepted drafts,5662
+clawma-34,AgentPerf,3,30883,187289,,256627.1403982537,25900,21991,21991,0,8892,estimated from output minus accepted drafts,
+clawma-34,SpeedBench C1,4,17559,5141,,164654.06363,18135,11512,11512,0,6047,estimated from output minus accepted drafts,6038
+clawma-34,AgentPerf,4,30883,187289,,261075.89821098372,26465,21795,21795,0,9088,estimated from output minus accepted drafts,
+clawma-34,SpeedBench C1,5,15303,4225,,137674.98940299999,15117,10262,10262,0,5041,estimated from output minus accepted drafts,5033
+clawma-34,AgentPerf,5,30883,187289,,255207.69286114955,25728,22041,22041,0,8842,estimated from output minus accepted drafts,
+hyperflare-0.7.9,SpeedBench C1,1,17623,4928,4928,128684.08037099999,26970,12878,8734,4144,4738,request counter,4738
+hyperflare-0.7.9,AgentPerf,1,30883,292970,346208,276544.91879337,47897,20690,15597,5093,9782,request counter,
+hyperflare-0.7.9,SpeedBench C1,2,15658,5223,5223,109184.317683,23955,11711,7588,4123,3942,request counter,3943
+hyperflare-0.7.9,AgentPerf,2,30883,241919,241919,259889.5504892571,48411,21272,14871,6401,9231,request counter,
+hyperflare-0.7.9,SpeedBench C1,3,14764,4571,4571,106871.31389899999,22159,10838,7430,3408,3920,request counter,3920
+hyperflare-0.7.9,AgentPerf,3,30883,241919,241919,277523.11869408004,46640,20365,16119,4246,10116,request counter,
+hyperflare-0.7.9,SpeedBench C1,4,15585,4815,4815,113961.13734799999,23481,11375,7645,3730,4203,request counter,4204
+hyperflare-0.7.9,AgentPerf,4,30883,275751,328985,292511.18797890376,52232,20280,15430,4850,10284,request counter,
+hyperflare-0.7.9,SpeedBench C1,5,15480,5856,5856,115161.85657199999,23237,11214,7823,3391,4260,request counter,4257
+hyperflare-0.7.9,AgentPerf,5,30883,245481,245481,265461.0342279775,47112,20874,15323,5551,9530,request counter,
