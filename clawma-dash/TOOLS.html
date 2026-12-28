@@ -83,7 +83,7 @@
 </table></div>
 <p>P4 stores the AIPerf export in <code>prefill-np4/</code> and the server trace in <code>prefill-np4-server.log</code>. The summary checks for four measured requests in progress at once. It reports aggregate input throughput and median time to first token in <code>prefill_8k_np4</code>. P1 keeps the original <code>prefill_8k</code> field. Use a fresh run label for each measurement.</p>
 <p><strong>Accuracy note.</strong> The following command reproduces the historical release settings. On 0.3–0.5, omit <code>GGML_CUDA_DENSE_MXFP8=1</code> for serving. See the batch-size comparison.</p>
-<p>To benchmark clawma-0.5 with Recipe B, run the following from the repository root after building with CUTLASS. Set the dataset, tokenizer and executable paths in bench/env.sh or export their overrides. Use a directory without spaces for the vocabulary path because the suite expands the extra flags as words.</p>
+<p>To benchmark clawma-0.6 with Recipe B, run the following from the repository root after building with CUTLASS. Set the dataset, tokenizer and executable paths in bench/env.sh or export their overrides. Use a directory without spaces for the vocabulary path because the suite expands the extra flags as words.</p>
 <pre><code class="language-bash">M=/path/to/models
 export CLAWMA_MODEL="$M/Qwen4-35B-A3B-NVFP4-HQ.gguf"
 export CLAWMA_MTP="$M/mtp-Qwen4-35B-A3B-Q4_K.gguf"

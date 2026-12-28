@@ -40,7 +40,7 @@
 </table></div>
 <h2 id="base">Base</h2>
 <p><a href="PATCHES.html#benchmark-changes-by-patch">Benchmarks and rationale by patch</a> · <a href="qwen4/effects-0.5.csv">Earlier comparisons</a> · <a href="qwen4/effects-post05.csv">New comparisons</a> · Four-build comparison</p>
-<p>Clawma builds on <a href="https://github.com/ggml-org/llama.cpp/commit/06a0bf671" rel="noreferrer">ggml-org/llama.cpp</a> at <code>06a0bf671</code> (2026-12-22). The current branch preserves the original patch IDs. The retained stack ends at 34. We dropped the graph arenas trial because the gains varied by workload. Its number stays retired. Earlier references to retired build 35 in the experiment logs refer to the BF16 gate prototype. The release notes describe the original tags and measurements.</p>
+<p>Clawma builds on <a href="https://github.com/ggml-org/llama.cpp/commit/06a0bf671" rel="noreferrer">ggml-org/llama.cpp</a> at <code>06a0bf671</code> (2026-12-22). The current branch preserves the original patch IDs. The retained stack ends at patch 35, the indexed-bias fix in 0.6. We dropped the graph arenas trial because the gains varied by workload. The arenas and BF16 trials that previously used number 35 were never released. Their measurements stay separate from the indexed-bias fix. Earlier references to retired build 35 in the experiment logs refer to the BF16 gate prototype. The release notes describe the original tags and measurements.</p>
 <p>Use <code>git log --oneline --grep='^CLAWMA PATCH 031:' 06a0bf671..HEAD</code> to find a patch by number. Related commits share a prefix. The grouped GEMM and its fused reduction (016 and 017) share one commit. The expert cache test and correction use 016 and also cover 011. Patch 018 is a recorded experiment that was never carried in this series.</p>
 <h2 id="30-skip-unused-mtp-outputs-during-cache-updates">30. Skip unused MTP outputs during cache updates</h2>
 <p><strong>Matched build</strong> <code>b6fe149d9</code> · <strong>clawma-0.5</strong> <code>84ee08d09</code> · Qwen4-35B-A3B · no new flags</p>
@@ -157,7 +157,7 @@
 <p>The server keeps up to three released target buffers per context, at most 80 MiB each. A slot and the prompt cache can share a checkpoint. Its storage becomes eligible only after the last reference goes away. Sleep releases the pool. The checkpoint schedule, draft buffers and CUDA registration path stay unchanged.</p>
 <p>In a 23-turn greedy chat on RTX PRO 6000, every one of the 68 target saves incurred minor page faults without reuse. With reuse the first 32 still did, then the remaining 36 had none. All 68 serialized target state checksums matched, along with the response hashes, prompt token counts and draft statistics. Six further responses matched from identical starting conditions, including two concurrent slots and a prompt over 4k. A slot saved with reuse off restored with reuse on and generated the same continuation. All 521 server assertions passed. A separate host test checked last-owner release, oversize rejection, capacity limits and pool shutdown under sanitizers and again with a 128 MiB address space limit.</p>
 <h2 id="33-skip-host-registration-for-dma-batches">33. Skip host registration for DMA batches</h2>
-<p><strong>Unreleased</strong> · <code>7b9153594</code> · opt in with <code>GGML_CUDA_PAGEABLE_BATCH=1</code> before starting the server</p>
+<p><strong>clawma-0.6</strong> · <code>7b9153594</code> · opt in with <code>GGML_CUDA_PAGEABLE_BATCH=1</code> before starting the server</p>
 <p><strong>WikiText-2 at 512.</strong> In the matched Spark series, 31 → 33 measured perplexity 6.172427 → 6.172427, mean KLD 0.067168 → 0.067168 nats and top-1 agreement 89.549% → 89.549% against BF16.</p>
 <ul>
 <li>Other models: <a href="RECIPES.html#inkling-serving-on-dgx-spark">Inkling on Spark</a> spent 14.27% longer saving checkpoints and 77.61% less time restoring them. <a href="inkling-2-mini/spark-31-33-transfers.csv">Together</a> these saved 0.09 seconds per replay on average (2/5 faster). Cold NP1 fell 0.39%. <a href="RECIPES.html#inkling-serving-on-the-dell">Inkling on the Dell</a> lost 2.39% on AgentPerf end to end and median first-token time rose 13.01% (5/5 slower). Target saves and restores took 3.54 seconds longer per replay. On <a href="RECIPES.html#bolt-serving-on-the-dell">Bolt on Dell</a>, AgentPerf end-to-end throughput fell 5.25% and median first-token time rose 21.18% across five pairs. All five slowed. Removing 615 registrations added 6.17 seconds to saves and restores per replay. <a href="RECIPES.html#muse-serving-on-the-dell">Muse on Dell</a> increased checkpoint save time per turn by 57.30% (0/5 faster). Median time to first token rose 7.89% in AgentPerf. Bolt lost 3.42% on four-client cold prefill in the sweep. The <a href="nemotron-3.5-bolt/rtx6000-np4-validation.csv">ten-pair retest</a> confirmed a 4.39% loss (adjusted p = 0.0159). <a href="RECIPES.html#hyperflare-on-the-dell-rtx-pro-6000">Five Dell rounds</a> · <a href="nemotron-3.5-bolt/rtx6000-np4-31-33.csv">Checkpoint timings</a></li>
@@ -224,7 +224,7 @@
 </table></div>
 <p>Save and restore totals include registration and exclude the 12 separate full-state transfers. Command times include four warmups and round to seconds. <a href="inkling-2-mini/rtx6000-np4-31-33.csv">Inkling</a> skipped just four registrations out of 44. <a href="muse-glimmer-1.5-30b/rtx6000-np4-31-33.csv">Muse</a> transferred different amounts of state between builds. Check the memory path on each GPU before enabling this option.</p>
 <h2 id="34-reuse-scheduler-capacity-for-one-slot">34. Reuse scheduler capacity for one slot</h2>
-<p><strong>Unreleased</strong> · <code>04ccd9695</code> · opt in with <code>LLAMA_SAMPLER_RESERVE_REUSE=1</code> and backend sampling</p>
+<p><strong>clawma-0.6</strong> · <code>04ccd9695</code> · opt in with <code>LLAMA_SAMPLER_RESERVE_REUSE=1</code> and backend sampling</p>
 <p><strong>WikiText-2 at 512.</strong> In the matched Spark series, 33 → 34 measured perplexity 6.172427 → 6.172427, mean KLD 0.067168 → 0.067168 nats and top-1 agreement 89.549% → 89.549% against BF16.</p>
 <ul>
 <li>Other models: <a href="RECIPES.html#inkling-serving-on-dgx-spark">Inkling on Spark</a> cut median AgentPerf first-token time by 1.37% (5/5 faster). SpeedBench C1 fell 0.81% (1/5 faster). <a href="RECIPES.html#inkling-serving-on-the-dell">Inkling on the Dell</a> gained 1.01% end to end with 4.93% shorter median first-token waits in AgentPerf (5/5 faster). On <a href="RECIPES.html#bolt-serving-on-the-dell">Bolt on Dell</a>, AgentPerf end-to-end throughput gained 1.53% (4/5 faster). SpeedBench C1 changed by -0.75% (1/5 faster). <a href="RECIPES.html#muse-serving-on-the-dell">Muse on Dell</a> increased SpeedBench C1 throughput by 2.83% (4/5 faster).</li>
@@ -236,6 +236,16 @@
 <p>Three AgentPerf pairs on DGX Spark brought median time to first token from 328.48 to 318.96 ms (-2.90%). End-to-end throughput changed by +1.13%. On RTX PRO 6000, four greedy pairs with identical responses saved 7.07 ms per follow-up turn. On this build, 35/36 mixed greedy outputs matched. The mixed-request trace explains the different rounding paths.</p>
 <p><strong>Whole build versus HyperFlare 0.7.9.</strong> In <a href="RECIPES.html#patch-34-and-hyperflare-on-dgx-spark">five sessions per engine</a> with one slot and 65,536 KV tokens, Clawma through patch 34 averaged 119.05 versus 112.13 output tok/s in AgentPerf. End-to-end means were 93.12 versus 94.81 tok/s. Both ranges overlapped. The <a href="RECIPES.html#december-24-runs-with-a-larger-hyperflare-cache">December 24 server timing analysis</a> used a larger cache for HyperFlare. Even subtracting all timed state transfers left an estimated 414.84 ms of that 558.67 ms cold prefill gap.</p>
 <p><strong>Four-slot follow-up.</strong> On DGX Spark the four-slot prototype cut reservation calls by 99.53%. Aggregate AgentPerf throughput moved from 133.61 to 131.42 tok/s (-1.64%). Median first-token time moved from 601.39 to 613.36 ms (+1.99%). One run had a shared prompt stall. The two pairs without the stall averaged 133.46 and 134.09 tok/s (+0.47%). Keep patch 34 limited to one slot. See the <a href="qwen4/spark-slot-capacity.csv">three pairs</a> and output checks.</p>
+<h2 id="35-skip-unused-ragged-tile-handling-for-indexed-bias">35. Skip unused ragged tile handling for indexed bias</h2>
+<p><strong>clawma-0.6</strong> · <code>78f8a35d2</code> · automatic on the CUDA MMA indexed-bias path</p>
+<ul>
+<li>What it does: Inkling uses the distance between tokens to adjust attention scores. The GPU already knows it needs this adjustment. Tell the compiler that in this case there can be no table of uneven query lengths to look up. It can then omit those checks and pointer updates.</li>
+<li>Performance: Inkling-2-Mini on DGX Spark processed 8K prompts at 1,677.56 tok/s, up from 1,600.37 (+4.82%) in ten paired llama-bench runs.</li>
+<li>Other models: Qwen4 does not use this indexed-bias specialization. <a href="RECIPES.html#inkling-indexed-bias-on-dgx-spark">All prompt sizes and paired data</a>.</li>
+<li>Accuracy: On the same Inkling weights, both builds gave WikiText-2 perplexity 5.6218 ± 0.11647 across 12 chunks of 2,048 tokens at microbatch 512. Saved probabilities matched byte for byte, mean KLD rounded to zero and top-1 agreement was 100%.</li>
+<li>Caveat: The change keeps position bias, KV row selection and actual ragged batches intact. This measures prompt processing only. It does not address the separate multi-slot DSpark crash.</li>
+</ul>
+<p>The <a href="RECIPES.html#upstream-ragged-batching-on-inkling">upstream comparison</a> isolates the original regression. The <a href="RECIPES.html#inkling-indexed-bias-on-dgx-spark">Clawma comparison</a> uses fresh controls from patch 34, keeping the original patch 1 results intact.</p>
 <h2 id="changes-in-clawma-04">Changes in clawma-0.4</h2>
 <p>The 0.4 tag adds the queue change and nine prefill optimizations to 0.3. All timings use Qwen4-35B-A3B NVFP4-HQ on a DGX Spark with Recipe B.</p>
 <p><strong>20. Server queue.</strong></p>
@@ -828,7 +838,7 @@
 </thead>
 <tbody>
 <tr>
-<td>1 · Ragged batches</td>
+<td>1 · Ragged batches + unified KV</td>
 <td>SpeedBench C4</td>
 <td style="text-align:right">91.40</td>
 <td style="text-align:right">168.50</td>
@@ -1114,6 +1124,15 @@
 <td style="text-align:right">-2.90%</td>
 <td>Three pairs</td>
 <td>Spend less time setting up the next request on a one-slot server by reusing space already reserved.</td>
+</tr>
+<tr>
+<td>35 · Indexed bias</td>
+<td>Inkling llama-bench pp8192</td>
+<td style="text-align:right">1,600.37</td>
+<td style="text-align:right">1,677.56</td>
+<td style="text-align:right">+4.82%</td>
+<td><a href="RECIPES.html#inkling-indexed-bias-on-dgx-spark">Ten pairs</a></td>
+<td>Recover prompt throughput for indexed bias while preserving ragged attention for models that use it.</td>
 </tr>
 </tbody>
 </table></div>
@@ -1632,14 +1651,20 @@
 <tr>
 <td>Skip host registration for DMA batches</td>
 <td>Clawma</td>
-<td>Unreleased, opt-in, <code>7b9153594</code></td>
+<td>0.6, opt-in, <code>7b9153594</code></td>
 <td><a href="PATCHES.html#33-skip-host-registration-for-dma-batches">33</a></td>
 </tr>
 <tr>
 <td>Reuse scheduler capacity for one slot</td>
 <td>Clawma</td>
-<td>Unreleased, opt-in, <code>04ccd9695</code></td>
+<td>0.6, opt-in, <code>04ccd9695</code></td>
 <td><a href="PATCHES.html#34-reuse-scheduler-capacity-for-one-slot">34</a></td>
+</tr>
+<tr>
+<td>Skip unused ragged tile handling for indexed bias</td>
+<td>Clawma</td>
+<td>0.6, automatic, <code>78f8a35d2</code></td>
+<td><a href="PATCHES.html#35-skip-unused-ragged-tile-handling-for-indexed-bias">35</a></td>
 </tr>
 <tr>
 <td>Requantize the MTP output head from Q8_0 to Q4_K</td>
@@ -1755,7 +1780,7 @@
 <td>Port of <a href="https://github.com/ggml-org/llama.cpp/pull/32337" rel="noreferrer">#32337</a> · ragged GDN batches</td>
 <td>Aman Gupta (am17an)</td>
 <td><code>LLAMA_RAGGED=1</code> + <code>-kvu</code></td>
-<td>SpeedBench C=4 aggregate 91.4 -&gt; 168.5 tok/s (+84%), C=16 218.1 -&gt; 270.8 (+24%)</td>
+<td>Including unified KV, SpeedBench C=4 aggregate 91.4 -&gt; 168.5 tok/s (+84%), C=16 218.1 -&gt; 270.8 (+24%)</td>
 <td>logits unchanged</td>
 </tr>
 <tr>
@@ -2037,20 +2062,30 @@
 <td>Single-slot Spark AgentPerf median TTFT -2.90%, end to end +1.13%</td>
 <td>KLD matched, 23/23 chat turns and 35/36 mixed greedy completions matched</td>
 </tr>
+<tr>
+<td>35</td>
+<td>Indexed bias <code>78f8a35d2</code></td>
+<td>Clawma · specializes the CUDA code from <a href="https://github.com/ggml-org/llama.cpp/pull/32337" rel="noreferrer">#32337</a> for indexed bias introduced in <a href="https://github.com/ggml-org/llama.cpp/pull/33180" rel="noreferrer">#33180</a> and grouped in <a href="https://github.com/ggml-org/llama.cpp/pull/33995" rel="noreferrer">#33995</a></td>
+<td>Joel Fernandes</td>
+<td>Automatic</td>
+<td><a href="RECIPES.html#inkling-indexed-bias-on-dgx-spark">Inkling pp8192</a> +4.82%</td>
+<td>On the same Inkling weights, both builds gave WikiText-2 perplexity 5.6218 ± 0.11647 across 12 chunks of 2,048 tokens at microbatch 512. Saved probabilities matched byte for byte, mean KLD rounded to zero and top-1 agreement was 100%.</td>
+</tr>
 </tbody>
 </table></div>
 <p><strong>Clawma 0.1 with BF16 disabled against upstream master.</strong> SpeedBench C=1 per user 91.3 -&gt; 107.8 tok/s, C=4 aggregate 91.4 -&gt; 179.0, C=16 218.1 -&gt; 275.0; AgentPerf single replay output 94.9 -&gt; 111.6 tok/s, end-to-end 67.2 -&gt; 75.4; four parallel replays 94.8 -&gt; 100.5; cold 8k prefill 2,006 -&gt; 2,098. Perplexity ratio against stock master 1.00069 +/- 0.00025, mean KLD about 0. Full tables in <a href="RECIPES.html">RECIPES.md</a> and <a href="BASELINE.html">BASELINE.md</a>.</p>
 <h2 id="1-ragged-ubatches-for-gdn-hybrid-models">1. Ragged ubatches for GDN hybrid models</h2>
 <ul>
 <li>PR: https://github.com/ggml-org/llama.cpp/pull/32337 (Aman Gupta).</li>
-<li>Commits: <code>603733bdd</code> (core, CPU and CUDA), <code>ecb8bed2e</code> (qwen4exp support), <code>1471d8ee9</code> (glm5-next call-site fix), <code>90bb4c514</code> (ragged q slice table of <code>flash_attn_ext</code> kept in <code>src[8]</code>), <code>f996a5024</code> (length-aware <code>kv_rows</code> CUDA flash-attention kernels), <code>8aab88fee</code> (op tests).</li>
-<li>What it does: With several sequences in flight, upstream splits a batch into per-sequence ubatches of equal length for gated-delta-net (GDN) hybrid models, so 16 slots cost 16 small graphs per step. Ragged batching packs sequences of different lengths into one ubatch and runs the recurrent layers per sequence inside it, so the matmuls see one large batch.</li>
-<li>Other models: The launcher sets <code>LLAMA_RAGGED=1</code>, but ragged batching stays off for Inkling, Muse and Nemotron. The architecture check only allows Qwen35, Qwen35MoE and Qwen4Exp. A timing difference here covers the entire build, including shared attention code. Inkling’s standalone 8K prefill slowed in every pair on both GPUs (-4.03% on Spark, -0.78% on Dell). Four-client cold prefill fell 10.13% on Spark (0/5 faster) and 0.31% on Dell. On Spark, Inkling also lost 4.15% in cold NP1. <a href="muse-glimmer-1.5-30b/effects-muse.csv">Muse Glimmer</a> lost 1.87% in AgentPerf output and 1.54% end to end. All three fell in 5/5 pairs. <a href="RECIPES.html#patch-1-on-inkling-and-glimmer">Where the replays slowed down</a> · <a href="RECIPES.html#inkling-prefill-on-dgx-spark">Inkling prefill</a>. A <a href="RECIPES.html#upstream-ragged-batching-on-inkling">separate upstream check</a> found a 4.42% loss at 8K with the flag unset in <a href="inkling-2-mini/spark-ragged-32337.csv">12 Inkling rounds</a>. All PR runs logged <code>ragged = false</code>. Swapping the CUDA library alone reproduced the slowdown.</li>
+<li>Commits: <code>9c596bc83</code> (core, CPU and CUDA), <code>a2fc1c548</code> (qwen4exp support), <code>c09d4837d</code> (glm5-next call-site fix), <code>71edeb0ae</code> (ragged q slice table of <code>flash_attn_ext</code> kept in <code>src[8]</code>), <code>445d3015b</code> (length-aware <code>kv_rows</code> CUDA flash-attention kernels), <code>b35ca4f31</code> (op tests).</li>
+<li>What it does: When requests have different lengths, a scheduler that needs equal lengths can split work into several smaller GPU calls. Ragged batching lets supported GDN models pack those tokens into a single batch while keeping a separate recurrent state for each sequence.</li>
+<li>Other models: The launcher sets <code>LLAMA_RAGGED=1</code>, but ragged batching stays off for Inkling, Muse and Nemotron. The architecture check only allows Qwen35, Qwen35MoE and Qwen4Exp. A timing difference here covers the entire build, including shared attention code. Inkling’s standalone 8K prefill slowed in every pair on both GPUs (-4.03% on Spark, -0.78% on Dell). Four-client cold prefill fell 10.13% on Spark (0/5 faster) and 0.31% on Dell. On Spark, Inkling also lost 4.15% in cold NP1. <a href="muse-glimmer-1.5-30b/effects-muse.csv">Muse Glimmer</a> lost 1.87% in AgentPerf output and 1.54% end to end. All three fell in 5/5 pairs. <a href="RECIPES.html#patch-1-on-inkling-and-glimmer">Where the replays slowed down</a> · <a href="RECIPES.html#inkling-prefill-on-dgx-spark">Inkling prefill</a>. A <a href="RECIPES.html#upstream-ragged-batching-on-inkling">separate upstream check</a> found a 4.42% loss at 8K with the flag unset in <a href="inkling-2-mini/spark-ragged-32337.csv">12 Inkling rounds</a>. All PR runs logged <code>ragged = false</code>. Swapping the CUDA library alone reproduced the slowdown. The <a href="RECIPES.html#four-client-inkling-prefill-on-the-upstream-pr">four-client upstream comparison</a> also lost 10.24% with the flag unset and no drafting.</li>
 <li>Port notes: the PR predates <code>qwen4exp</code>; Clawma adds the qwen4exp hooks and fixes the glm5-next call site. The CUDA ragged flash-attention kernels pass <code>test-backend-ops</code> (90/90 ragged cases, full flash-attention suite 5,049/5,049) but the graph still uses the plain-mask path for ragged ubatches, which limits what the kernel tests establish about server throughput.</li>
 <li>Enable: <code>LLAMA_RAGGED=1</code> in the environment and <code>-kvu</code> (unified KV cache). Keep both together. Docs before clawma-0.3 also set <code>LLAMA_RS_REPLAY=1</code>: nothing reads it (it appears only in a code comment). The recurrent-state replay that rollback needs is on whenever MTP drafting is, so <code>llama-bench</code> (no MTP) and the server build different conv-state graphs.</li>
-<li><strong>Current Qwen4 limitation.</strong> On the patch 34 stack, <code>qwen4exp</code> selects <code>llama_memory_hybrid_idx</code>. Its prompt path calls <code>split_equal</code> even when startup reports <code>ragged = true</code>. The general hybrid path checks the flag and can call <code>split_ragged</code>. The older SpeedBench result below does not establish that the current indexed path packs unequal lengths.</li>
+<li>Caveat: We have no isolated Qwen4 speedup from ragged batching. Upstream with unified KV alone reached 168.8 tok/s across the first three SpeedBench C4 runs. The earlier 91.4 → 168.5 result also switched from split to unified KV. The indexed splitter still produced equal lengths. See the <a href="RECIPES.html#inkling-indexed-bias-on-dgx-spark">control test</a>.</li>
+<li><strong>Current Qwen4 limitation.</strong> On the patch 35 stack, <code>qwen4exp</code> selects <code>llama_memory_hybrid_idx</code>. Its prompt path calls <code>split_equal</code> even when startup reports <code>ragged = true</code>. The general hybrid path checks the flag and can call <code>split_ragged</code>. The older SpeedBench result below does not establish that the current indexed path packs unequal lengths. <a href="PATCHES.html#35-skip-unused-ragged-tile-handling-for-indexed-bias">Patch 35</a> addresses the separate Inkling regression.</li>
 <li><strong>Why this matters.</strong> On RTX PRO 6000, <a href="qwen4/qwen4-split-rtx6000.csv">three pairs</a> with 3,976 tokens each took 152.78 ms for lengths <code>4, 3964, 4, 4</code> and 17.36 seconds for <code>4, 3967, 4, 1</code>. The second layout took 113.6 times as long. The target model alone reproduced this with no sampler. See the batch split check for the rollback setting and the limits of this comparison.</li>
-<li>Performance (alone, on the older base <code>6a72ead81</code>): SpeedBench coding C=4 aggregate 91.4 -&gt; 168.5 tok/s (+84%), per user 24.8 -&gt; 46.0; C=16 aggregate 218.1 -&gt; 270.8 (+24%); AgentPerf four parallel replays 94.8 -&gt; 96.3. Single request unchanged.</li>
+<li>Performance: On <code>6a72ead81</code>, including the switch from split to unified KV, SpeedBench coding C=4 aggregate 91.4 -&gt; 168.5 tok/s (+84%), per user 24.8 -&gt; 46.0; C=16 aggregate 218.1 -&gt; 270.8 (+24%); AgentPerf four parallel replays 94.8 -&gt; 96.3. Single request unchanged.</li>
 <li>Accuracy: does not change the target logits (stack check: PPL ratio 1.00069 +/- 0.00025, mean KLD about 0).</li>
 </ul>
 <h2 id="3-reduced-draft-lm-head-trimmed-draft-vocabulary">3. Reduced draft LM head (trimmed draft vocabulary)</h2>

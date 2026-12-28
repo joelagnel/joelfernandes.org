@@ -45,7 +45,10 @@ function runContext(model, rtx, dir) {
 const activeContext = () => runContext(model, rtx, dataDir);
 
 const archiveFile = "spark-archived-runs.csv";
-function sampleFile(id, key, {rtx, qwen}, paired = false) {
+const indexedBiasFile = "spark-indexed-bias.csv";
+function sampleFile(id, key, {model, rtx, qwen}, paired = false) {
+    // The confirmation has its own #34 controls. Leave the historical column alone.
+    if (!rtx && model === "inkling" && id === "35") return indexedBiasFile;
     if (qwen && !rtx && ((id === "day0" && ["c1", "c1ttft", "out", "agent", "attft"].includes(key)) ||
         (+id < 30 && ["c4", "n4"].includes(key)) ||
         (id === "19" && commandFor[key] === "wiki"))) return archiveFile;
@@ -71,7 +74,7 @@ async function cellRuns(b, key, test, {model, rtx, qwen, dir} = activeContext())
         return { file, host: qwen && rtx ? "Dell" : "", geometric: np4, rows: rows.map(r => ({ round: r.round || r.run, after: number(np4 ? r.before : r[key]) })) };
     }
     if (!id) return null;
-    const file = sampleFile(id, key, {rtx, qwen}, !!test);
+    const file = sampleFile(id, key, {model, rtx, qwen}, !!test);
     if (file === archiveFile) {
         const entries = await readRuns(file, ["patch", "benchmark", "seconds", key], dir);
         const rows = entries.filter(r => r.patch === id && r.benchmark === commandFor[key]);
@@ -105,7 +108,7 @@ async function cellRuns(b, key, test, {model, rtx, qwen, dir} = activeContext())
     const controls = new Map(data.filter(r => r.patch === prior).map(r => [r.round, number(r[key])]));
     const rows = data.filter(r => r.patch === id && (!prior || controls.has(r.round)))
         .map(r => ({ round: r.round, before: controls.get(r.round), after: number(r[key]) }));
-    return { file, rows, edition, control: prior === "0" ? "Upstream" : prior && "#" + prior };
+    return { file, rows, edition, geometric: file === indexedBiasFile, control: prior === "0" ? "Upstream" : prior && "#" + prior };
 }
 
 function checkRuns(series, value, test) {

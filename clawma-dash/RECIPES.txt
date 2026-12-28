@@ -1062,6 +1062,51 @@ The cumulative run enabled `LLAMA_RAGGED` at 1, `GGML_CUDA_NVFP4_GROUPED` at 11,
 
 All 32 builds used the target model alone for this test. We checked [1,920 timed requests](nemotron-3.5-bolt/spark-cold-np4-requests.csv) against the [per-build results](nemotron-3.5-bolt/spark-cumulative.csv) and [command times](nemotron-3.5-bolt/spark-elapsed.csv). Each fresh four-slot server ran four clients, four warmups and twelve measured prompts. Each prompt had 8,208 input tokens after formatting, at most five cached tokens and 16 output tokens. The rate divides all measured input tokens by elapsed wall time. The command column shows median seconds including warmups, excluding startup. As with llama-bench, these five pairs are exploratory.
 
+## Inkling indexed bias on DGX Spark
+
+**[Patch 35](PATCHES.html#35-skip-unused-ragged-tile-handling-for-indexed-bias)** · `78f8a35d2` on top of patch 34 (`04ccd9695`) · December 28, 2026. Inkling-2-Mini on DGX Spark processed 8K prompts at 1,677.56 tok/s, up from 1,600.37 (+4.82%) in ten paired llama-bench runs.
+
+**Where the time went.** Nsight Systems traced the [upstream parent and PR](RECIPES.html#upstream-ragged-batching-on-inkling) with the flag unset at 8K. Across one warmup and three repetitions, each ran 35,240 GPU kernels. The 384 calls to the indexed-bias attention kernel took 3,234 ms on the parent and 4,237 ms on the PR. The sum of all kernel durations increased by 960 ms. The extra time in that one kernel accounts for the observed loss. Neither trace launched the mask scan that produces ragged query tiles.
+
+**Isolation.** Clawma patch 1 changed five attention files in `445d3015b`. At 8K, reverting just those files recovered throughput in a diagnostic build. Specializing only the mask scan did not. The launcher already forbids ragged query slices when indexed bias is active. Patch 35 makes the existing null pointer explicit at compile time in both MMA tile loops. The original mask, KV selection and attention math remain unchanged. The initial screen contributes no scored samples.
+
+**Paired test.** One GB10, CUDA 13.0, Inkling-2-Mini UD-Q4_K_XL, target only. We used the same patch 34 executable, changing only the loaded CUDA library. We checked the loaded paths and library hashes. Both ran with `LLAMA_RAGGED=1` and the same Clawma settings. The model did not enter ragged mode.
+
+```sh
+llama-bench -m Inkling-2-Mini-UD-Q4_K_XL.gguf -p 512,1024,4096,8192 -n 0 -b 4096 -ub 4096 -fa 1 -r 3 -o jsonl -v
+```
+
+After one unscored invocation per build, ten fresh pairs ran in randomized balanced order, five in each direction. A command took a median 38.1 seconds for all four sizes. Rates are geometric means across ten commands per build. Each command averages three repetitions per size. We used the paired test with Holm correction across four sizes and NP4, reserving the fifth comparison at p = 1 until complete. The minimum effect is 1%. The intervals are pointwise. The historical patch 34 column uses the earlier five runs.
+
+| Tokens | 34 tok/s | 35 tok/s | Change | Relative SD 34 / 35 | Wins | 95% interval | Holm p | Evidence |
+|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 512 | 1,852.56 | 1,884.33 | +1.72% | 0.33% / 0.29% | 10/10 | +1.53% to +1.94% | 0.0397 | Confirmed |
+| 1,024 | 1,919.44 | 1,976.85 | +2.99% | 0.40% / 0.23% | 10/10 | +2.69% to +3.33% | 0.0397 | Confirmed |
+| 4,096 | 1,627.30 | 1,695.85 | +4.21% | 0.20% / 0.11% | 10/10 | +4.04% to +4.36% | 0.0397 | Confirmed |
+| 8,192 | 1,600.37 | 1,677.56 | +4.82% | 0.20% / 0.19% | 10/10 | +4.72% to +4.93% | 0.0397 | Confirmed |
+
+[Every pair and order](inkling-2-mini/spark-indexed-bias.csv) · [Repetition times](inkling-2-mini/spark-bench-samples.csv) · [Command times](inkling-2-mini/spark-elapsed.csv). Select series `spark-indexed-bias` for the timing files.
+
+**Correctness.** On the same Inkling weights, both builds gave WikiText-2 perplexity 5.6218 ± 0.11647 across 12 chunks of 2,048 tokens at microbatch 512. Saved probabilities matched byte for byte, mean KLD rounded to zero and top-1 agreement was 100%. All 336 supported CUDA Flash Attention cases passed, including 90 ragged cases.
+
+**Does the loss predate the rest of Clawma?** Yes. A second comparison started at upstream `06a0bf671`, added only the six commits in Clawma patch 1 through `b35ca4f31`, then added the six-line fix. This isolates the Clawma port, which includes Qwen4 support. All three builds used the same Inkling weights without a draft. For llama-bench we randomized the two patched arms in ten balanced pairs and ran upstream last in each round. For cold prefill we ran all six orders of the three builds with four slots, four clients, four warmups and 12 measured requests per build per round. AIPerf 0.12 used seed 7, 8,192 input tokens and 16 output tokens. The table gives geometric means for llama-bench and arithmetic means for cold prefill.
+
+| Inkling input tok/s | Upstream | Patch 1 only | Patch 1 plus fix | Fix vs patch 1 |
+|---|---:|---:|---:|---:|
+| llama-bench 512 | 1,818.76 | 1,795.04 | 1,817.05 | +1.23% |
+| llama-bench 1,024 | 1,902.01 | 1,844.66 | 1,901.26 | +3.07% |
+| llama-bench 4,096 | 1,533.44 | 1,478.37 | 1,536.41 | +3.93% |
+| llama-bench 8,192 | 1,515.74 | 1,454.77 | 1,518.43 | +4.38% |
+| Cold NP4/C4 | 976.32 | 888.13 | 986.11 | +11.03% |
+
+The fix won 10/10 pairs at each prompt size (Holm p = 0.0317 across four sizes) and 6/6 cold runs. Mean per-run median TTFT went from 26.06 to 23.50 seconds. [Individual measurements and orders (A upstream, B patch 1, C patch 1 plus fix)](inkling-2-mini/spark-port-isolation.csv). All three builds gave perplexity 5.6088 on Inkling and 6.1454 on Qwen4 UD-Q4_K_XL. Saved probabilities matched within each model, with zero mean KLD to six decimals and 100% top-1 agreement. These same-weight checks measure the effect of the change separately from quantization error against BF16.
+
+**Qwen4 attribution.** On the [older base](BASELINE.html), SpeedBench C4 rose from 91.4 to 168.5 aggregate tok/s. The baseline had split KV and the modified server had unified KV. That result measures both changes together. For a ragged-only comparison, keep `-kvu` on both servers and check whether unequal lengths reach the recurrent layers. The Qwen4 indexed memory path through patch 35 still calls `split_equal`. An enabled flag alone does not establish that any unequal batches ran.
+
+**Preliminary Qwen4 control, three complete rounds.** On DGX Spark, SpeedBench C4 averaged 99.66 tok/s on upstream with split KV and 168.80 on that same binary with unified KV. With unified KV, Clawma patch 1 averaged 159.51 and patch 1 plus the fix averaged 166.24. The target logged ragged mode off in the timed port runs. A separate diagnostic with four simultaneous prompts of 70, 286, 806 and 1,646 tokens showed no unequal-length batches in 79 logged batches per build. These observations explain why we cannot attribute the historical gain to ragged scheduling. They do not estimate its effect when it actually runs.
+
+[Individual runs](qwen4/spark-port-kv.csv) use Qwen4-35B-A3B UD-Q4_K_XL with Q4_K MTP, three drafts, `-np 8 -c 131072 -b 4096 -ub 4096` and AIPerf 0.12 coding, four warmups, 16 measured requests, output limit 4,096, seed 42. D and A are upstream `06a0bf671` with split and unified KV respectively. B is the Clawma port alone and C adds only the fix. B and C used unified KV and requested ragged mode. Patch 6, which fixes flag initialization in Clawma, is absent from this isolation. The historical comparison used 16 slots.
+
 ## Upstream ragged batching on Inkling
 
 **Inkling lost 4.42% at 8K even with the environment variable unset.** We tested the upstream [PR](https://github.com/ggml-org/llama.cpp/pull/32337) directly on December 28, 2026. We compared its [parent](https://github.com/ggml-org/llama.cpp/commit/1d113fe07aaf9ab8cd2348b386df10c6df711374) with [the PR head](https://github.com/ggml-org/llama.cpp/commit/535ab25ec6bee4386d755add711717095413e3e7) on one DGX Spark GB10, driver 580.142. Both Release builds used CUDA 13.0 and architecture `121a-real`. This test is separate from the [Clawma port](RECIPES.html#patch-1-on-inkling-and-glimmer).
@@ -1086,6 +1131,27 @@ llama-bench -m Inkling-2-Mini-UD-Q4_K_XL.gguf -p 512,1024,4096,8192 -n 0 -b 4096
 ```
 
 **CUDA library check.** We kept the PR executable and its other libraries fixed, left the switch unset and ran only `-p 8192`. We used `LD_PRELOAD` to select each build’s `libggml-cuda.so` and checked the process maps. In six fresh pairs, three in each order, prefill fell from 1,573.53 (0.23%) to 1,501.12 (0.14%) tok/s with the PR library (-4.60%, six losses, two-sided sign test p = 0.03125 before adjustment). The geometric mean changes by order were -4.68% and -4.52%. This follow-up points to the CUDA changes. It cannot identify a particular kernel or establish accuracy, and the mixed build is for diagnosis only.
+
+### Four-client Inkling prefill on the upstream PR
+
+**With speculative decoding off, the default PR build processed 10.24% fewer prompt tokens per second.** Median time to first token increased by 2.72 seconds. Every PR server logged `ragged = false`, including the servers with `LLAMA_RAGGED=1`. Setting the flag on the PR build changed throughput by +0.27%.
+
+| Metric | Parent | PR unset | PR set to 1 | Unset vs parent | Set vs parent |
+|---|---:|---:|---:|---:|---:|
+| Aggregate input tok/s | 1,000.24 (0.46%) | 897.85 (0.30%) | 900.30 (0.43%) | -10.24% | -9.99% |
+| Median first token, seconds | 23.10 (0.43%) | 25.82 (0.30%) | 25.74 (0.43%) | +11.78% | +11.46% |
+
+Each entry gives the mean and relative standard deviation across 12 fresh servers. Both PR configurations slowed down in all 12 rounds for each metric (two-sided sign test p = 0.00049 per comparison, Holm-adjusted p = 0.00293 across the six cold comparisons). The [per-run measurements](inkling-2-mini/spark-ragged-32337-cold.csv) use the same three configurations and balanced running order as the standalone test above. The same PR binary ran twice in each round, once per environment setting. A startup attempt with insufficient logging stopped before any requests. All measured commands used `-lv 4` so the runtime check was visible.
+
+Four clients sent requests to four slots. AIPerf 0.12 performed four warmups and timed twelve requests. We verified matching inputs, four simultaneous requests and all [432 responses](inkling-2-mini/spark-ragged-32337-requests.csv). Each prompt contained 8,207 tokens after formatting, with at most 12 cached. Each response contained 16 tokens. Divide the measured input count by the elapsed profiling time for aggregate prefill. The median command took 147.6 seconds with warmup. Median server startup took another 3.9 seconds.
+
+```sh
+# Use the same parent and PR settings as for llama-bench.
+llama-server -m Inkling-2-Mini-UD-Q4_K_XL.gguf --backend-sampling --temp 1 --top-p 1 --top-k 0 --min-p 0 -fa on --jinja -c 131072 -np 4 -kvu --load-mode none -b 4096 -ub 4096 --alias m --host 127.0.0.1 --port 31890 -lv 4
+
+# Run in a second shell with the Inkling tokenizer cached locally.
+aiperf profile --model m --endpoint-type chat --streaming --use-server-token-count --url http://127.0.0.1:31890 --tokenizer clawma/inkling --concurrency 4 --isl 8192 --isl-stddev 0 --osl 16 --osl-stddev 0 --request-count 12 --warmup-request-count 4 --random-seed 7 --output-artifact-dir "$OUT"
+```
 
 ## Patch 1 on Inkling and Glimmer
 

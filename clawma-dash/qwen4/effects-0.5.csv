@@ -1,6 +1,6 @@
 patch,metric,unit,before,after,change_pct,design
-1,SpeedBench C4,tok/s,91.4,168.5,84.35448577680523,Early server comparison with unified KV
-1,AgentPerf x4,tok/s,94.8,96.3,1.5822784810126649,Early server comparison with unified KV
+1,SpeedBench C4,tok/s,91.4,168.5,84.35448577680523,Historical comparison changed split to unified KV as well as the build
+1,AgentPerf x4,tok/s,94.8,96.3,1.5822784810126649,Historical comparison changed split to unified KV as well as the build
 18,llama-bench 4k,tok/s,5503,5499,-0.07268762493185932,Dedicated revert
 18,llama-bench 8k,tok/s,5352,5352,0.0,Dedicated revert
 Q4_K head,Cold 8k,tok/s,4767.8142,4751.0883,-0.35080855290040347,Three rotations
