@@ -313,7 +313,7 @@ async function showNotes(build) {
             } else {
                 add(panel, "p", "The measurements below are for " + name + " on " + device.text + ". A cumulative build can include code paths this model never uses.");
             }
-            const link = add(panel, "a", "Original Qwen4 notes and evidence");
+            const link = add(panel, "a", "Patch notes and evidence");
             link.href = "./PATCHES.html";
             link.target = "_blank";
             return;
