@@ -1,0 +1,17 @@
+patch,metric,unit,before,after,change_pct,design
+1,SpeedBench C4,tok/s,91.4,168.5,84.35448577680523,Early server comparison with unified KV
+1,AgentPerf x4,tok/s,94.8,96.3,1.5822784810126649,Early server comparison with unified KV
+18,llama-bench 4k,tok/s,5503,5499,-0.07268762493185932,Dedicated revert
+18,llama-bench 8k,tok/s,5352,5352,0.0,Dedicated revert
+Q4_K head,Cold 8k,tok/s,4767.8142,4751.0883,-0.35080855290040347,Three rotations
+Q4_K head,SpeedBench C1,tok/s,116.0794,119.0446,2.5544584138098543,Three rotations
+Q4_K head,AgentPerf output,tok/s,113.7585,120.4517,5.883692207615255,Three rotations
+Q4_K head,AgentPerf end to end,tok/s,87.0251,90.8005,4.338288608688757,Three rotations
+Q4_K head,AgentPerf TTFT,ms,400.9147,405.5991,1.1684280970490875,Three rotations
+Q4_K head,SpeedBench TTFT,ms,253.7012,250.0708,-1.4309747056774,Three rotations
+30 on Q4_K,Cold 8k,tok/s,4661.5492,4778.581,2.510577384874537,Three pairs
+30 on Q4_K,SpeedBench C1,tok/s,117.4804,118.1388,0.5604339106778724,Three pairs
+30 on Q4_K,AgentPerf output,tok/s,119.4689,119.7889,0.2678521355767032,Three pairs
+30 on Q4_K,AgentPerf end to end,tok/s,89.9788,90.4189,0.4891152138059027,Three pairs
+30 on Q4_K,AgentPerf TTFT,ms,408.1816,405.7168,-0.6038488751085254,Three pairs
+30 on Q4_K,SpeedBench TTFT,ms,252.1362,247.4963,-1.8402355552277072,Three pairs

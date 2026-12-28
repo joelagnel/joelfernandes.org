@@ -1,0 +1,825 @@
+## Upstream priorities
+
+**★ Upstream priority** marks the recommended Clawma submissions, in the order below. We weigh the benefit to users, how consistently it appears, and how narrowly we can limit the change to avoid regressions. These are [Qwen4 results on DGX Spark](qwen4/effects-post05.csv) against the preceding Clawma build. Before submitting, repeat the comparison on upstream with and without the individual change. Check accuracy, review [related work](PATCHES.html#summary) and coordinate with contributors where changes overlap.
+
+| Patch | Recommendation | Why prioritize this patch | Evidence and next check |
+|---|---|---|---|
+| 20 | **★ Upstream priority** · [Queue wakeups](PATCHES.html#changes-in-clawma-04) | Each MTP round checks for work three times. Skipping empty wakeups speeds up generation with one small server change that works independently of the GPU kernels. | [Five SpeedBench pairs](RECIPES.html#queue-wakeups-and-draft-acceptance) improved from 108.14 to 113.00 tok/s (+4.50%, 5/5 wins, exploratory p = 0.0625). Estimated verification time fell from 28.80 to 27.77 ms per round. [Session data](qwen4/spark-queue-19-20.csv). Test empty queues and pending work under load before submission. |
+| 31 | **★ Upstream priority** · [Checkpoint reuse](PATCHES.html#31-reuse-target-checkpoint-buffers) | Reusing a released checkpoint buffer cuts the wait before the first token on repeated turns. An agent can resume work sooner after each tool call, even when generation speed stays the same. | In a [separate five-pair AgentPerf test](bench/checkpoint-reuse-fixed-spark.csv) with identical prompt prefixes, median first-token time fell in all five pairs, from 409 to 355 ms on average (13.28%). The [RTX PRO 6000 test](bench/checkpoint-reuse-rtx6000.csv) also improved in all five pairs (11.51%). Compare memory use and save time with [#34252](https://github.com/ggml-org/llama.cpp/pull/34252). |
+| 10 | **★ Upstream priority** · [Dense cuBLAS](PATCHES.html#10-tbd-cublas-for-large-dense-quantized-matmuls) | Qwen4 processed cold 8K prompts 4.46% faster on the Spark and won all ten pairs. The patch uses cuBLAS for large dense layers, so users get faster prefill with their existing model files. It changes one dispatch decision and leaves routed experts alone. | [Ten paired runs](qwen4/spark-10-threshold.csv) also showed +3.37% at 2,048 tokens and +5.38% at 8,192 in llama-bench. Before submission, test an exception for dense NVFP4 weights. Bolt slowed in every 8K pair on both Spark (-12.08%) and Dell (-12.54%). A [four-client retest](RECIPES.html#bolt-serving-on-the-dell) confirmed a 9.46% loss on the Dell. |
+
+## Base
+
+[Benchmarks and rationale by patch](PATCHES.html#benchmark-changes-by-patch) · [Earlier comparisons](qwen4/effects-0.5.csv) · [New comparisons](qwen4/effects-post05.csv) · Four-build comparison
+
+Clawma builds on [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp/commit/06a0bf671) at `06a0bf671` (2026-12-22). The current branch preserves the original patch IDs. The retained stack ends at 34. We dropped the graph arenas trial because the gains varied by workload. Its number stays retired. Earlier references to retired build 35 in the experiment logs refer to the BF16 gate prototype. The release notes describe the original tags and measurements.
+
+Use `git log --oneline --grep='^CLAWMA PATCH 031:' 06a0bf671..HEAD` to find a patch by number. Related commits share a prefix. The grouped GEMM and its fused reduction (016 and 017) share one commit. The expert cache test and correction use 016 and also cover 011. Patch 018 is a recorded experiment that was never carried in this series.
+
+## 30. Skip unused MTP outputs during cache updates
+
+**Matched build** `b6fe149d9` · **clawma-0.5** `84ee08d09` · Qwen4-35B-A3B · no new flags
+
+**WikiText-2 at 512.** In the matched Spark series, 29 → 30 measured perplexity 6.172427 → 6.172427, mean KLD 0.067168 → 0.067168 nats and top-1 agreement 89.549% → 89.549% against BF16.
+
+- Other models: The Qwen4 MTP graph is inactive on Inkling, Muse and Nemotron. On the Dell, the first two Inkling NP4 comparisons moved +0.38% and −7.21% without any draft model loaded. Treat this as variation between runs. [Run order and timings](inkling-2-mini/rtx6000-np4-order.csv)
+- Caveat: On Spark, 171 of 198 AgentPerf turns with the same accepted draft count generated faster across five pairs. Full replay generation time rose in the third and fourth pairs. [Turn timings](RECIPES.html#agentperf-timing-across-patches)
+
+After verification the draft model processes target rows to keep its cache current. For a batch with no requested output rows, the old graph still ran three expert projections and then selected zero rows. The new graph stops after scheduling the key, value and indexer stores. It keeps the full path for unmasked hidden states, embeddings and any requested output.
+
+On an RTX PRO 6000, the two sampled cache updates each dropped from 182 to 89 graph nodes and from three expert matmuls to zero. All six greedy responses and draft counts matched, including a prompt over 4,096 tokens and two simultaneous requests. All three Spark greedy responses matched. One draft count differed. The patch changes only the draft graph.
+
+A follow-up RTX trace measured the remaining single-row transfers between the target and draft. They accounted for 0.030% of cold prompt time, so we left them unchanged.
+
+In the three server rotations, patch 30 won every cold prefill comparison. AgentPerf took less time per round, but more rounds per replay. Its end-to-end change was within run-to-run variation. The Q4_K head is an independent draft file option.
+
+| Change | Cold 8k | AgentPerf output | AgentPerf end to end | SpeedBench C=1 |
+|---|---:|---:|---:|---:|
+| 30 vs. 0.4 | +1.50% | -1.06% | -0.58% | +1.96% |
+| Q4_K head added to 30 | -0.35% | +5.88% | +4.34% | +2.55% |
+| Both vs. 0.4 | +1.15% | +4.77% | +3.73% | +4.56% |
+| 30 on Q4_K vs. 0.4 on Q4_K | +2.51% | +0.27% | +0.49% | +0.56% |
+
+A second test held the Q4_K draft output head constant for three alternating pairs. It isolates the code change with that head. Each arm completed 504 replay turns.
+
+## 31. Reuse target checkpoint buffers
+
+**Matched build** `999614410` · **clawma-0.5** `81006d69d` · server only · opt in with `LLAMA_SERVER_CHECKPOINT_REUSE=1`
+
+**WikiText-2 at 512.** In the matched Spark series, 30 → 31 measured perplexity 6.172427 → 6.172427, mean KLD 0.067168 → 0.067168 nats and top-1 agreement 89.549% → 89.549% against BF16.
+
+- Caveat: In five Qwen4 pairs on the single-client RTX rental, AgentPerf end-to-end throughput rose 5.94% and median first-token time fell 19.05%. [Save timings](qwen4/rtx6000-single-transfers.csv) fell from 108.19 to 74.75 ms per turn. On Spark, the client saved [6.62 seconds waiting for first tokens](RECIPES.html#first-token-savings-by-patch-and-prompt-length) per replay over patch 30. Turns below 1,024 new tokens accounted for 4.81 seconds. All five rounds improved. Generation time changed direction across rounds. [Turn timings](RECIPES.html#agentperf-timing-across-patches) · Sizes in section 3 On the cold 8K test, target saves fell from 64.35 to 35.19 ms per prompt at the four positions with a RAM cache eviction. All five rounds improved there. Other requests determined the median in every pair, leaving overall throughput nearly flat (−0.10%, two wins in five). [Request data](RECIPES.html#cold-prefill-after-agentperf)
+
+- Other models: [Inkling on the Dell](RECIPES.html#inkling-serving-on-the-dell) spent 5.95% longer saving checkpoints per turn (5/5 slower). In each replay 446 of 449 target saves exceeded the 80 MiB limit. [Bolt on Dell](RECIPES.html#bolt-serving-on-the-dell) saw 2.73% shorter saves per turn (4/5 faster). Its 164.69 MiB target state exceeds the reuse limit, so these runs cannot demonstrate buffer reuse. [Muse on Dell](RECIPES.html#muse-serving-on-the-dell) reduced checkpoint save time per turn by 31.36% (5/5 faster). Median time to first token fell 4.44% in AgentPerf. In the earlier patch 23 replays, Nemotron exceeded it on all 449 saves and Muse on none of 331. Sizes in section 3 · [Five Dell rounds](RECIPES.html#hyperflare-on-the-dell-rtx-pro-6000) of four-client cold prefill measured Inkling +0.36% (3/5), Muse +0.12% (4/5), Bolt +0.38% (5/5).
+
+Each Qwen4 target checkpoint occupies 69.81 MiB. The server saves two or three per turn. On a fresh allocation the CUDA host registration also pays for touching the new pages. Reusing storage avoids those first touches. Registration still happens on every save.
+
+In three alternating Spark pairs, checkpoint save time per turn fell in all three (46.94 → 29.16 ms), as did median AgentPerf time to first token (391.6 → 351.6 ms). AgentPerf output throughput changed by −2.68% and end-to-end throughput by −0.45%. The run label changed the prompt prefix.
+
+In five more pairs per GPU, we held that prefix constant. On Spark, median time to first token went from 408.98 to 354.66 ms (−13.28%) and end-to-end throughput from 87.86 to 90.18 tok/s (+2.64%). RTX PRO 6000 showed −11.51% median latency and +2.73% end to end. The median fell in every pair on both GPUs.
+
+### Reusing released buffers
+
+**Which checkpoints fit?** The pool rejects a vector whose capacity exceeds 80 MiB. The table shows the most common serialized size and how often the data alone exceeded that cap in the first single-client AgentPerf replay. Smaller saves can still miss the pool. Capacity may exceed the serialized size and all three slots can be busy. The logs measure bytes and time, not pool hits.
+
+| Target and individual saves | GPU | Patch | Typical MiB | Over limit |
+|---|---|---:|---:|---:|
+| [Qwen4](qwen4/spark-checkpoint-sizes.csv) | DGX Spark | 31 | 69.81 | 0 / 449 |
+| [Inkling-2-Mini](inkling-2-mini/rtx6000-checkpoint-sizes.csv) | RTX PRO 6000 | 31 | 163.67 | 446 / 449 |
+| [Nemotron 3.5 Bolt](nemotron-3.5-bolt/rtx6000-checkpoint-sizes.csv) | RTX PRO 6000 | 23 | 164.69 | 449 / 449 |
+| [Muse Glimmer](muse-glimmer-1.5-30b/rtx6000-checkpoint-sizes.csv) | RTX PRO 6000 | 23 | 78.02 | 0 / 331 |
+
+The three matched Spark replays per build measured 449 target saves each. From patch 30 to 31, mean save time per turn fell from 47.64 to 28.69 ms. The first Dell pass on Inkling went from 48.70 to 49.41 ms. Of the latter, 49.34 ms was spent saving oversized checkpoints. The draft has separate storage. Bolt and Muse sizes come from build 23 before reuse was available. They describe the workload, without measuring an effect of patch 31.
+
+For each replay we excluded the 13 SpeedBench calls, two AgentPerf warmups and subsequent cold prefill. We counted partial target saves over 1,000,000 bytes across all 168 timed turns. The CSV files also include the comparison runs. Registration time is included in save time. The 80 MiB test uses serialized bytes, so the over-limit count is a lower bound on rejected buffers.
+
+The server keeps up to three released target buffers per context, at most 80 MiB each. A slot and the prompt cache can share a checkpoint. Its storage becomes eligible only after the last reference goes away. Sleep releases the pool. The checkpoint schedule, draft buffers and CUDA registration path stay unchanged.
+
+In a 23-turn greedy chat on RTX PRO 6000, every one of the 68 target saves incurred minor page faults without reuse. With reuse the first 32 still did, then the remaining 36 had none. All 68 serialized target state checksums matched, along with the response hashes, prompt token counts and draft statistics. Six further responses matched from identical starting conditions, including two concurrent slots and a prompt over 4k. A slot saved with reuse off restored with reuse on and generated the same continuation. All 521 server assertions passed. A separate host test checked last-owner release, oversize rejection, capacity limits and pool shutdown under sanitizers and again with a 128 MiB address space limit.
+
+## 33. Skip host registration for DMA batches
+
+**Unreleased** · `7b9153594` · opt in with `GGML_CUDA_PAGEABLE_BATCH=1` before starting the server
+
+**WikiText-2 at 512.** In the matched Spark series, 31 → 33 measured perplexity 6.172427 → 6.172427, mean KLD 0.067168 → 0.067168 nats and top-1 agreement 89.549% → 89.549% against BF16.
+
+- Other models: [Inkling on Spark](RECIPES.html#inkling-serving-on-dgx-spark) spent 14.27% longer saving checkpoints and 77.61% less time restoring them. [Together](inkling-2-mini/spark-31-33-transfers.csv) these saved 0.09 seconds per replay on average (2/5 faster). Cold NP1 fell 0.39%. [Inkling on the Dell](RECIPES.html#inkling-serving-on-the-dell) lost 2.39% on AgentPerf end to end and median first-token time rose 13.01% (5/5 slower). Target saves and restores took 3.54 seconds longer per replay. On [Bolt on Dell](RECIPES.html#bolt-serving-on-the-dell), AgentPerf end-to-end throughput fell 5.25% and median first-token time rose 21.18% across five pairs. All five slowed. Removing 615 registrations added 6.17 seconds to saves and restores per replay. [Muse on Dell](RECIPES.html#muse-serving-on-the-dell) increased checkpoint save time per turn by 57.30% (0/5 faster). Median time to first token rose 7.89% in AgentPerf. Bolt lost 3.42% on four-client cold prefill in the sweep. The [ten-pair retest](nemotron-3.5-bolt/rtx6000-np4-validation.csv) confirmed a 4.39% loss (adjusted p = 0.0159). [Five Dell rounds](RECIPES.html#hyperflare-on-the-dell-rtx-pro-6000) · [Checkpoint timings](nemotron-3.5-bolt/rtx6000-np4-31-33.csv)
+- Caveat: On the [single-client RTX rental](RECIPES.html#single-client-qwen4-serving-on-rtx-pro-6000), Qwen4 cold prefill fell 2.97% in the five-pair average. All five slowed. AgentPerf moved +0.23% with two faster pairs. [Transfer timings](qwen4/rtx6000-single-transfers.csv) show slower saves and faster restores. On the RTX PRO 6000 rental, [Qwen4 four-client cold prefill](RECIPES.html#four-client-qwen4-prefill-on-rtx-pro-6000) lost 4.66% (5/5 slower). [Checkpoint saves](qwen4/rtx6000-np4-transfers.csv) rose from 20.77 to 27.25 ms per call. Leave the flag off for that workload. On Spark, prompt processing saved 2.09 seconds per replay on average over five rounds. Client first-token waits fell by [2.33 seconds](RECIPES.html#first-token-savings-by-patch-and-prompt-length), including 1.76 seconds on shorter inputs. The three longest responses accounted for more than the average increase in generation time. [Turn timings](RECIPES.html#agentperf-timing-across-patches)
+
+CUDA registers a host span even when all the data moves by DMA. Registering the 69.81 MiB target checkpoint on every transfer costs more than copying the data on Spark. For batches that pass the existing range and density checks and have fewer than 128 reads of at most 128 KiB, this option uses the existing ordered copy path. Before a save, the CPU touches one byte every 4 KiB and the final byte of each destination. It leaves header gaps alone. A restore only reads host memory. The small-read kernel path is unchanged.
+
+In three Spark AgentPerf pairs with patch 31 enabled, save time fell from 31.90 to 19.98 ms per turn (-37.38%). Restore time fell from 7.85 to 2.09 ms per turn (-73.41%). Median time to first token changed by -6.23% and p95 by +0.33%. The isolated test found a consistent save benefit on reused buffers. Fresh saves split 6/12.
+
+On RTX PRO 6000, a 155-range transfer preserved payloads and gaps in both orders. Registration counts for a write and a read were two by default, two with the flag set to zero and zero with it enabled. The backend tensor tests and 521 server assertions passed both ways. All 68 full checkpoint hashes and 23 greedy chat turns matched. A 1,130-token slot saved on 0.5 restored with the flag on and produced the same continuation.
+
+Across nine more runs, all four serial response hashes matched. Draft counts and concurrent text varied even on 0.5. Every concurrent output pair observed with the flag on also occurred with the flag off or on 0.5. Independent reads verified every tensor byte in 21 saves and four restores. Against BF16 on 12 chunks of 2,048 tokens, perplexity 6.202695, mean KLD 0.076114 and top-token agreement 89.386% matched 0.5.
+
+**Four-client cold prefill on the RTX PRO 6000.** In a [fresh randomized test on Bolt](RECIPES.html#bolt-serving-on-the-dell), all ten pairs slowed. Geometric mean throughput fell 4.39% (95% interval for the loss 3.96% to 4.86%). The original five pairs follow. In each [Bolt comparison](nemotron-3.5-bolt/rtx6000-np4-31-33.csv), patch 33 avoided 44 host registrations across 36 saves and eight restores. With identical checkpoint byte counts, those transfers took 0.456 s longer on average. The 12 measured requests took 0.453 s longer. These intervals can overlap. Each row compares patch 31 → 33.
+
+| Round | Save + restore time | Aggregate input tok/s | Change | Timed phase | Full command |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 · forward | 1.164 → 1.548 s | 7,759.67 → 7,530.65 | -2.95% | 12.693 → 13.079 s | 22 → 22 s |
+| 2 · reverse | 1.276 → 1.721 s | 7,682.06 → 7,441.67 | -3.13% | 12.822 → 13.236 s | 23 → 23 s |
+| 3 · forward | 1.231 → 1.819 s | 7,715.99 → 7,355.75 | -4.67% | 12.765 → 13.390 s | 22 → 23 s |
+| 4 · reverse | 1.278 → 1.730 s | 7,664.22 → 7,412.22 | -3.29% | 12.851 → 13.288 s | 22 → 22 s |
+| 5 · forward | 1.203 → 1.615 s | 7,758.43 → 7,520.75 | -3.06% | 12.695 → 13.097 s | 22 → 22 s |
+
+Save and restore totals include registration and exclude the 12 separate full-state transfers. Command times include four warmups and round to seconds. [Inkling](inkling-2-mini/rtx6000-np4-31-33.csv) skipped just four registrations out of 44. [Muse](muse-glimmer-1.5-30b/rtx6000-np4-31-33.csv) transferred different amounts of state between builds. Check the memory path on each GPU before enabling this option.
+
+## 34. Reuse scheduler capacity for one slot
+
+**Unreleased** · `04ccd9695` · opt in with `LLAMA_SAMPLER_RESERVE_REUSE=1` and backend sampling
+
+**WikiText-2 at 512.** In the matched Spark series, 33 → 34 measured perplexity 6.172427 → 6.172427, mean KLD 0.067168 → 0.067168 nats and top-1 agreement 89.549% → 89.549% against BF16.
+
+- Other models: [Inkling on Spark](RECIPES.html#inkling-serving-on-dgx-spark) cut median AgentPerf first-token time by 1.37% (5/5 faster). SpeedBench C1 fell 0.81% (1/5 faster). [Inkling on the Dell](RECIPES.html#inkling-serving-on-the-dell) gained 1.01% end to end with 4.93% shorter median first-token waits in AgentPerf (5/5 faster). On [Bolt on Dell](RECIPES.html#bolt-serving-on-the-dell), AgentPerf end-to-end throughput gained 1.53% (4/5 faster). SpeedBench C1 changed by -0.75% (1/5 faster). [Muse on Dell](RECIPES.html#muse-serving-on-the-dell) increased SpeedBench C1 throughput by 2.83% (4/5 faster).
+- Caveat: On the single-client RTX rental, Qwen4 gained 1.94% end to end in AgentPerf and median first-token time fell 4.14% in the five-pair average. Both improved in all five. [Individual timings](qwen4/rtx6000-single-transfers.csv) · [Benchmark setup](RECIPES.html#single-client-qwen4-serving-on-rtx-pro-6000). On Spark, three long responses accounted for 5.57 of 6.46 seconds saved in generation per replay. Server prompt time fell in all five pairs. Of the [1.30 seconds saved waiting for first tokens](RECIPES.html#first-token-savings-by-patch-and-prompt-length), 1.11 came from turns below 1,024 new tokens. [Turn timings](RECIPES.html#agentperf-timing-across-patches)
+
+A sampler picks the next token. At the end of a request the server detaches it. Even a follow-up in the same chat gets a fresh sampler because the next request can have different sampling settings, random state and token history.
+
+A slot serves one active request. When the server is configured for one slot (`-np 1`), patch 34 checks whether the new sampler needs the same number of graph nodes as before. If so, it skips a second pass that plans space for the largest possible computation. It still rebuilds the actual computation with the new sampler’s inputs and honors other requests for space. A server configured for multiple slots keeps the original behavior even when only one client is active.
+
+This is an independent implementation related to [#35544](https://github.com/ggml-org/llama.cpp/pull/35544). It requires one slot and excludes training, embeddings, pipeline parallelism and MoE caching. A broader prototype lost 2.48% throughput across four RTX PRO 6000 pairs at four clients on a 16-slot server. It lost all four pairs. Spark routing logs show frequent prefix matches at four slots. Reusing a prompt and reusing workspace are separate decisions.
+
+Three AgentPerf pairs on DGX Spark brought median time to first token from 328.48 to 318.96 ms (-2.90%). End-to-end throughput changed by +1.13%. On RTX PRO 6000, four greedy pairs with identical responses saved 7.07 ms per follow-up turn. On this build, 35/36 mixed greedy outputs matched. The mixed-request trace explains the different rounding paths.
+
+**Whole build versus HyperFlare 0.7.9.** In [five sessions per engine](RECIPES.html#patch-34-and-hyperflare-on-dgx-spark) with one slot and 65,536 KV tokens, Clawma through patch 34 averaged 119.05 versus 112.13 output tok/s in AgentPerf. End-to-end means were 93.12 versus 94.81 tok/s. Both ranges overlapped. The [December 24 server timing analysis](RECIPES.html#december-24-runs-with-a-larger-hyperflare-cache) used a larger cache for HyperFlare. Even subtracting all timed state transfers left an estimated 414.84 ms of that 558.67 ms cold prefill gap.
+
+**Four-slot follow-up.** On DGX Spark the four-slot prototype cut reservation calls by 99.53%. Aggregate AgentPerf throughput moved from 133.61 to 131.42 tok/s (-1.64%). Median first-token time moved from 601.39 to 613.36 ms (+1.99%). One run had a shared prompt stall. The two pairs without the stall averaged 133.46 and 134.09 tok/s (+0.47%). Keep patch 34 limited to one slot. See the [three pairs](qwen4/spark-slot-capacity.csv) and output checks.
+
+## Changes in clawma-0.4
+
+The 0.4 tag adds the queue change and nine prefill optimizations to 0.3. All timings use Qwen4-35B-A3B NVFP4-HQ on a DGX Spark with Recipe B.
+
+**20. Server queue.**
+
+- What it does: Each MTP round yields to the queue three times. Waking a worker and waiting for it to report idle even when the queue was empty cost about 1.2 ms per round. The worker now wakes for queued work during a yield. The main thread waits only for an active callback. No flag is needed.
+- Other models: [Inkling on Spark](RECIPES.html#inkling-queue-wakeups-on-dgx-spark) gained 2.95% on AgentPerf output, 2.12% end to end and 2.55% on SpeedBench C1 (5/5 each). Generation accounted for 15.06 of the 15.13 seconds saved per replay across [840 matched turns](inkling-2-mini/spark-19-20-turns.csv). [Inkling on the Dell](RECIPES.html#inkling-serving-on-the-dell) gained 4.05% on AgentPerf output, 2.91% end to end and 1.71% on SpeedBench C1. All three improved in five of five pairs. [Five Dell rounds](RECIPES.html#hyperflare-on-the-dell-rtx-pro-6000) of four-client cold prefill measured Inkling +0.28% (2/5), Muse +0.11% (4/5), Bolt -0.55% (2/5). These short responses give the server few chances to save work during decode. The priority recommendation uses Qwen4 SpeedBench C1.
+- Caveat: [AgentPerf](RECIPES.html#queue-wakeups-and-draft-acceptance) improved in four of five pairs. The 165 shorter turns saved 4.54–8.32 seconds in every round. In pair 2 the three longest turns took 6.27 seconds longer, offsetting those savings. The standalone `llama-bench` does not load the changed server library.
+
+Disabling yields prevented queue processing during compute, so we discarded that shortcut. On the RTX PRO 6000, all three 128-token greedy completions and the draft counts matched (254 accepted out of 375). All 521 server component assertions passed. With wake on work, three requests each to `/metrics` and `/slots` returned HTTP 200 within 2 ms while a generation streamed to completion.
+
+**21–29. Prefill.** Each of the first four rows adds one CUDA change to the previous build. The next two rows check the combined gains. Subsequent rows add one optimization at a time until the final comparisons. The gated output norm builds on all four GDN changes. It fuses RMS normalization, weighting and the sigmoid gate while preserving intermediate rounding. Values are mean `llama-bench` tokens/s (sample relative standard deviation), with `-b 4096 -ub 4096 -at bf16 -fa 1 -r 2` per arm per round. RTX PRO 6000 backend tests passed 112/112 and the GDN output comparison was bit-exact.
+
+| Change | Pairs | 4,096 tokens | 8,192 tokens |
+|---|---:|---:|---:|
+| Skip zero BF16 key residuals | 4 | 5,500.0 (0.38%) to 5,535.6 (0.19%), +0.65% | 5,334.2 (0.30%) to 5,391.9 (0.09%), +1.08% |
+| Split GDN heads into three value slices when SMs would idle | 4 | 5,565.9 (0.15%) to 5,674.2 (0.22%), +1.95% | 5,393.4 (0.26%) to 5,511.6 (0.26%), +2.19% |
+| Prefetch the next chunk | 4 | 5,671.8 (0.39%) to 5,702.4 (0.42%), +0.54% | 5,517.1 (0.19%) to 5,536.9 (0.36%), +0.36% |
+| Invert the chunk matrix with half a warp per row | 4 | 5,676.7 (0.27%) to 5,699.1 (0.06%), +0.39% | 5,505.7 (0.11%) to 5,533.2 (0.27%), +0.50% |
+| Last two together vs. the three-slice kernel | 6 | 5,669.6 (0.14%) to 5,702.0 (0.29%), +0.57% | 5,512.5 (0.16%) to 5,541.6 (0.10%), +0.53% |
+| All four vs. clawma-0.3 | 6 | 5,488.6 (0.32%) to 5,724.6 (0.44%), +4.30% | 5,344.2 (0.25%) to 5,551.0 (0.20%), +3.87% |
+| Fuse the GDN gated output norm | 4 | 5,714.1 (0.24%) to 5,919.7 (0.32%), +3.60% | 5,525.6 (0.31%) to 5,720.7 (0.16%), +3.53% |
+| Fuse shared-expert sigmoid, multiply and add | 4 | 5,915.5 (0.32%) to 5,960.1 (0.24%), +0.75% | 5,713.4 (0.16%) to 5,758.3 (0.32%), +0.79% |
+| Read the BF16 attention gate in place | 4 | 5,938.8 (0.18%) to 5,999.2 (0.56%), +1.02% | 5,762.4 (0.21%) to 5,814.8 (0.19%), +0.91% |
+| Fuse BF16 RMS normalization and scaling | 4 | 5,992.3 (0.13%) to 6,038.8 (0.32%), +0.78% | 5,834.0 (0.14%) to 5,867.0 (0.37%), +0.56% |
+| Move the QSA query pad next to the cast | 4 | 6,047.6 (0.30%) to 6,044.7 (0.39%), -0.05% | 5,881.0 (0.23%) to 5,881.5 (0.24%), +0.01% |
+| Write the fused RoPE copy into the pad | 4 | 6,057.5 (0.47%) to 6,086.6 (0.28%), +0.48% | 5,856.4 (0.24%) to 5,884.8 (0.15%), +0.49% |
+| QSA padding and fusion together | 4 | 6,051.1 (0.14%) to 6,088.1 (0.22%), +0.61% | 5,867.7 (0.25%) to 5,911.0 (0.25%), +0.74% |
+| Full prefill stack vs. 0.3 | 6 | 5,497.4 (0.41%) to 6,088.3 (0.22%), +10.75% | 5,335.4 (0.18%) to 5,880.9 (1.39%), +10.22% |
+
+**How the kernels work**
+
+- **21–24.** The GDN kernel skips products with zero residuals when the keys already fit in BF16. On GB10 it splits each of 32 heads into 48, 40 and 40 value columns so 96 blocks can use all 48 SMs. Prefetching overlaps loads with computation. A half warp per row lets the triangular solve process two rows together.
+- **25.** The gated output norm normalizes, weights and gates each row in one kernel. It rounds the norm and sigmoid at the same points as the original operations.
+
+- **26.** The shared expert computes its sigmoid, product and sum with the routed experts in one kernel. The product rounds to the original type before addition. In the [cumulative sweep](PATCHES.html#cumulative-spark-measurements), all four pairs improved at 4K (+0.56%) and 8K (+0.52%). Cold 8K was flat (−0.05%). In five later warm 8K pairs, [Qwen4 on RTX PRO 6000](RECIPES.html#warm-qwen4-prefill-on-rtx-pro-6000) gained 1.07% and Spark gained 0.49%. Both improved in all five pairs. On [four-client cold prefill](RECIPES.html#four-client-qwen4-prefill-on-rtx-pro-6000), Qwen4 gained 2.14% on RTX (5/5 faster) and 0.02% on Spark (3/5). Keep this small prefill improvement in Clawma. Across five [AgentPerf pairs](RECIPES.html#agentperf-timing-across-patches), three long responses accounted for 3.44 of the 3.45 seconds saved in generation. The decode gain remains uncertain.
+- **27.** The attention gate reads the strided BF16 projection directly. This avoids a contiguous F32 copy.
+- **28.** The GDN query and key norms now apply the scale in the same kernel, rounding to BF16 before scaling. On the [Qwen4 RTX rental](RECIPES.html#four-client-qwen4-prefill-on-rtx-pro-6000), warm 8K rose 1.29% and four-client cold input throughput fell 1.92%. Both directions held in all five rounds.
+- **29.** Moving the QSA query pad next to its cast has no measurable effect alone. It lets the fused RoPE kernel write straight into the padded output. The two changes ship together. The table reports both steps and an independent comparison of the complete patch against the previous build.
+
+**Accuracy.** On an RTX PRO 6000 with Recipe B, both 0.3 and 0.4 measured perplexity 6.202695, mean KLD 0.076114 and 89.386% top-token agreement against BF16 (12 chunks of 2,048 tokens, `-b 2048 -ub 2048`). Per-fusion checks at `-b 4096 -ub 4096` also kept mean KLD unchanged at 0.080131. Compare runs with matching batch settings. The combined CUDA build passed GDN (112/112), gated norm (15/15), shared expert (17/17), strided attention gate (3/3), RMS norm family (880/880, including gated norm and fused RoPE), RoPE (714/714) and padding (39/39) checks.
+
+The two test commits cover [queue scheduling](https://github.com/joelagnel/llama.cpp/commit/efbf6116c729734cfdc3d07f89012791e6f07924) (`efbf6116c`, 521 assertions in the component suite) and [BF16 GDN prefill](https://github.com/joelagnel/llama.cpp/commit/9168e2339e592bd67fe2aef0c58f915df85808e9) (`9168e2339`, including a partial last chunk and two sequences). Neither changes inference.
+
+## Cumulative Spark measurements
+
+Each numbered column measures a build ending at that patch. A is the preceding retained build. B adds one patch to A. The dashboard plots B’s score and colors the cell by the percentage change from A. A shorter time counts as an improvement. For example, patch 3 compares 1 + 3 with 1 because 2 is retired. Release snapshots and changes in serving configuration are excluded from the patch order.
+
+The dashboard flags fewer than five runs as preliminary. Select a measurement for the median [execution time](TOOLS.html) of the benchmark and times for each run. For llama-bench, the [prompt timings](qwen4/spark-bench-samples.csv) show how much of the command each size took. A separate repeatability check is required to claim a gain or regression.
+
+The historical sweep starts with upstream `06a0bf671` and ends at 29. The matched series for 30 through 34 uses the same patch 29 source as its starting point. We verified all 2,550 build inputs at that boundary. The two series have independent timings for that build. Each change uses the preceding measurement from its own series.
+
+**Qwen4 on DGX Spark.** Each endpoint has five llama-bench commands. The figures compare the full stack and settings below with upstream. They span two sweeps, so use the adjacent pairs for individual patch effects.
+
+| Input tokens | Upstream tok/s | Patch 34 tok/s | Change |
+|---:|---:|---:|---:|
+| 512 | 2,527.22 | 3,353.19 | +32.68% |
+| 1,024 | 2,796.11 | 4,574.17 | +63.59% |
+| 4,096 | 2,978.45 | 6,100.59 | +104.82% |
+| 8,192 | 2,936.67 | 5,898.96 | +100.87% |
+
+The median [command time](qwen4/spark-elapsed.csv) was 48 s (29–61 s) upstream and 21 s (20–21 s) at patch 34. This includes model startup and warmups, which can vary with the file cache. Use the timed prompt rates above for throughput. The [server results](RECIPES.html#patch-34-and-hyperflare-on-dgx-spark) measure a different workload.
+
+- For 16, remove only the branch that fuses the reduction into the grouped GEMM. For 17, restore it. Both include the expert cache correction. These two builds separate features delivered together in one commit. Patch 18 was dropped.
+- Use NVFP4-HQ and the standard Q4_K draft with a Q8_0 output head throughout. Use unified KV, three probabilistic MTP drafts, backend sampling and a 4,096-token batch and microbatch. Enable ragged batching at 1, the 65,536-token draft vocabulary at 3 and BF16 activations at 5. Keep tracing off. Enable grouped NVFP4 at 11, dense weight caching at 13, dense MXFP8 at 15 and grouped MXFP8 at 16.
+- Run at least five sweeps for each benchmark, reversing the order on alternate passes. Each fresh single-slot server runs SpeedBench C1 (3 warmups and 10 measured prompts), one 168-turn AgentPerf replay with checkpoint timing, then cold 8k prefill (2 warmups and 12 measured requests). Run llama-bench at 512, 1,024, 4,096 and 8,192 tokens with three repetitions per size. Each invocation counts as one run. Run four-slot cold prefill separately with four clients, four warmups and twelve measured requests.
+- Preserve existing SpeedBench C4, AgentPerf ×4 and WikiText data. Those rows are outside this historical sweep. Earlier measurements below retain their original checkpoints and settings.
+
+The first sweep paused after patch 1 for the four-slot trial. The last patch 1 prefill finished at 04:18 Eastern on December 25. Patch 3 started at 06:07 on the same Spark, with the same model and sampling settings. Treat that first comparison as preliminary. The reverse and forward repeats test whether it holds without that interruption.
+
+**Cold 8K prefill.** NP1 uses one client on the local Spark. NP4 uses aggregate input throughput with four clients on a separate Spark. Each NP4 pair uses consecutive builds on that same device. Across the full stack, NP4 throughput grew from 2,460.23 to 4,365.72 tok/s (+77.45%). The largest step was patch 5, BF16 activations (+22.83%). [Five rounds](qwen4/spark-cold-np4.csv) · [1,920 requests](qwen4/spark-cold-np4-requests.csv) · [Protocol and HyperFlare comparison](RECIPES.html#four-concurrent-cold-prompts-on-dgx-spark)
+
+<!-- history400 begin -->
+**Through patch 29.** Each measurement uses five pairs. See [all 12 measurements and build trees](qwen4/spark-cumulative-01-29.csv) and [paired scores](qwen4/effects-post05.csv). Each percentage compares with the previous retained patch. Lower first-token latency is better.
+
+| Patch | Cold NP1 | Cold NP4 | SpeedBench C1 | AgentPerf output | AgentPerf end to end | AgentPerf TTFT | llama-bench 4k | llama-bench 8k |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | -0.30% | -0.58% | +0.15% | +1.31% | +0.95% | -0.66% | +0.31% | -0.06% |
+| 3 | -0.12% | +0.23% | +15.16% | +13.87% | +9.84% | +0.48% | -0.10% | +0.11% |
+| 4 | +0.20% | +0.05% | +1.99% | +0.53% | +0.61% | -1.58% | -0.05% | -0.12% |
+| 5 | +24.91% | +22.83% | -2.59% | -2.04% | +1.68% | -3.16% | +29.63% | +29.29% |
+| 6 | -0.16% | +0.10% | +0.30% | +0.95% | +1.00% | -2.70% | +0.09% | -0.07% |
+| 7 | +1.87% | +2.15% | -0.22% | -0.47% | -0.29% | +1.64% | +2.67% | +2.47% |
+| 8 | +1.94% | +1.91% | +0.13% | -0.38% | +0.06% | -0.51% | +2.14% | +2.15% |
+| 9 | +0.59% | -0.78% | +0.74% | +1.47% | +1.21% | -0.41% | +1.34% | +1.40% |
+| 10 | +4.15% | +4.35% | -1.34% | -0.82% | -0.56% | +1.00% | +5.79% | +5.28% |
+| 11 | +2.44% | +1.98% | +0.17% | -1.30% | -0.52% | -1.60% | +2.35% | +2.84% |
+| 12 | +0.28% | +0.62% | -0.57% | +0.03% | +0.03% | +0.49% | +0.16% | +0.83% |
+| 13 | +2.11% | +2.56% | +1.45% | -1.07% | -0.61% | -0.31% | +3.24% | +2.20% |
+| 14 | +2.72% | +1.08% | -1.42% | +1.74% | +1.47% | +0.13% | +2.26% | +2.65% |
+| 15 | +4.47% | +4.93% | +0.68% | +0.45% | +0.59% | +0.73% | +5.47% | +5.23% |
+| 16 | +0.89% | +0.30% | -0.85% | -1.08% | -0.83% | -0.68% | +0.73% | +0.32% |
+| 17 | +4.63% | +4.29% | +1.26% | -0.44% | +0.10% | +0.14% | +6.56% | +6.28% |
+| 19 | +5.18% | +4.73% | -0.19% | +2.80% | +2.91% | -1.69% | +3.29% | +3.02% |
+| 20 | +0.45% | +0.31% | +4.50% | +3.32% | +2.72% | -1.07% | +0.02% | +0.40% |
+| 21 | +0.40% | +0.12% | -0.14% | +0.15% | +0.00% | +0.34% | +0.73% | +0.89% |
+| 22 | +1.31% | +1.56% | +0.83% | -0.79% | -0.54% | +0.89% | +2.44% | +2.07% |
+| 23 | +0.60% | +0.86% | -0.03% | +0.19% | +0.18% | -0.46% | +0.55% | +0.51% |
+| 24 | +0.18% | -0.17% | -0.54% | +0.64% | +0.70% | -0.97% | +0.16% | +0.25% |
+| 25 | +3.53% | +3.35% | +0.48% | -0.59% | -0.16% | -0.07% | +3.63% | +3.58% |
+| 26 | +0.25% | +0.02% | +0.76% | +1.36% | +1.04% | +0.23% | +0.64% | +0.49% |
+| 27 | +0.98% | -0.34% | -0.54% | -1.86% | -1.41% | +0.32% | +0.77% | +0.75% |
+| 28 | -0.36% | +1.03% | -0.80% | +0.50% | +0.26% | +0.01% | +0.37% | +0.83% |
+| 29 | +0.78% | +1.02% | +1.28% | -0.73% | -0.37% | -0.47% | +1.28% | +0.89% |
+<!-- history400 end -->
+
+**Patches 30–34.** The [second sweep](qwen4/spark-patches-30-34.csv) starts with its own patch 29 control. Each row uses the rounds shared with the previous retained build. All metrics have five pairs. See scores and command times.
+
+| Patch | Server pairs | Cold NP1 | Cold NP4 | SpeedBench C1 | AgentPerf output | AgentPerf end to end | AgentPerf TTFT | llama-bench 4k | llama-bench 8k |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 30 | 5 | +1.57% | +1.38% | +1.63% | +0.64% | +0.82% | -1.16% | -0.14% | -0.19% |
+| 31 | 5 | -0.10% | -0.02% | -0.50% | +0.35% | +2.22% | -12.24% | +0.20% | +0.25% |
+| 33 | 5 | -0.53% | +0.65% | -0.52% | -0.60% | +0.22% | -5.23% | -0.10% | -0.12% |
+| 34 | 5 | +1.43% | -0.27% | +1.52% | +2.46% | +2.32% | -2.72% | -0.05% | -0.09% |
+
+## Benchmark changes by patch
+
+Continuous graphs · [Earlier comparisons](qwen4/effects-0.5.csv) · [New comparisons](qwen4/effects-post05.csv) · [Configuration ledger](RECIPES.html)
+
+Commit IDs under the tagged releases identify the builds measured at the time. The current stack folds the cache correction into patch 15. The [retest](PATCHES.html#dense-mxfp8-accuracy-retest) appears under patch 15 in the dashboard. The current chart omits it as a separate column.
+
+This table preserves the original DGX Spark comparisons. For newer results with fixed settings, see the [cumulative sweep](PATCHES.html#cumulative-spark-measurements). Rates are tokens per second except for checkpoint save time per turn (31 and 33) and median time to first token (34), both in milliseconds. Lower times are better. A dash means the absolute rate or independent measurement was unavailable. The [summary](PATCHES.html#summary) gives the switches, authors and accuracy results.
+
+Use the baseline on the same row. The model weights, prompts and settings changed during development. An improvement relative to a control can coexist with a lower rate than in an earlier session. Early measurements use rounded rates. Patches 12–13 and 16–17 share measurements. Count each group once.
+
+| Patch | Test | Before | After | Change | Evidence | Why |
+|---|---|---:|---:|---:|---|---|
+| 1 · Ragged batches | SpeedBench C4 | 91.40 | 168.50 | +84.35% | C16 +24.16% and AgentPerf ×4 +1.58% | Batch unequal sequence lengths together so GDN can process more active requests per step. |
+| 3 · Draft vocabulary | — | — | — | — | Part of the early server stack | Score a smaller vocabulary for the draft model to reduce each proposal’s cost. |
+| 4 · NVTX ranges | NVTX tracing | — | — | — | Profiling only | Attribute prefill time to individual graph operations before optimizing them. |
+| 5 · BF16 activations | Cold 8k | 2,371.00 | 2,907.00 | +22.61% | Q4_K_XL with ubatch 2048 | Use BF16 tensor cores for prefill while keeping the quantized weights. |
+| 6 · Ragged check | Unified KV | — | — | — | Correctness only | Initialize the KV setting before deciding whether to use ragged batches. |
+| 7 · HC post and norm | llama-bench 8k | — | — | +2.10% | Median of three sessions | Avoid writing and rereading the combined hyper-connection output before normalization. |
+| 8 · HC up and gate | llama-bench 8k | — | — | +1.60% | Reported kernel result | Compute the gate alongside the HC up projection to avoid a separate pass. |
+| 9 · Coalesced concat | llama-bench 8k | — | — | +1.20% | 7–9 together gained 6.0% at 8k | Read transposed inputs in contiguous groups to use memory bandwidth better. |
+| 10 · Dense cuBLAS | llama-bench 8k | 3,822.00 | 4,007.00 | +4.84% | Published rounded rates | Use cuBLAS for large dense batches where direct quantized multiplication was slower. |
+| 11 · Grouped NVFP4 | llama-bench 8k | 4,254.00 | 4,367.00 | +2.66% | Published rounded rates | Batch expert projections together to improve tensor core utilization during prefill. |
+| 12 · Overlapped HC loads | llama-bench 8k | 5,314.00 | 5,355.00 | +0.77% | Against dedicated revert | Fetch the next HC tile while the current tile is multiplying. |
+| 13 · Dense weight cache | llama-bench 8k | 4,313.00 | 4,451.00 | +3.20% | 12 and 13 together | Convert dense weights once to avoid repeating conversion on every prefill. |
+| 14 · Single-pass HC | llama-bench 8k | 4,513.50 | 4,625.00 | +2.47% | Published rounded rates | Read the residual stream once for combination, normalization and injection. |
+| 15 · Dense MXFP8 | llama-bench 8k | 4,617.00 | 4,845.00 | +4.94% | Original cache. [Retest](PATCHES.html#dense-mxfp8-accuracy-retest) +0.11% at 8k, PPL 7.117 → 6.172 at 512 | Speed up dense projections and reuse only the same input tensor. See the accuracy retest below. |
+| 16 · Grouped MXFP8 | llama-bench 8k | 4,858.50 | 5,178.50 | +6.59% | Original joint test of 16 and 17. [Separate results](RECIPES.html#separating-grouped-mxfp8-from-the-weighted-reduction) | Batch Q8_0 and Q6_K expert projections using MXFP8 on Blackwell. |
+| 17 · Expert reduction | llama-bench 8k | 4,858.50 | 5,178.50 | +6.59% | Original joint test of 16 and 17. [Separate results](RECIPES.html#separating-grouped-mxfp8-from-the-weighted-reduction) | Reduce the expert outputs within the grouped operation to avoid another pass. |
+| 18 · Overlapped MoE loads | llama-bench 8k | 5,352.00 | 5,352.00 | +0.00% | Dropped after revert test | Test loading more expert rows in parallel. Dropped after the revert showed no gain. |
+| 19 · BF16 convolution | llama-bench 8k | 5,185.50 | 5,345.50 | +3.09% | Server control ran slowly | Avoid separate convolution state conversion and copying. |
+| 20 · Queue yield | — | — | — | — | [Individual replay](RECIPES.html#queue-wakeups-and-draft-acceptance) and original 0.4 server suite | Stop waking the worker for every yield during speculative decoding. |
+| 21 · Skip zero residuals | llama-bench 8k | 5,334.19 | 5,391.92 | +1.08% | Four interleaved pairs. [AgentPerf end to end, forward +1.02%, reverse +4.70%](RECIPES.html#gdn-prefill-and-draft-acceptance). | Skip residual work when BF16 keys have no residual to process. |
+| 22 · GDN value slices | llama-bench 8k | 5,393.40 | 5,511.63 | +2.19% | Four interleaved pairs. [AgentPerf end to end, forward -3.00%, reverse -3.55%](RECIPES.html#gdn-prefill-and-draft-acceptance). | Split GDN work across more blocks when whole heads leave GPU cores idle. |
+| 23 · GDN prefetch | llama-bench 8k | 5,517.08 | 5,536.95 | +0.36% | Four interleaved pairs. [AgentPerf end to end, forward +2.22%, reverse +4.02%](RECIPES.html#gdn-prefill-and-draft-acceptance). | Hide part of the next GDN chunk’s load time behind computation. |
+| 24 · Half-warp inverse | llama-bench 8k | 5,505.66 | 5,533.24 | +0.50% | Four interleaved pairs. [AgentPerf end to end, forward -1.28%, reverse -2.76%](RECIPES.html#gdn-prefill-and-draft-acceptance). | Use fewer threads per matrix row to process more rows concurrently. |
+| 25 · Gated output norm | llama-bench 8k | 5,525.64 | 5,720.68 | +3.53% | Four interleaved pairs. [AgentPerf end to end, forward +1.41%, reverse +1.22%](RECIPES.html#agentperf-prompt-time-on-patches-25-to-29). | Normalize and gate the GDN output together to save intermediate traffic. |
+| 26 · Shared expert | llama-bench 8k | 5,713.43 | 5,758.32 | +0.79% | Four interleaved pairs. [AgentPerf end to end, forward +0.57%, reverse +0.01%](RECIPES.html#agentperf-prompt-time-on-patches-25-to-29). | Combine the shared expert gate, multiply and addition into one pass. |
+| 27 · Attention gate | llama-bench 8k | 5,762.41 | 5,814.75 | +0.91% | Four interleaved pairs. [AgentPerf end to end, forward +1.44%, reverse -0.66%](RECIPES.html#agentperf-prompt-time-on-patches-25-to-29). | Read the BF16 gate directly and avoid expanding it to a separate FP32 tensor. |
+| 28 · BF16 norm and scale | llama-bench 8k | 5,834.03 | 5,866.97 | +0.56% | Four interleaved pairs. [AgentPerf end to end, forward -3.64%, reverse +1.18%](RECIPES.html#agentperf-prompt-time-on-patches-25-to-29). | Apply the scale while normalizing to remove an intermediate tensor. |
+| 29 · QSA pad and RoPE | llama-bench 8k | 5,867.65 | 5,910.97 | +0.74% | Both QSA steps together. [AgentPerf end to end, forward +1.06%, reverse -2.40%](RECIPES.html#agentperf-prompt-time-on-patches-25-to-29). | Write the rotated query into its padded destination and avoid a second copy. |
+| 30 · MTP cache update | Cold 8k | 4,697.29 | 4,767.81 | +1.50% | SpeedBench C=1 +1.96% | Update the draft cache without computing discarded output logits. |
+| 31 · Reuse checkpoint buffers | Checkpoint save per turn | 46.94 | 29.16 | −37.87% | Opt-in, median AgentPerf TTFT −13.28% | Keep released checkpoint buffers available to avoid allocating them again on each save. |
+| 33 · Pageable copies | Checkpoint save per turn | 31.90 | 19.98 | -37.38% | Opt-in after 0.5, restore -73.41% | Avoid registering host memory when every transfer in the batch can use DMA. |
+| 34 · Sampler reserve | AgentPerf median TTFT (ms) | 328.48 | 318.96 | -2.90% | Three pairs | Spend less time setting up the next request on a one-slot server by reusing space already reserved. |
+
+### Server comparisons
+
+These percentages come from each build’s own server comparison. The results for 7–19 use historical single comparisons. Patch 19 had an unusually slow control. For [20–29](PATCHES.html#changes-in-clawma-04) the server suite ran on the complete release. Small differences in sampled throughput can reflect run-to-run variation.
+
+| Patch or group | Cold 8k | SpeedBench C=1 | AgentPerf output | AgentPerf end to end | AgentPerf median TTFT ↓ |
+|---|---:|---:|---:|---:|---:|
+| 7–9 · HC fusions and concat | +3.82% | +0.71% | +0.03% | +0.03% | +3.24% |
+| 10 · Dense cuBLAS | +4.50% | +0.29% | +3.05% | +2.47% | +2.66% |
+| 11 · Grouped NVFP4 | +1.80% | −0.24% | −1.45% | −0.95% | +0.09% |
+| 12–13 · HC loads and dense cache | +3.48% | −0.02% | −0.42% | +0.15% | −0.43% |
+| 14 · Single-pass HC | +3.19% | +0.46% | +3.13% | +2.43% | +2.31% |
+| 15 · Dense MXFP8 | +4.45% | +2.70% | −1.09% | −0.69% | +0.43% |
+| 16–17 · Grouped MXFP8 and reduction | +6.11% | +0.36% | +1.10% | +1.63% | −2.08% |
+| 19 · BF16 conv state | +6.90% | +1.10% | +6.07% | +5.20% | −0.78% |
+| 20–29 · 0.4 vs. 0.3 | +10.55% | +1.83% | +1.71% | +2.56% | −3.21% |
+| 30 · MTP cache | +2.21% | +2.42% | +0.63% | +1.03% | -2.54% |
+| 31 · Checkpoint buffer reuse | -0.35% | -0.69% | -0.39% | +1.44% | -11.33% |
+| 33 · Pageable copies | -1.02% | -0.23% | -0.97% | -0.03% | -5.24% |
+| 34 · Sampler reserve | +1.72% | +1.71% | +3.99% | +3.54% | -2.81% |
+
+These historical rows for 30 through 34 use the first three rounds of the matched Spark series with the same setup for each server. Earlier experiments in the individual patch notes use their original controls.
+
+See the RTX PRO 6000 comparison for AgentPerf data on 0.4, 30, 31 and 0.5.
+
+## Inventory
+
+Record each proposal here with its source and status. For every numbered patch, keep the [source and related work](PATCHES.html#summary) current.
+
+| Patch | Source | Status | Details |
+|---|---|---|---|
+| Ragged ubatches for GDN hybrid models | [#32337](https://github.com/ggml-org/llama.cpp/pull/32337) | Applied | [1](PATCHES.html#1-ragged-ubatches-for-gdn-hybrid-models) |
+| Reduced draft LM head | [#31031](https://github.com/ggml-org/llama.cpp/pull/31031) | Applied | [3](PATCHES.html#3-reduced-draft-lm-head-trimmed-draft-vocabulary) |
+| NVTX ranges per graph node | Clawma | Applied | [4](PATCHES.html#4-nvtx-ranges-per-graph-node) |
+| BF16 activations | [#33975](https://github.com/ggml-org/llama.cpp/pull/33975) | Applied | [5](PATCHES.html#5-bf16-activations) |
+| Unified KV initialization before the ragged check | Clawma | Applied | [6](PATCHES.html#6-initialize-unified-kv-before-checking-ragged-batching) |
+| #32004, #32009, #33868, #30685, #31927, #32137, #33682, #33473, #34267, #33963, #33000, #33600, #33618, #34386 | see link | In upstream at the base | list |
+| Fused gate/up MMQ writes the quantized src1 of the down projection | [#34719](https://github.com/ggml-org/llama.cpp/pull/34719) | Candidate, not applied | C1 |
+| Prompt context checkpoints during prefill | [#34087](https://github.com/ggml-org/llama.cpp/pull/34087) | Candidate, not evaluated | +41% prompt tok/s and -25% TTFT in multi-turn SpeedBench on a Spark upstream; conflicts with ragged batching |
+| Pipelined quantized MoE MMQ | [#34310](https://github.com/ggml-org/llama.cpp/pull/34310) | Measured, not applied | Measured on Recipe B |
+| Fused gated RMS norm of the GDN layers | [#34808](https://github.com/ggml-org/llama.cpp/pull/34808) | Measured, not applied | Measured on Recipe B |
+| Native tiling for NVIDIA MoE MMQ | [#33351](https://github.com/ggml-org/llama.cpp/pull/33351) | Measured, not applied | Measured on Recipe B |
+| Skip the scheduler reserve when the backend sampler chain fits | [#35544](https://github.com/ggml-org/llama.cpp/pull/35544) | PR not applied | [Patch 34](PATCHES.html#34-reuse-scheduler-capacity-for-one-slot) measures an independent single-slot implementation |
+| Transparent huge pages for state buffers | Clawma | Rejected for slow saves | Isolated copies and server results |
+| Reused host blocks for context checkpoints | [#34252](https://github.com/ggml-org/llama.cpp/pull/34252) | Separate from Clawma patch 31 | [Reusing released buffers](PATCHES.html#reusing-released-buffers) |
+| FlashInfer kernels (attention, GDN prefill, sampling, fused MoE) | none | Dropped after study | Tried and not carried |
+| Fused hc_post + RMS_NORM -> MUL: the combine writes the new residual and the next hc_mix norm in one pass | Clawma | Applied, always on | [7](PATCHES.html#7-fused-hc_post-and-the-next-hc_mix-norm) |
+| Fused hc_up matmul + gated HC_PRE: the stream gate is never written | Clawma | Applied, always on | [8](PATCHES.html#8-fused-hc_up-matmul-and-gated-hc_pre) |
+| Coalesced concat along dim 0 of a transposed source (GDN conv input) | Clawma | Applied, always on | [9](PATCHES.html#9-coalesced-concat-of-a-transposed-source) |
+| cuBLAS instead of MMQ for dense quantized matmuls of 2,048+ tokens on sm_12x | Clawma | Applied, always on, **TBD**: heuristic threshold, revisit before upstreaming | [10](PATCHES.html#10-tbd-cublas-for-large-dense-quantized-matmuls) |
+| cuBLAS for the MoE experts as well | Clawma | Rejected: prefill -46% | [10](PATCHES.html#10-tbd-cublas-for-large-dense-quantized-matmuls) |
+| NVFP4 experts with Q4_K / Q8_0 dense layers (hybrid GGUFs), with sections 7 to 9 | weights | Rejected: prefill unchanged, KLD 0.083 to 0.101 | [10](PATCHES.html#10-tbd-cublas-for-large-dense-quantized-matmuls) |
+| NVFP4-HQ weights (FP4 activations) instead of UD-Q4_K_XL | weights | Deployed: server 8k prefill +5%, `llama-bench` prefill +7%, decode +3%; KLD 0.036 -> 0.064 accepted; AA battery GREEN for the clawma-0.3 configuration (Stage 0 and 1) | qwen4/RESULTS.md |
+| Pack Q8_0 weights for the HC up projection | Clawma | Spark 8K +0.65%. Keep the original layout. | Paired measurements |
+| Overlapped loads (register prefetch, ldmatrix, cp.async) in the fused hc_up matmul of section 8 | Clawma | Applied, always on; A/B against its revert +0.8% | [12](PATCHES.html#12-overlapped-loads-in-the-fused-hc_up-matmul) |
+| Cache of the BF16 weights the cuBLAS path converts (`GGML_CUDA_DENSE_WEIGHT_CACHE=1`) | Clawma | Applied, opt-in, deployed | [13](PATCHES.html#13-cache-of-the-converted-weights-of-the-cublas-path) |
+| Fused hc_up matmul reading the BF16 copy of W_up from the weight cache (two-stage `cp.async` pipeline, no dequantization) | none (experiment) | Rejected: `llama-bench` 8k 4,483 / 4,479 vs 4,512 / 4,478 tok/s, same perplexity; the q8_0 dequantization is not what limits the kernel in the model | [12](PATCHES.html#12-overlapped-loads-in-the-fused-hc_up-matmul) |
+| cuBLAS output padded to 16-byte rows (the 260-row hc down/inject matmul runs an `align2` kernel) | none (experiment) | Rejected: 418 vs 423 us, no change; that matmul already runs near its bandwidth floor in the model | [12](PATCHES.html#12-overlapped-loads-in-the-fused-hc_up-matmul) |
+| NVFP4 expert down weights on the grouped GEMM (`GGML_CUDA_NVFP4_GROUPED_MIN_K=512`) | weights | Rejected: the hybrid GGUF with NVFP4 down weights prefills no faster grouped (8k 4,314 / 4,385 vs 4,467 / 4,078 tok/s with the down projection on MMQ), and `llama-quantize` cannot write NVFP4 (it needs a per-tensor weight scale) | [13](PATCHES.html#13-cache-of-the-converted-weights-of-the-cublas-path) |
+| `-b 8192 -ub 8192` | llama-bench flags | UD-Q4_K_XL prefill −1.7% at 8k and −1.4% at 16k. NVFP4-HQ untested at this batch size. | RECIPES.md |
+| MoE MMQ tiles sized to each expert's tokens (one weight pass per expert) | Clawma | Candidate, design | C5 |
+| MoE MMQ tile width 64, 96 or 112 instead of 128 | none (experiment) | Rejected: no change or slower | C5 |
+| Single-pass hyper-connection step: the combine, the norm statistics and the down/inject matmul in one pass, `xn` never written, section 8 rebuilds it from the residual (was candidate C4) | Clawma | Applied, always on | [14](PATCHES.html#14-single-pass-hyper-connection-step) |
+| First version of 14: one block per 32 tokens and all four streams, no reduce kernel | none (experiment) | Rejected: `llama-bench` prefill -0.5% to -1.3%; the weights are re-read from L2 for every 32 tokens | [14](PATCHES.html#14-single-pass-hyper-connection-step) |
+| MXFP8 x MXFP8 cuBLASLt GEMMs for the dense matmuls (`GGML_CUDA_DENSE_MXFP8=1`) | Clawma | Applied, opt-in, deployed 2026-12-23 (mean KLD 0.0644 -> 0.0755); AA battery GREEN with 16 and 17 | [15](PATCHES.html#15-mxfp8-dense-matmuls-opt-in) |
+| Grouped MXFP8 x MXFP8 CUTLASS GEMM for the Q8_0 and Q6_K experts (`GGML_CUDA_MXFP8_GROUPED=1`) | Clawma | Applied, opt-in, deployed (with 17) | [16](PATCHES.html#16-grouped-mxfp8-gemm-for-the-other-expert-weights-opt-in) |
+| MoE weighted reduction read straight from the grouped GEMM rows | Clawma | Applied, on with 16, deployed | [17](PATCHES.html#17-moe-weighted-reduction-fused-into-the-grouped-gemm) |
+| Grouped MXFP8 down projection with the scatter epilogue | none (experiment) | Superseded by 17: `llama-bench` 8k +0.1% to +0.7%, the scatter ate the GEMM gain | [16](PATCHES.html#16-grouped-mxfp8-gemm-for-the-other-expert-weights-opt-in) |
+| MXFP8 dense matmuls quantizing src1 for every matmul (no reuse) | none (experiment) | Superseded: `llama-bench` 8k +2.9% to +3.3%; the 616 quantize calls cost 56 ms per ubatch | [15](PATCHES.html#15-mxfp8-dense-matmuls-opt-in) |
+| Loads of up to 8 slots in flight together in the fused MoE reduction of 17 | Clawma | Rejected after an A/B: `llama-bench` 4k -0.1%, 8k 0.0% (4 interleaved rounds); not in clawma-0.3 | [18](PATCHES.html#18-loads-of-the-fused-moe-reduction-in-flight-together) |
+| Conv-state fusion (cast, concat, store, `ssm_conv`, SILU) with BF16 activations, plain and replay graphs | Clawma | Applied, always on | [19](PATCHES.html#19-conv-state-fused-with-bf16-activations) |
+| Grouped NVFP4 and MXFP8 GEMMs only for weights in a weights buffer (stale converted weights with `--cpu-moe`) | Clawma | Applied, fix | [11](PATCHES.html#11-cutlass-grouped-gemm-for-the-nvfp4-experts) |
+| `-cram 0 -ctxcp 0` (no host prompt cache, no context checkpoints) | server flags | Rejected: AgentPerf -64% | C3 |
+| Pinned host pool for prompt-cache saves | [#34886](https://github.com/ggml-org/llama.cpp/pull/34886) | Candidate, not measured | DEADENDS.md |
+| Adjacent up and gate groups for each NVFP4 expert | none (experiment) | Rejected on RTX PRO 6000 | 4k +0.09%, 8k -0.10% |
+| Load adjacent weight words across lanes in fused NVFP4 gate/up | none (experiment) | Rejected on RTX 5090, kernel +13.50% | 16-client profile and replay |
+| Direct tiling for routed Q8_0 and Q6_K down projections | none (experiment) | Deferred after three GPU comparisons and an RTX PRO 6000 server replay | Expert routing |
+| Scheduler context sizing | [#31274](https://github.com/ggml-org/llama.cpp/pull/31274) | Outside 0.4, AgentPerf end to end +1.38% alone on RTX PRO 6000 | Four builds |
+| CUTLASS grouped GEMM for NVFP4 experts | Clawma | Applied, opt-in (`GGML_CUDA_NVFP4_GROUPED=1`), deployed; dropped on 2026-12-21 for an accuracy gap that turned out to be the FP4 activations | [11](PATCHES.html#11-cutlass-grouped-gemm-for-the-nvfp4-experts) |
+| Hyper-connection norm alias / fused `hc_post` + norm (earlier attempt, F32 at `-ub 2048`) | Clawma | Dropped; superseded by [7](PATCHES.html#7-fused-hc_post-and-the-next-hc_mix-norm) | Tried and not carried |
+| Adaptive MTP draft length | upstream option | Dropped | Tried and not carried |
+| Host top-k sampling fast path | Clawma | Dropped | Tried and not carried |
+| Wake the queue worker only for pending work | Clawma | Included in 0.4, [`dfe0106ab`](https://github.com/joelagnel/llama.cpp/commit/dfe0106aba87d350687d2d7405517dfcf3bf403f) | [20](PATCHES.html#changes-in-clawma-04) |
+| Skip zero BF16 key residuals | Clawma | Included in 0.4, [`bde3762df`](https://github.com/joelagnel/llama.cpp/commit/bde3762df1847061baca4b187b917cfc84f681fa) | [21](PATCHES.html#changes-in-clawma-04) |
+| Split GDN heads into three value slices | Clawma | Included in 0.4, [`9d854642b`](https://github.com/joelagnel/llama.cpp/commit/9d854642b33ff3fcf2dd7f5e4181257d4fa4747b) | [22](PATCHES.html#changes-in-clawma-04) |
+| Prefetch the next GDN chunk | Clawma | Included in 0.4, [`9d0c32ad6`](https://github.com/joelagnel/llama.cpp/commit/9d0c32ad6d2e3bb089a8952201a80457a968dcac) | [23](PATCHES.html#changes-in-clawma-04) |
+| Invert the GDN chunk matrix with half a warp per row | Clawma | Included in 0.4, [`395afa011`](https://github.com/joelagnel/llama.cpp/commit/395afa01198d41e0b63935dcd768efe29f96a341) | [24](PATCHES.html#changes-in-clawma-04) |
+| Fuse the GDN gated output norm | Clawma | Included in 0.4, [`e9c10c77c`](https://github.com/joelagnel/llama.cpp/commit/e9c10c77cbbb06ad73657a7ae7d61fc2ff76f750) | [25](PATCHES.html#changes-in-clawma-04) |
+| Fuse shared-expert sigmoid, multiply and add | Clawma | Included in 0.4, [`01da0f368`](https://github.com/joelagnel/llama.cpp/commit/01da0f368f6d9448700912f3eb854adc3ccdab23) | [26](PATCHES.html#changes-in-clawma-04) |
+| Read the BF16 attention gate in place | Clawma | Included in 0.4, [`e8f1d70b9`](https://github.com/joelagnel/llama.cpp/commit/e8f1d70b9c1f96c43dff2c96221b7a30e74c4881) | [27](PATCHES.html#changes-in-clawma-04) |
+| Fuse BF16 RMS normalization and scaling | Clawma | Included in 0.4, [`7d64f8733`](https://github.com/joelagnel/llama.cpp/commit/7d64f873321beebc8e8afe4e7aedfcc1de61ea3c) | [28](PATCHES.html#changes-in-clawma-04) |
+| Combine QSA padding and the RoPE copy | Clawma | Included in 0.4, [`61b30e9e1`](https://github.com/joelagnel/llama.cpp/commit/61b30e9e115e708a0d17efa17b5057f91dfc37c2) | [29](PATCHES.html#changes-in-clawma-04) |
+| Skip unused MTP outputs during cache updates | Clawma | Included in 0.5, `84ee08d09` | [30](PATCHES.html#30-skip-unused-mtp-outputs-during-cache-updates) |
+| Reuse target checkpoint buffers | Clawma | Included in 0.5, opt-in, `81006d69d` | [31](PATCHES.html#31-reuse-target-checkpoint-buffers) |
+| Skip host registration for DMA batches | Clawma | Unreleased, opt-in, `7b9153594` | [33](PATCHES.html#33-skip-host-registration-for-dma-batches) |
+| Reuse scheduler capacity for one slot | Clawma | Unreleased, opt-in, `04ccd9695` | [34](PATCHES.html#34-reuse-scheduler-capacity-for-one-slot) |
+| Requantize the MTP output head from Q8_0 to Q4_K | Draft file | Optional, tested on 0.4 and patch 30 | Measurements and command |
+| Disable yields | none (experiment) | Diagnostic only | [Queue comparison](PATCHES.html#changes-in-clawma-04) |
+| Move the QSA pad alone | none (experiment) | Neutral, included only with the RoPE fusion | [29](PATCHES.html#changes-in-clawma-04) |
+| Avoid unnecessary speculative sampler snapshots | [#33379](https://github.com/ggml-org/llama.cpp/pull/33379) | Deferred | Clone and free together took 0.007 ms per 27.47 ms round on 0.4. Review RNG correctness separately. |
+| BF16 GDN decode prologue | [#34787](https://github.com/ggml-org/llama.cpp/pull/34787) | Rejected after four pairs | Time per round fell only 0.05% |
+| Round KV width to 2,048 tokens | Clawma | Rejected | Graph reuse alone did not justify larger buffers. |
+| Keep CUDA graph executables across topology changes | [#34631](https://github.com/ggml-org/llama.cpp/pull/34631) | Deferred | Little time in graph recreation outside GPU spans |
+| Skip early checkpoints | [#35473](https://github.com/ggml-org/llama.cpp/pull/35473) | Deferred | Only three saves below 1,024 tokens in a 0.5 replay |
+| Merge a short user message with the last four prompt tokens | Clawma | Rejected on RTX PRO 6000 | Chat output changed despite identical WikiText scores. |
+| Widen the fused NVFP4 gate/up tile to 16 columns | Clawma | Rejected on both RTX cards | Rotating weights erased the benefit. |
+| Short prefill batches in the HC down projection | Clawma | Prototype on RTX PRO 6000 | 48-token tile cut isolated time 39.74–46.07% on 48 SMs for 64–512 tokens. Full model on 188 SMs gained 6.02–10.38% below 512 with tile 96. Tile 48 added 3.62–5.51% at 64–512. AgentPerf median TTFT -2.80%, output +0.47%, end to end +0.76%. |
+| Huge pages for full RAM cache entries only | Clawma | Prototype on RTX PRO 6000 | Cold 8k one-token HTTP time −8.22%, full save time −49.96%, partial saves +1.13%. AgentPerf p95 -8.61%, end to end -0.33%. Spark pending. |
+| Prepare an idle buffer before the next save | Clawma | Prototype on RTX PRO 6000 | Spare buffer moved minor faults outside target saves. All 449 hashes matched. Median TTFT -4.30%, p95 -9.05%, end to end +0.95%. |
+| Avoid rewriting a just-restored target checkpoint | Clawma | Prototype on RTX PRO 6000 | Four pairs on patch 35 skipped 155 of 449 target saves. Median AgentPerf TTFT -5.32%, p95 -0.42%, output -0.67%, end to end +0.54%. Spark comparison pending. |
+
+## Summary
+
+[Explore the interactive dashboard](index.html) · How to load the measurements
+
+Continuous measurements with column medians and per-benchmark heat
+
+The full column shows the median gain across standalone rate and timing tests. The inset shows the individual benchmark, including shared comparisons. The [chart guide](TOOLS.html#benchmark-charts) explains how to read different sample counts, grouped runs and missing values.
+
+Paired changes through 0.5
+
+View as a compact matrix
+
+The [matrix notes](TOOLS.html#benchmark-charts) identify the controls and grouped changes. A dash marks an unmeasured metric. Throughput and latency can move in opposite directions.
+
+For patches 20–29, the original 0.4 server suite measured the whole group. The [cumulative Spark sweep](PATCHES.html#cumulative-spark-measurements) shows each patch against its predecessor.
+
+**Prior work checked December 25, 2026.** A port uses the linked contributor’s code. Clawma marks a local implementation. Links identify related work or the upstream operation it extends. When work overlaps, **keep the Clawma patch merged** until we have discussed it with the other contributors and verified the alternative on the same workload for accuracy and performance.
+
+| # | Patch | Source and related work | Original author | Switch | Measured effect (DGX Spark GB10, Qwen4-35B-A3B) | Accuracy |
+|---|---|---|---|---|---|---|
+| 1 | Ragged ubatches for GDN hybrid models | Port of [#32337](https://github.com/ggml-org/llama.cpp/pull/32337) · ragged GDN batches | Aman Gupta (am17an) | `LLAMA_RAGGED=1` + `-kvu` | SpeedBench C=4 aggregate 91.4 -> 168.5 tok/s (+84%), C=16 218.1 -> 270.8 (+24%) | logits unchanged |
+| 3 | Reduced draft LM head | Port of [#31031](https://github.com/ggml-org/llama.cpp/pull/31031) · reduced draft head | Pranesh Gonegandla | `--spec-draft-vocab FILE` | See the [cumulative sweep](PATCHES.html#cumulative-spark-measurements) | Target logits unchanged. Draft acceptance varies across replays. |
+| 4 | NVTX range per graph node | Clawma · [NVIDIA NVTX](https://github.com/NVIDIA/NVTX) ranges per graph node | Joel Fernandes | `GGML_CUDA_NVTX=1` | off by default, no effect | no numerical change |
+| 5 | BF16 activations | Port of [#33975](https://github.com/ggml-org/llama.cpp/pull/33975) · BF16 activations with local gate fixes | Anuj Jalota (anujj) | `--act-type bf16` | cold 8k prefill 2,371 -> 2,907 tok/s at `-ub 2048` (+23%); 3,406 with NVFP4 weights | mean KLD 0.0202 (1.09x the noise floor) |
+| 6 | Initialize unified KV before the ragged check | Clawma · fixes initialization in the [#32337](https://github.com/ggml-org/llama.cpp/pull/32337) port | Joel Fernandes | `LLAMA_RAGGED=1` and `-kvu` | Correctness fix. See the [cumulative sweep](PATCHES.html#cumulative-spark-measurements). | Uses the configured batching mode |
+| 7 | Fused hc_post and the next hc_mix norm | Clawma · extends the [#33707](https://github.com/ggml-org/llama.cpp/pull/33707) HC post fusion through the next norm | Joel Fernandes | always on (CUDA) | 8k prefill +1.5% to +2.7%, decode unchanged | bit-identical |
+| 8 | Fused hc_up matmul and gated HC_PRE | Clawma · [#34207](https://github.com/ggml-org/llama.cpp/pull/34207) computes HC gates in place. We fuse the up projection too. | Joel Fernandes | always on (CUDA, 64+ tokens) | 8k prefill +1.2% to +1.6% on top of 7, decode unchanged | mean KLD 0.0384 -> 0.0368 |
+| 9 | Coalesced concat of a transposed source | Clawma · same 32×32 transpose as open [#34200](https://github.com/ggml-org/llama.cpp/pull/34200) | Joel Fernandes | always on (CUDA) | 8k prefill +1.2% to +2.2%; with 7 and 8, +6.0% (8k) and +6.7% (4k) | exact copy |
+| 10 | cuBLAS for large dense quantized matmuls (**TBD**) · [**★ Upstream priority**](PATCHES.html#upstream-priorities) | Clawma · [#35247](https://github.com/ggml-org/llama.cpp/pull/35247) tunes cuBLAS dispatch on SM80. We target SM12x. | Joel Fernandes | always on (sm_12x, 2,048+ tokens) | Original 8k prefill gain over patch 9 was 4.8% to 5.8%. | mean KLD 0.0370 -> 0.0363 |
+| 11 | CUTLASS grouped GEMM for the NVFP4 experts | Clawma · open [#26704](https://github.com/ggml-org/llama.cpp/pull/26704) uses CUTLASS for dense NVFP4. We group experts. | Joel Fernandes | `GGML_CUDA_NVFP4_GROUPED=1`, build option (sm_120/121) | Original NVFP4-HQ test gained 1.8% on server 8k prefill, 2.7% on `llama-bench` 8k and 3.0% at 4k. | mean KLD 0.0645 -> 0.0636 |
+| 12 | Overlapped loads in the fused hc_up matmul | Clawma · overlaps loads in patch 8. Related HC kernel in [#34207](https://github.com/ggml-org/llama.cpp/pull/34207). | Joel Fernandes | always on (CUDA, 64+ tokens) | kernel 778 -> 671 us at 4,096 tokens (-14%); `llama-bench` 4k and 8k +0.8% against its revert | same arithmetic |
+| 13 | Cache of the converted weights of the cuBLAS path | Clawma · caches the GPU weight conversion described in [#1065](https://github.com/ggml-org/llama.cpp/pull/1065) | Joel Fernandes | `GGML_CUDA_DENSE_WEIGHT_CACHE=1` | The original joint test of 12 and 13 gained 3.5% in server 8k prefill (3,524 → 3,647 tok/s) and 2.8% to 3.7% in `llama-bench` 8k. | identical (same perplexity) |
+| 14 | Single-pass hyper-connection step | Clawma · combines the residual, norm and projection around the [#34052](https://github.com/ggml-org/llama.cpp/pull/34052) HC ops | Joel Fernandes | always on (CUDA, BF16 streams, 64+ tokens) | server 8k prefill +3.2% (3,655 -> 3,771), `llama-bench` 8k +2.1% to +2.8%, decode unchanged | mean KLD vs BF16 0.0636 -> 0.0644 (+/- 0.0017) |
+| 15 | Dense MXFP8 with [tensor identity check](PATCHES.html#dense-mxfp8-accuracy-retest) `332085572` | Clawma · native MXFP8 in [#26157](https://github.com/ggml-org/llama.cpp/pull/26157) (CPU) and the [CUDA fork](https://github.com/michaelw9999/llama.cpp/blob/7a493c0988e2bbdd6ff310c80ecef6fb5478d798/ggml/src/ggml-cuda/mmq.cuh). We convert at runtime. | Joel Fernandes | `GGML_CUDA_DENSE_MXFP8=1` (Blackwell, 512+ tokens) | Original cache, server 8k prefill +4.4% (3,759 -> 3,926), `llama-bench` 8k +4.4% to +5.4%, 4k +5.5% to +6.0%, decode unchanged | mean KLD vs BF16 0.0644 → 0.0755. Correction at microbatch 512 reduced KLD from 0.3804 to 0.0672 |
+| 16 | Grouped MXFP8 GEMM for the other expert weights | Clawma · the [CUDA fork](https://github.com/michaelw9999/llama.cpp/blob/7a493c0988e2bbdd6ff310c80ecef6fb5478d798/ggml/src/ggml-cuda/mmq.cuh) reads native MXFP8. We group converted Q8_0 and Q6_K experts. | Joel Fernandes | `GGML_CUDA_MXFP8_GROUPED=1` (Blackwell, CUTLASS build) | In the first pass against patch 15, cold 8k gained 0.86% and `llama-bench` 8k gained 0.30%. | Accuracy tested jointly with 17. |
+| 17 | MoE weighted reduction fused into the grouped GEMM | Clawma · reads grouped GEMM rows directly for the [#25952](https://github.com/ggml-org/llama.cpp/pull/25952) weighted reduction | Joel Fernandes | Fused when the grouped operation in 16 matches the weighted reduction | In the first pass against patch 16, cold 8k gained 4.55% and `llama-bench` 8k gained 6.23%. | With 16, mean KLD vs BF16 rose from 0.0755 to 0.0781. |
+| 18 | Loads of the fused MoE reduction in flight together (**not carried**) | Clawma trial · overlapped loads in patch 17’s variant of [#25952](https://github.com/ggml-org/llama.cpp/pull/25952) | Joel Fernandes | with 16 | reduction 0.96 -> 0.68 ms per call; `llama-bench` 4k -0.1%, 8k 0.0% against its revert | unchanged (same order) |
+| 19 | Conv state fused with BF16 activations | Clawma · extends [#33868](https://github.com/ggml-org/llama.cpp/pull/33868) state fusion to the BF16 inputs from [#34215](https://github.com/ggml-org/llama.cpp/pull/34215) | Joel Fernandes | always on (CUDA, BF16 activations) | Original server 8k prefill +6.9% (4,078 -> 4,359), `llama-bench` 4k and 8k +3.0% to +3.7%, SpeedBench C=1 107.2 -> 108.4 | bit-exact |
+| 20 | Wake the queue worker only for pending work [`dfe0106ab`](https://github.com/joelagnel/llama.cpp/commit/dfe0106aba87d350687d2d7405517dfcf3bf403f) · [**★ Upstream priority**](PATCHES.html#upstream-priorities) | Clawma · avoids empty worker wakeups in the [#27133](https://github.com/ggml-org/llama.cpp/pull/27133) queue | Joel Fernandes | automatic (server) | Five pairs against 19. SpeedBench C1 +4.50%, AgentPerf output +3.32% and end to end +2.72%. | 3/3 greedy outputs and draft counts matched |
+| 21 | Skip zero BF16 key residuals [`bde3762df`](https://github.com/joelagnel/llama.cpp/commit/bde3762df1847061baca4b187b917cfc84f681fa) | Clawma · skips zero residuals for [#34215](https://github.com/ggml-org/llama.cpp/pull/34215) BF16 keys | Joel Fernandes | automatic (BF16 GDN) | 4k +0.65%, 8k +1.08% prefill | bit-exact, 112/112 GDN cases |
+| 22 | Split GDN heads into three value slices [`9d854642b`](https://github.com/joelagnel/llama.cpp/commit/9d854642b33ff3fcf2dd7f5e4181257d4fa4747b) | Clawma · splits [#29353](https://github.com/ggml-org/llama.cpp/pull/29353) chunked GDN by value columns on idle SMs | Joel Fernandes | automatic (GDN with idle SMs) | 4k +1.95%, 8k +2.19% prefill | bit-exact, 112/112 GDN cases |
+| 23 | Prefetch the next GDN chunk [`9d0c32ad6`](https://github.com/joelagnel/llama.cpp/commit/9d0c32ad6d2e3bb089a8952201a80457a968dcac) | Clawma · prefetches the next chunk in [#29353](https://github.com/ggml-org/llama.cpp/pull/29353) | Joel Fernandes | automatic (GDN slices) | 4k +0.54%, 8k +0.36% prefill | bit-exact, 112/112 GDN cases |
+| 24 | Invert the GDN chunk matrix with half a warp per row [`395afa011`](https://github.com/joelagnel/llama.cpp/commit/395afa01198d41e0b63935dcd768efe29f96a341) | Clawma · half-warp rows for the [#29353](https://github.com/ggml-org/llama.cpp/pull/29353) inverse. Earlier CUDA inverse in [#26001](https://github.com/ggml-org/llama.cpp/pull/26001). | Joel Fernandes | automatic (GDN slices) | 4k +0.39%, 8k +0.50% prefill | bit-exact, 112/112 GDN cases |
+| 25 | Fuse the GDN gated output norm [`e9c10c77c`](https://github.com/joelagnel/llama.cpp/commit/e9c10c77cbbb06ad73657a7ae7d61fc2ff76f750) | Clawma · open [#34808](https://github.com/ggml-org/llama.cpp/pull/34808) requires matching types. We fuse F32 input with a BF16 gate. | Joel Fernandes | automatic (GDN with a sigmoid gate) | 4k +3.60%, 8k +3.53% prefill | mean KLD unchanged |
+| 26 | Fuse shared-expert sigmoid, multiply and add [`01da0f368`](https://github.com/joelagnel/llama.cpp/commit/01da0f368f6d9448700912f3eb854adc3ccdab23) | Clawma · [#29184](https://github.com/ggml-org/llama.cpp/pull/29184) fuses shared experts in MMVQ. We fuse the gate and final add. | Joel Fernandes | automatic (shared experts) | 4k +0.75%, 8k +0.79% prefill | mean KLD unchanged |
+| 27 | Read the BF16 attention gate in place [`e8f1d70b9`](https://github.com/joelagnel/llama.cpp/commit/e8f1d70b9c1f96c43dff2c96221b7a30e74c4881) | Clawma · [#35118](https://github.com/ggml-org/llama.cpp/pull/35118) removes a model copy. We handle the BF16 to F32 gate conversion. | Joel Fernandes | automatic (BF16 attention gate) | 4k +1.02%, 8k +0.91% prefill | mean KLD unchanged |
+| 28 | Fuse BF16 RMS normalization and scaling [`7d64f8733`](https://github.com/joelagnel/llama.cpp/commit/7d64f873321beebc8e8afe4e7aedfcc1de61ea3c) | Clawma · extends the [#29393](https://github.com/ggml-org/llama.cpp/pull/29393) RMS norm and scale fusion to BF16 | Joel Fernandes | automatic (BF16 activations) | 4k +0.78%, 8k +0.56% prefill | mean KLD unchanged |
+| 29 | Combine QSA padding and the RoPE copy [`61b30e9e1`](https://github.com/joelagnel/llama.cpp/commit/61b30e9e115e708a0d17efa17b5057f91dfc37c2) | Clawma · folds QSA padding into the RoPE copy. Related cast fusion in [#33356](https://github.com/ggml-org/llama.cpp/pull/33356). | Joel Fernandes | automatic (padded RoPE output) | 4k +0.61%, 8k +0.74% prefill | mean KLD unchanged for the combined build |
+| 30 | Skip unused MTP outputs `84ee08d09` | Clawma · skips unused outputs during [#29761](https://github.com/ggml-org/llama.cpp/pull/29761) Qwen4 MTP cache updates | Joel Fernandes | automatic for masked cache updates without output or embeddings | Cold 8k +1.50%, AgentPerf end to end -0.58%. With the Q4_K head on both sides, cold 8k +2.51%, AgentPerf end to end +0.49% | greedy output matched on both GPUs |
+| 31 | Reuse target checkpoint buffers `81006d69d` · [**★ Upstream priority**](PATCHES.html#upstream-priorities) | Clawma · open [#34252](https://github.com/ggml-org/llama.cpp/pull/34252) reuses pinned blocks. We reuse released target buffers. | Joel Fernandes | `LLAMA_SERVER_CHECKPOINT_REUSE=1` | AgentPerf fixed-prefix median TTFT −13.28%, end to end +2.64%, separately timed saves −37.87% | 68/68 target hashes and 23 greedy turns matched |
+| 33 | Pageable batch copies `7b9153594` | Clawma · bypasses [#31391](https://github.com/ggml-org/llama.cpp/pull/31391) host registration for DMA-only batches | Joel Fernandes | `GGML_CUDA_PAGEABLE_BATCH=1` | Spark AgentPerf Checkpoint saves -37.38%, restores -73.41%, median TTFT -6.23%, end to end -0.23% | 68/68 target hashes, 23/23 greedy turns and aggregate KLD matched |
+| 34 | Reuse scheduler capacity `04ccd9695` | Clawma · open [#35544](https://github.com/ggml-org/llama.cpp/pull/35544) checks each sequence. We limit reuse to one slot. | Joel Fernandes | `LLAMA_SAMPLER_RESERVE_REUSE=1` | Single-slot Spark AgentPerf median TTFT -2.90%, end to end +1.13% | KLD matched, 23/23 chat turns and 35/36 mixed greedy completions matched |
+
+**Clawma 0.1 with BF16 disabled against upstream master.** SpeedBench C=1 per user 91.3 -> 107.8 tok/s, C=4 aggregate 91.4 -> 179.0, C=16 218.1 -> 275.0; AgentPerf single replay output 94.9 -> 111.6 tok/s, end-to-end 67.2 -> 75.4; four parallel replays 94.8 -> 100.5; cold 8k prefill 2,006 -> 2,098. Perplexity ratio against stock master 1.00069 +/- 0.00025, mean KLD about 0. Full tables in [RECIPES.md](RECIPES.html) and [BASELINE.md](BASELINE.html).
+
+## 1. Ragged ubatches for GDN hybrid models
+
+- PR: https://github.com/ggml-org/llama.cpp/pull/32337 (Aman Gupta).
+- Commits: `603733bdd` (core, CPU and CUDA), `ecb8bed2e` (qwen4exp support), `1471d8ee9` (glm5-next call-site fix), `90bb4c514` (ragged q slice table of `flash_attn_ext` kept in `src[8]`), `f996a5024` (length-aware `kv_rows` CUDA flash-attention kernels), `8aab88fee` (op tests).
+- What it does: With several sequences in flight, upstream splits a batch into per-sequence ubatches of equal length for gated-delta-net (GDN) hybrid models, so 16 slots cost 16 small graphs per step. Ragged batching packs sequences of different lengths into one ubatch and runs the recurrent layers per sequence inside it, so the matmuls see one large batch.
+- Other models: The launcher sets `LLAMA_RAGGED=1`, but ragged batching stays off for Inkling, Muse and Nemotron. The architecture check only allows Qwen35, Qwen35MoE and Qwen4Exp. A timing difference here covers the entire build, including shared attention code. Inkling’s standalone 8K prefill slowed in every pair on both GPUs (-4.03% on Spark, -0.78% on Dell). Four-client cold prefill fell 10.13% on Spark (0/5 faster) and 0.31% on Dell. On Spark, Inkling also lost 4.15% in cold NP1. [Muse Glimmer](muse-glimmer-1.5-30b/effects-muse.csv) lost 1.87% in AgentPerf output and 1.54% end to end. All three fell in 5/5 pairs. [Where the replays slowed down](RECIPES.html#patch-1-on-inkling-and-glimmer) · [Inkling prefill](RECIPES.html#inkling-prefill-on-dgx-spark). A [separate upstream check](RECIPES.html#upstream-ragged-batching-on-inkling) found a 4.42% loss at 8K with the flag unset in [12 Inkling rounds](inkling-2-mini/spark-ragged-32337.csv). All PR runs logged `ragged = false`. Swapping the CUDA library alone reproduced the slowdown.
+- Port notes: the PR predates `qwen4exp`; Clawma adds the qwen4exp hooks and fixes the glm5-next call site. The CUDA ragged flash-attention kernels pass `test-backend-ops` (90/90 ragged cases, full flash-attention suite 5,049/5,049) but the graph still uses the plain-mask path for ragged ubatches, which limits what the kernel tests establish about server throughput.
+- Enable: `LLAMA_RAGGED=1` in the environment and `-kvu` (unified KV cache). Keep both together. Docs before clawma-0.3 also set `LLAMA_RS_REPLAY=1`: nothing reads it (it appears only in a code comment). The recurrent-state replay that rollback needs is on whenever MTP drafting is, so `llama-bench` (no MTP) and the server build different conv-state graphs.
+- **Current Qwen4 limitation.** On the patch 34 stack, `qwen4exp` selects `llama_memory_hybrid_idx`. Its prompt path calls `split_equal` even when startup reports `ragged = true`. The general hybrid path checks the flag and can call `split_ragged`. The older SpeedBench result below does not establish that the current indexed path packs unequal lengths.
+- **Why this matters.** On RTX PRO 6000, [three pairs](qwen4/qwen4-split-rtx6000.csv) with 3,976 tokens each took 152.78 ms for lengths `4, 3964, 4, 4` and 17.36 seconds for `4, 3967, 4, 1`. The second layout took 113.6 times as long. The target model alone reproduced this with no sampler. See the batch split check for the rollback setting and the limits of this comparison.
+- Performance (alone, on the older base `6a72ead81`): SpeedBench coding C=4 aggregate 91.4 -> 168.5 tok/s (+84%), per user 24.8 -> 46.0; C=16 aggregate 218.1 -> 270.8 (+24%); AgentPerf four parallel replays 94.8 -> 96.3. Single request unchanged.
+- Accuracy: does not change the target logits (stack check: PPL ratio 1.00069 +/- 0.00025, mean KLD about 0).
+
+## 3. Reduced draft LM head (trimmed draft vocabulary)
+
+- PR: https://github.com/ggml-org/llama.cpp/pull/31031 (Pranesh Gonegandla).
+- Commits: `3884b5db7` (feature), `862fab115`, `996293f83`, `5894c82cb`, `4084ab1a2`, `8266e48d1` (review fixes, LoRA guard, tests, CI skip on OpenVINO).
+- What it does: The MTP draft head scores a shorter list of candidate token IDs at each step. The full vocabulary has 248,320 entries. The target still verifies every proposal.
+- Other models: Bolt used LiLiCorr with no vocabulary file. In [five AgentPerf pairs on Spark](nemotron-3.5-bolt/spark-lilicorr-01-03.csv), output averaged 91.03 → 88.74 tok/s (-2.51%, 2/5 faster, sign test p = 1.0000). End to end changed by -1.56%. [Draft acceptance and run order](RECIPES.html#bolt-and-the-draft-vocabulary-on-dgx-spark) · [Five Dell pairs](nemotron-3.5-bolt/rtx6000-lilicorr-01-03.csv) measured 416.89 → 409.62 tok/s (-1.74%, 1/5 faster, p = 0.3750). Both studies compare builds with the reduced head inactive. Inkling and [Muse](muse-glimmer-1.5-30b/rtx6000-dflash2-00-04-r1.csv) also left the option off. [Dell results by pair](RECIPES.html#hyperflare-on-the-dell-rtx-pro-6000)
+- Enable: `--spec-draft-vocab clawma/vocab-65536.json` (or `vocab-106000.json`). Lists are built with `scripts/build-draft-vocab.py`.
+
+- Combined changes: The 0.1 stack moved SpeedBench C=1 from 91.3 to 107.8 tok/s per user and AgentPerf single-session output from 94.9 to 111.6 tok/s. Several patches contributed to those results.
+- Caveat: SpeedBench coding prompts contributed to the vocabulary lists, so part of the SpeedBench gain may be specific to that workload. The lists excluded AgentPerf traffic. In [five exploratory Spark pairs](RECIPES.html#agentperf-timing-across-patches), AgentPerf end to end rose 9.84% from 72.47 to 79.60 tok/s. Generation took 32.90–41.65 seconds less per replay.
+- Accuracy: Target logits and draft acceptance matched the full vocabulary in the original test. The [first replay](RECIPES.html#draft-acceptance-on-patches-1-to-6) with probabilistic MTP measured different acceptance rates. Held-out coverage was 99.90% for 65,536 IDs and 100% for 106,000 IDs.
+
+## 4. NVTX ranges per graph node
+
+- Commit: `c1debf343` (Clawma, not upstream yet).
+- What it does: With `GGML_CUDA_NVTX=1`, wraps each ggml graph node in an NVTX range named after the op, the node and its first source, so Nsight Systems attributes kernels to ggml ops and weight tensors. This is how the per-op prefill attribution in [BASELINE.md](BASELINE.html) was made.
+- Other models: NVTX tracing stays off throughout the Inkling, Muse and Nemotron sweeps. The benchmark environment leaves `GGML_CUDA_NVTX` unset. The [Inkling request log](inkling-2-mini/rtx6000-dspark-00-04-r1.csv) shows a first-pass AgentPerf change from 181.45 to 176.40 end-to-end tok/s on the Dell with tracing off on both builds.
+- Performance: tracing stayed off in the [cumulative sweep](PATCHES.html#cumulative-spark-measurements). With tracing off, AgentPerf end to end changed by +2.73% and −0.29% in the first two passes. For per-node profiling, enable tracing with `GGML_CUDA_DISABLE_GRAPHS=1`.
+- Accuracy: no numerical code touched.
+
+## 5. BF16 activations
+
+- PR: https://github.com/ggml-org/llama.cpp/pull/33975 (Anuj Jalota).
+- Commits: `0602c77c0`, `fbffedcdd`, `4de40b4ae`, `15950e5b6`, `e9fdea036`, `d33fdbe56`, `6e08a104e`, `9e591c544`, `abc812110`, `1cfd465c8`, `4cf3bce8b`, `d49c6e3ad`, `65daea317` (the PR), then Clawma fixes `63337a877` (ragged recurrent path stays F32), `b3e62b9e2` and `d7f4036fc` (attention gate kept per head, 3D F32, for qwen4exp, qwen35 and qwen35moe; without it the server asserted in `ggml_can_repeat`).
+- What it does: Activations between layers are BF16 instead of F32 on devices that support it. The gated delta net, its gates and state, QSA selection, PLE and the MTP head stay F32.
+- Other models: Inkling, Muse and Nemotron keep F32 activations on both sides of this comparison. The BF16 activation option only supports a subset of architectures.
+- Enable: `--act-type bf16` (llama-bench: `-at bf16`). Use with `-b 2048 -ub 2048`; at the default `-ub 512` the gain is small.
+- Performance (Q4_K_XL, cold 8k prefill through llama-server): default batch 2,098 -> 2,299 tok/s (+9.6%); `-ub 2048` 2,371 -> 2,907 (+23%); `-ub 4096` 3,097. With the NVFP4 GGUF: 1,776 (F32) -> 3,406 (BF16) at `-ub 2048`. Single-request decode flat (SpeedBench C=1 105.6 vs 107.8 per user). SpeedBench C=16 aggregate: 255.7 at `-ub 512`, 278.7 at `-ub 2048` (vs 275.0 without BF16).
+- Caveat: On Spark, BF16 saved [12.08 seconds of first-token wait](RECIPES.html#first-token-savings-by-patch-and-prompt-length) per AgentPerf replay, including 8.48 seconds on the 32 longest inputs. Across [two exploratory passes](RECIPES.html#draft-acceptance-on-patches-1-to-6), BF16 cold NP1 rose 25.02% and 24.23%, SpeedBench C1 fell 3.29% and 3.21%, and AgentPerf end to end changed by −3.24% and +4.31%. Both builds used three draft tokens.
+- Accuracy (Q4_K_XL, against stock master): PPL ratio 0.9987 +/- 0.0018, mean KLD 0.0202 (1.09x the 0.0185 noise floor of a pure `-ub` change), 99.9th-percentile KLD 0.73, max 4.55, same top token 94.1%. `--act-type f32` gives the stack's result exactly.
+
+## 6. Initialize unified KV before checking ragged batching
+
+- What it does: Read `cparams.kv_unified` only after applying the context setting and Hy4 override. The previous check read an uninitialized value and could ignore the requested batching mode.
+- Other models: The initialization order changes for every model. On Inkling, Muse and Nemotron, ragged batching stays off because the architecture check still excludes them.
+- Enable: set `LLAMA_RAGGED=1` and use `-kvu` on a supported recurrent model.
+- Performance: the [cumulative sweep](PATCHES.html#cumulative-spark-measurements) compares patches 5 and 6 with identical sampling settings. The original release comparison also changed sampling. The reason to keep this fix is that the old code read an uninitialized flag.
+- Accuracy: the check selects the batching path. It leaves model weights and sampler settings unchanged.
+
+## 7. Fused hc_post and the next hc_mix norm
+
+- Commit: `f1e3d6b69` (Clawma).
+- Why: the hyper-connection chain was about 22% of Recipe B prefill GPU time and its largest gap to HyperFlare (qwen4/RESULTS.md). Every pass over the 4-stream BF16 residual costs about 0.5 to 0.7 ms per 4,096-token ubatch at about 210 to 250 GB/s. The combine (`hc_post`) wrote the residual and the next norm read it straight back.
+- What it does: the vec path of `rms_norm_f32` optionally computes `residual + block_out*2*sigmoid(inject)` itself, writes it as the new residual, and normalizes the rounded values; it still writes the q8_1 rows for the down/inject matmul. `graph_optimize` keeps the block output, the residual and the inject weights alive until the MUL, so the fused outputs cannot alias them. Rows that cannot take the vec path fall back to the unfused ops.
+- Caveat: On Spark, standalone 8k prefill gained 2.51% forward and 2.45% in reverse. AgentPerf end to end rose 4.28% and fell 2.31%, respectively. [Turn timings](RECIPES.html#prefill-on-patches-7-to-9)
+- Test: `test-backend-ops -o DSV4_HC_POST_NORM`, 18 cases (F32 and BF16, `n_embd` 96, 200 and 2048, 1 to 64 tokens). With the residual store removed, every case fails, so the fused path is the one tested.
+- Performance (Recipe B weights, BF16, `-ub 4096`, `llama-bench`, interleaved rounds against the tip, median): two kernels of 0.72 + 0.53 ms became one of 1.07 ms per call. Three A/B sessions gave 8k prefill +2.1%, +1.5% and +2.7% and 4k prefill +3.0%, +1.5% and +3.3%; decode unchanged (-0.2% to +0.3%).
+- Accuracy: bit-identical to the tip (wikitext 12 x 2048 against the BF16 reference: mean KLD 0.038395 for both).
+
+## 8. Fused hc_up matmul and gated HC_PRE
+
+- Commit: `c9d48535c` (Clawma). The same fusion exists in an internal native Qwen4 engine, which computes the stream mix in the epilogue of its hc up-projection GEMM; this is an independent implementation in ggml.
+- Why: `hc_mix` wrote the 4-stream gate `W_up @ lo` (as large as the residual) and the gated `HC_PRE` read it back together with the normed streams.
+- What it does: one tensor-core kernel (BF16 `mma.sync`) computes the gate for all 4 streams of 16 embedding columns per warp from the Q8_0 weights and BF16 `lo`, applies the sigmoid in registers after rounding the gate to BF16 as the matmul would, and sums the gated streams in the order of `dsv4_hc_pre`. The normed streams and the output go through shared memory with 16-byte accesses. It runs for batches of 64 tokens or more; decode keeps the matrix-vector kernels (a first version without that limit cost 6% of decode).
+- Caveat: Cold prefill gained 1.84% and 2.93% in the first two Spark passes, while AgentPerf end to end fell 2.89% and 0.67%. [Turn timings](RECIPES.html#prefill-on-patches-7-to-9)
+- Test: `test-backend-ops -o DSV4_HC_UP_PRE`, 15 cases (`n_embd` 32, 64, 2048; 1, 7, 64, 65, 130 tokens). With the output doubled, the 9 fused cases fail and the 6 unfused ones pass.
+- Performance: 0.83 ms per call against about 1.25 ms for the hc_up MMQ, `HC_PRE` and the q8_1 quantize it replaces (the bandwidth floor is about 0.36 ms, so there is room left). On top of section 7: 8k prefill +1.6%, 4k +1.2% in the same session; decode unchanged. The first version, which reduced the streams through shared memory and read `xn` in the fragment layout, gave only +0.3% to +0.9%.
+- Accuracy: the fused path multiplies BF16 `lo` directly instead of its q8_1 copy: mean KLD against the BF16 reference 0.0384 -> 0.0368, same top token 92.34% -> 92.35%.
+
+## 9. Coalesced concat of a transposed source
+
+**Overlap.** KamijoToma’s [#34200](https://github.com/ggml-org/llama.cpp/pull/34200) (`78ba38514`) uses the same 32×32 shared-memory tile. The CUDA diff applies before patch 9. The tests need moving to `tests/test-backend-ops/other.cpp`.
+
+- Commit: `5800fa40d` (Clawma; generic, a candidate for upstream).
+- Why: Gated DeltaNet layers build the conv input as `concat(state, transpose(x), 0)`. With BF16 activations it took the generic non-contiguous kernel, which reads `x` one element at a time with a stride of a whole row. It took 1.35 to 3.7 ms per call on identical work depending on the run (up to 9% of prefill); the existing fused conv-state kernel only handles F32.
+- What it does: a 32x32 tile goes through shared memory, so the reads of `x` and the writes of the conv input are both coalesced.
+- Caveat: Standalone 8k prefill gained 1.52% in both Spark passes. Cold prefill gained 1.56% forward and fell 1.03% in reverse. [Turn timings](RECIPES.html#prefill-on-patches-7-to-9)
+- Test: `test-backend-ops -o CONCAT`, 6 new cases (F32 and BF16, 32 to 4,096 tokens, partial tiles); 260/260 pass. With a wrong tile index every transposed case fails.
+- Performance: 0.69 ms per call (floor about 0.58 ms). Alone: 8k prefill +1.2%, 4k +2.2%, decode unchanged. With sections 7 and 8: 8k prefill 3,598 -> 3,812 tok/s (+6.0%), 4k 3,637 -> 3,880 (+6.7%), decode +0.6%.
+- Accuracy: an exact copy; KLD of 7 + 8 + 9 together 0.0370 (same top token 92.46%).
+- Server (sections 7 to 9 together, Recipe B, back to back against the build without them): cold 8k prefill 3,075 -> 3,193 tok/s (+3.8%); AgentPerf, SpeedBench C=1, C=4 and C=16 unchanged within noise (RECIPES.md).
+
+## 10. TBD: cuBLAS for large dense quantized matmuls
+
+- Status: **TBD**, kept in the tree and to be revisited before any upstream submission. The 2,048-token threshold and the sm_12x gate are a heuristic tuned on one GPU (GB10) and one model, not derived from a cost model. A rule fit for upstream would weigh, per device and shape, the weight dequantization, the activation quantization that MMQ needs, and the GEMM throughput of each path. It stays because it is measured faster on the deployed setup.
+- Commit: `fdb312ac7` in the numbered stack (originally `69bfdbe96`). Both carry the `TBD:` marker.
+- Why: on any GPU with tensor cores, `ggml_cuda_should_use_mmq` chose MMQ for every quantized matmul at every batch size. The cuBLAS path (dequantize the weights to BF16/F16, then a tensor-core GEMM) was therefore never used for quantized weights. After sections 7 to 9, the dense Q8_0 MMQ was 13% of Recipe B prefill. The NVIDIA NVFP4 GGUF, whose dense layers are BF16 and run on cuBLAS, prefilled 9% faster than Q4_K_XL with the same build. Hybrids with NVFP4 experts but quantized dense layers did not prefill faster, so the gain came from the dense path.
+- Performance: In five warm 8K llama-bench pairs, [Qwen4 on RTX PRO 6000](RECIPES.html#warm-qwen4-prefill-on-rtx-pro-6000) gained 5.06% (4.90% to 5.18% across rounds). Spark gained 5.28%.
+- Caveat: Only 32 of 168 AgentPerf turns reached 2,048 new tokens. They saved [1.03 seconds of first-token wait](RECIPES.html#first-token-savings-by-patch-and-prompt-length) per replay on Spark. The shorter turns added 0.79 seconds outside the dispatch range. [SpeedBench C1](RECIPES.html#dense-and-expert-prefill-on-patches-10-to-13) fell 1.34% (109.08 → 107.61 tok/s, 4/5 slower). The long follow-up accepted fewer drafts each time, but its input changed between builds. See the six prefill tests and [all ten pairs](qwen4/spark-10-threshold.csv).
+- What it does: On Blackwell GPUs in the sm_12x family, large dense quantized matrix multiplications switch to cuBLAS at 2,048 tokens. Routed expert operations keep their existing kernels.
+- Other models: [Inkling on the Dell](RECIPES.html#inkling-serving-on-the-dell) changed by +0.06% on AgentPerf end to end in [ten randomized pairs](inkling-2-mini/rtx6000-agent-validation.csv) (adjusted p = 0.984). The earlier -2.48% in the grid did not repeat. Cold NP1 gained 1.03% (10/10 faster, exploratory). [Bolt on Dell](RECIPES.html#bolt-serving-on-the-dell) lost 7.40% on cold 8K with one client, 9.42% with four and 12.54% in llama-bench. Each test slowed in all five pairs. The [ten-pair four-client retest](nemotron-3.5-bolt/rtx6000-np4-validation.csv) confirmed a 9.46% loss (adjusted p = 0.0159). [Bolt on Spark](RECIPES.html#bolt-prefill-on-dgx-spark) lost 12.08% in llama-bench and 10.68% with four clients. Its 80 dense NVFP4 matrices can lose native FP4 math at the cutoff. [Muse on Spark](RECIPES.html#muse-prefill-on-dgx-spark) gained 8.57% in 8K llama-bench and 5.09% with four clients. [Muse on Dell](RECIPES.html#muse-serving-on-the-dell) gained 1.29% with one client. [Inkling](RECIPES.html#inkling-prefill-on-dgx-spark) changed by -0.57% on Spark and +0.82% on Dell in 8K llama-bench.
+- Current comparison on NVFP4-HQ. Patch 10 won all ten pairs at every tested length from 2,048 tokens up. The gain was 3.37% at 2,048 tokens, 5.38% at 8,192 and 4.46% on cold 8K with one client. At 2,047 tokens the +0.17% difference was inconclusive. [Protocol and intervals](RECIPES.html#patch-10-at-the-2048-token-cutoff) · [Individual samples](qwen4/spark-10-samples.csv).
+- Original threshold sweep on Q4_K_XL with BF16 activations (interleaved `llama-bench`):
+
+| Batch (tokens) | MMQ (tok/s) | cuBLAS (tok/s) |
+|---|---|---|
+| 256 | 2,084 | 1,846 to 1,867 |
+| 1,024 | 3,530 | 3,424 to 3,443 |
+| 2,048 | 3,866 | 3,955 |
+| 3,072 | 3,883 | 4,067 |
+| 4,096 | 3,886 | 4,043 to 4,070 |
+
+- Experts stay on MMQ. Sending them to cuBLAS as well gave 2,052 tok/s against 3,822 (-46%), for two reasons:
+  - Each expert sees about 128 of the 4,096 tokens, so dequantizing 1.6 GB of BF16 expert weights per layer costs about as much as the whole MoE.
+  - The `MUL_MAT_ID` fallback synchronizes the stream to read the routing on the host, then loops over the 256 experts.
+- Narrow weights stay on cuBLAS as well. With the rule limited to weights of 1,024 rows or more, the hc down/inject matmul (8,192 -> 260) went back to MMQ, and prefill dropped 4% (8k 3,985 -> 3,825 tok/s) for two reasons:
+  - The cuBLAS GEMM picked for it is slow (a `cutlass_80 ... align2` kernel at 0.53 ms against 0.33 ms for MMQ).
+  - MMQ first quantizes the 8,192-wide BF16 input to q8_1 on every call (230 quantize passes, 59 ms per ubatch). cuBLAS reads the BF16 input as it is and dequantizes only the small weight.
+- Test: `test-backend-ops -o MUL_MAT -p type_a=q8_0,` 136/136, `q4_K` 159/159, `q6_K` 81/81. The full `-o MUL_MAT` run aborts with "misaligned address" after 2,805 cases on this build, on the tip before sections 7 to 10, and on `b8a06d043`. The abort predates these changes and has not been investigated yet.
+- Performance: 8k prefill +4.8% (3,822 to 4,007, two rounds each); an earlier session gave +5.8% and +5.0% in its two rounds; 4k +5.2%; decode unchanged.
+- Server (Recipe B, back to back against sections 7 to 9 only): cold 8k prefill 3,170 -> 3,313 tok/s (+4.5%), AgentPerf single 80.9 -> 82.9 end to end, SpeedBench C=1 unchanged.
+- Accuracy: the activations stay BF16 instead of q8_1, so mean KLD against the BF16 reference is 0.0363 (0.0370 without this change), same top token 92.37%.
+
+**Five rounds at 8,192 tokens.** The table shows the change in mean llama-bench throughput and the number of faster runs out of five. Each patch uses its immediate retained predecessor. Build order alternated. Compare patches within a column. For Inkling, Muse and Bolt, both devices use the same checkpoint and source trees for each model. [Inkling settings and timing](RECIPES.html#inkling-prefill-on-dgx-spark)
+
+| Patch | Qwen4 · Spark | Inkling · Spark | Inkling · Dell | Muse · Spark | Muse · Dell | Bolt · Spark | Bolt · Dell |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 · Ragged batches | -0.06% (2/5) | -4.03% (0/5) | -0.78% (0/5) | -0.34% (1/5) | -0.42% (1/5) | -0.25% (1/5) | -0.15% (2/5) |
+| 10 · Dense cuBLAS | +5.28% (5/5) | -0.57% (0/5) | +0.82% (4/5) | +8.57% (5/5) | +1.32% (5/5) | -12.08% (0/5) | -12.54% (0/5) |
+| 11 · Grouped NVFP4 | +2.84% (5/5) | +4.89% (5/5) | +0.25% (2/5) | -0.90% (1/5) | +0.02% (4/5) | -0.04% (2/5) | +0.07% (2/5) |
+| 13 · Weight cache | +2.20% (5/5) | +0.82% (5/5) | +0.85% (5/5) | +7.20% (5/5) | +6.10% (5/5) | +2.76% (5/5) | +3.65% (5/5) |
+| 15 · Dense MXFP8 | +5.23% (5/5) | +3.53% (5/5) | +5.13% (5/5) | +23.29% (5/5) | +51.00% (5/5) | +1.60% (5/5) | +5.78% (5/5) |
+| 16 · Grouped MXFP8 | +0.32% (4/5) | +0.03% (2/5) | -0.01% (4/5) | -1.25% (1/5) | +0.10% (4/5) | +3.62% (5/5) | +9.62% (5/5) |
+| 17 · Fused reduction | +6.28% (5/5) | -0.10% (2/5) | +1.28% (2/5) | +1.26% (3/5) | +0.03% (3/5) | +1.30% (4/5) | +0.34% (5/5) |
+
+Patch 10 on Bolt fell from 9,329 to 8,159 tok/s. Both builds used the same RTX PRO 6000 and 4,096-token batch. Each full command took a median of 9 seconds. Check the dispatch rule for dense NVFP4 before upstreaming it. On the same GPU, patch 15 produced the largest gain on Muse. Its dense Q4_K projections use a different kernel path. Muse has no routed experts, so small changes on 16 and 17 give an indication of run variation.
+
+With five non-tied pairs, even five wins give a two-sided sign-test p-value of 0.0625. The table is exploratory. Use the separate confirmation tests for submission claims. The [Qwen4](qwen4/spark-elapsed.csv), [Inkling Spark](inkling-2-mini/spark-elapsed.csv), [Inkling Dell](inkling-2-mini/rtx6000-elapsed.csv), [Muse Spark](muse-glimmer-1.5-30b/spark-elapsed.csv), [Muse Dell](muse-glimmer-1.5-30b/rtx6000-elapsed.csv), [Bolt Spark](nemotron-3.5-bolt/spark-elapsed.csv) and [Bolt Dell](nemotron-3.5-bolt/rtx6000-elapsed.csv) logs give full command times.
+
+**Four clients versus standalone prefill.** On the same RTX PRO 6000 we tested [Inkling](inkling-2-mini/rtx6000-cumulative.csv), [Muse](muse-glimmer-1.5-30b/rtx6000-cumulative.csv) and [Bolt](nemotron-3.5-bolt/rtx6000-cumulative.csv) separately. Each 8K result compares five llama-bench runs on each build. NP4 measures aggregate input throughput for four clients including short outputs. Parentheses count faster NP4 pairs. [Rates, command times and first-token waits](RECIPES.html#hyperflare-on-the-dell-rtx-pro-6000)
+
+| Change | Inkling 8K | Inkling NP4 | Muse 8K | Muse NP4 | Bolt 8K | Bolt NP4 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 9 → 10 · Dense cuBLAS | +0.82% | +0.39% (4/5) | +1.32% | +1.14% (5/5) | -12.54% | -9.42% (0/5) |
+| 10 → 11 · Grouped NVFP4 | +0.25% | -1.38% (0/5) | +0.02% | +0.47% (5/5) | +0.07% | -0.05% (3/5) |
+| 11 → 12 · Overlapped loads | -1.59% | -0.30% (1/5) | +0.01% | +0.19% (3/5) | -0.06% | +0.12% (3/5) |
+| 12 → 13 · Dense weight cache | +0.85% | +0.93% (5/5) | +6.10% | +4.54% (5/5) | +3.65% | +2.61% (5/5) |
+| 13 → 14 · Single-pass HC | +0.08% | -0.20% (0/5) | +0.03% | -0.06% (2/5) | -0.10% | +0.15% (3/5) |
+| 14 → 15 · Dense MXFP8 | +5.13% | +1.57% (5/5) | +51.00% | +35.97% (5/5) | +5.78% | +4.38% (5/5) |
+| 15 → 16 · Grouped MXFP8 | -0.01% | +0.10% (3/5) | +0.10% | +0.08% (3/5) | +9.62% | +7.64% (5/5) |
+| 9 → 16 · Cumulative | +5.53% | +1.08% (4/5) | +62.59% | +44.75% (5/5) | +5.01% | +4.66% (5/5) |
+
+All five Bolt pairs lost throughput on patch 10 in both tests. Its four-client mean fell from 7,404.85 to 6,707.33 tok/s (-9.42%). Individual changes ranged from -9.76% to -8.82%. The 8K loss was 12.54%, compared with -0.03% at 512 and -0.04% at 1,024 tokens. The switch starts at 2,048.
+
+Patch 16 increased Bolt throughput by 7.64% at four clients. The cumulative 9 → 16 comparison includes this separate work on routed experts. To isolate patch 10 on the final build, compare the same stack with and without its dispatch rule and track which operations still reach the dense MXFP8 path.
+
+**One client on the Dell.** Patch 10 slowed Bolt’s cold prefill in every round. Muse gained in every round. Each cell compares the mean for patch 10 with patch 9 and counts faster rounds. The [Bolt results by round](RECIPES.html#bolt-serving-on-the-dell) show how the AgentPerf result changed after the first pair. [Inkling on the Dell](RECIPES.html#inkling-serving-on-the-dell) had gaps in the original schedule. The ten-pair retest found +0.06% end to end, with a 95% interval of −0.40% to +0.45%.
+
+| Model | Cold NP1 | SpeedBench C1 | AgentPerf output | AgentPerf end to end |
+|---|---:|---:|---:|---:|
+| [Inkling](inkling-2-mini/rtx6000-cumulative.csv) | +0.76% (5/5) | -0.66% (1/5) | -0.46% (2/5) | -2.48% (0/5) |
+| [Muse](muse-glimmer-1.5-30b/rtx6000-cumulative.csv) | +1.29% (5/5) | +1.73% (5/5) | +0.25% (3/5) | +0.31% (3/5) |
+| [Bolt](nemotron-3.5-bolt/rtx6000-cumulative.csv) | -7.40% (0/5) | +0.50% (1/5) | -3.34% (2/5) | -3.04% (2/5) |
+
+**Why test Bolt separately?** We read the GGUF headers for all four targets. Only the Bolt 24GB file has two-dimensional NVFP4 weights. Its 40 state-space blocks each have one 4,096 × 18,560 input matrix and one 8,192 × 4,096 output matrix. Together these hold 4.38 billion of the 6.77 billion elements in the [rank-two quantized weight inventory](nemotron-3.5-bolt/dense-weights.csv), excluding token embeddings and the output head. This share describes stored elements. Kernel time depends on the operations and shapes.
+
+On build `fdb312ac7`, `src/models/mamba-base.cpp` uses ordinary matrix products for both projections. In `ggml/src/ggml-cuda/mmq.cu`, `ggml_cuda_mmq_get_prec_src1` can select native FP4 inputs for NVFP4 weights on Blackwell. The new rule in `ggml_cuda_should_use_mmq` can bypass that path at 2,048 columns. Qwen4 NVFP4-HQ and Inkling reserve their NVFP4 matrices for routed experts. The Muse target has none.
+
+This suggests a specific test before upstreaming. Compare patch 10 with and without the switch for dense NVFP4 only. Time both Bolt projections at 2,048 and 4,096 columns and check accuracy. We have yet to isolate their share of the observed loss.
+
+## 11. CUTLASS grouped GEMM for the NVFP4 experts
+
+- Commits (Clawma): `44dd01b61` (quantize the NVFP4 activations into linear rows), `4f60e250e` (the grouped GEMM, opt-in), `07bd1d3b2` (quantize broadcast activations once, skip negative expert ids, gates), `2a2f8bcaf` (BF16 intermediate).
+- Why: with NVFP4-HQ the expert gate/up matmuls (NVFP4) run on MMQ at about 23 TFLOPS. Its tiles are about half empty (about 128 tokens per expert at 4,096 tokens) and it unpacks each expert's weights once per tile; see C5. A grouped GEMM processes all experts in one launch with one weight pass per expert.
+- What it does: For `MUL_MAT_ID` with NVFP4 weights, it builds the expert groups on the GPU (histogram, scan, row assignment), gathers the FP4-quantized activation rows in expert order and runs a CUTLASS sm_120 block-scaled grouped GEMM (`nv_float4_t` x `nv_float4_t`, 128x128x128 tiles, BF16 output). An epilogue applies the scales and the GLU of the fused gate/up and scatters the rows to `dst`. The weights are repacked once into CUTLASS layout and cached by data pointer (about 6 GB for Qwen4-35B-A3B).
+- Other models: The Inkling target has NVFP4 expert weights in 20 of 24 blocks. Muse has dense feed-forward layers. Nemotron stores its expert weights in IQ2_XXS and uses NVFP4 for the state-space projections. Only the Inkling target has NVFP4 experts eligible for this patch. On Spark, Inkling gained 4.89% in 8K llama-bench and 4.00% in four-client cold prefill (5/5 faster in each). Dell measured +0.25% (2/5 faster) in llama-bench and -1.38% (0/5 faster) in four-client cold prefill. [Five Inkling pairs on Spark](RECIPES.html#inkling-prefill-on-dgx-spark). On the Dell, [Inkling cold 8K NP1](inkling-2-mini/rtx6000-np1-10-12.csv) went from 7,793.7 to 7,547.8 tok/s on patches 10 → 11 (-3.16%, 0/5 faster, two-sided sign test p = 0.0625).
+- Switches: build with `-DGGML_CUDA_NVFP4_GROUPED=ON -DGGML_CUDA_CUTLASS_DIR=<cutlass root>`, run with `GGML_CUDA_NVFP4_GROUPED=1`. Used from K >= 1,024 and 32 rows per expert on average (`GGML_CUDA_NVFP4_GROUPED_MIN_K`, `GGML_CUDA_NVFP4_GROUPED_MIN_ROWS_PER_EXPERT`), so decode and the expert down projection (K=512, slower grouped) stay on MMQ. `GGML_CUDA_NVFP4_GROUPED_NOCACHE=1` repacks on every call, for tests that reuse tensor addresses. Without it the grouped path (this section and section 16) is only used for weights in a weights buffer: weights the scheduler copies into a compute buffer, as with `--cpu-moe`, reuse addresses for other weights, and the cache keyed by address served stale weights (perplexity nan) until clawma-0.3 (`ggml-cuda : fix stale expert weights in the grouped GEMMs with --cpu-moe`; `test-backend-ops -o MUL_MAT_ID_BLOCK_SCALES` covers it with `weights=0`). During CUDA graph capture it is only used once the weights are repacked.
+- Hardware: sm_120/121 only (RTX 50, RTX PRO 6000 Blackwell, GB10); it uses the CUTLASS `Sm120` kernel. Datacenter Blackwell (sm_100) would need a different CUTLASS kernel, and older GPUs have no FP4 tensor cores.
+- Test: `test-backend-ops -o MUL_MAT_ID` NVFP4 cases 103/103 with the path enabled.
+- Performance on NVFP4-HQ: `llama-bench` 8k prefill 4,254 -> 4,367 (+2.7%), 4k +3.0%, decode unchanged. Server, back to back against section 10 only: cold 8k prefill 3,484 -> 3,547 (+1.8%), AgentPerf single 80.7 -> 79.9 and SpeedBench C=1 108.5 -> 108.2 (noise). Profile per 4,096-token ubatch: grouped gate/up 66 ms plus 18 ms of epilogue; the expert down projection (Q8_0 MMQ, 124 ms) is now the largest expert cost.
+- Accuracy: mean KLD against BF16 0.0636, against 0.0645 for the MMQ NVFP4 path; both quantize the activations to FP4. The 0.073 that got the first version dropped (2026-12-21) was judged against the noise floor, not against the MMQ NVFP4 path, which also quantizes the activations to FP4; side by side the two match, so it is the FP4-activation loss, not a kernel defect (qwen4/RESULTS.md).
+- Short prompts: [the Spark trace through patch 34](RECIPES.html#short-prompt-profile-on-dgx-spark) found that 116 of 168 AgentPerf turns were too short to use grouped expert kernels. They accounted for 10.82 seconds of the 21.52-second first-token gap. On 11 profiled turns, the ungrouped expert matrix kernels took 117.20 ms per turn. The grouped cold-prefill gain does not apply to those batches.
+- Retest with all 0.4 patches on the same binary, three interleaved pairs. Enabling the flag raised cold prefill from 4,579 to 4,690 tok/s (+2.42%, 3/3). SpeedBench C=1 changed by +0.67%, AgentPerf output by -0.72% and end to end by -0.37%, all within observed variability. Keep it for prefill.
+- Caveat: [Forward and reverse Spark passes](RECIPES.html#dense-and-expert-prefill-on-patches-10-to-13). Cold prefill gained 1.71% and 3.30%, but AgentPerf end to end fell 2.30% and 4.16%. Two long turns accepted 310 and 527 fewer drafts and accounted for most of the extra generation time. A separate direct conversion trial on the corrected patch 34 stack measured +2.01% at 8K on Spark. Standalone pairs · Cold 8K +1.89% (confirmed).
+- Next: fold the GLU into the GEMM epilogue (about 2% of prefill). The faster expert down projection is sections 16 and 17.
+
+## 12. Overlapped loads in the fused hc_up matmul
+
+- Commit: the `ggml-cuda : overlap the loads of the fused hc_up matmul with its mma` commit (Clawma).
+- Why: per-op attribution of the deployed configuration (NVTX, 8k prefill on NVFP4-HQ) put the hyper-connection chain at 0.043 ms per token (19% of prefill): section 7's fused norm 0.0173, this kernel 0.0151 and the down/inject matmul 0.0104. The fused norm and the down/inject matmul run near their bandwidth floors; this kernel took about 0.78 ms per call against a floor of about 0.34 ms. Nsight Compute: latency bound, 13% of issue slots busy, 50% memory throughput, stalls on the MIO queue, global loads and L1/TEX throttling, 6-way bank conflicts on the shared stores.
+- What it does: the next K block's weights and `lo` rows are loaded into registers before the mma of the current one; the dequantized weights are stored with 16-byte stores; the A and B fragments are loaded with `ldmatrix`; the normed streams, read only by the epilogue, are copied with `cp.async` so the copy overlaps the matmul.
+- Other models: On the Dell, [Inkling cold 8K NP1](inkling-2-mini/rtx6000-np1-10-12.csv) went from 7,547.8 to 7,582.4 tok/s on patches 11 → 12 (+0.46%, 3/5 faster, two-sided sign test p = 1.0000). Inkling does not use the fused hyper-connection kernel. Treat this comparison as a check on run-to-run variation.
+- Performance (nsys, n_embd 2,048, 4,096 tokens): 778 -> 715 (prefetch) -> 697 (`ldmatrix`, packed stores) -> 671 us (`cp.async`), -14%. The kernel is still about twice its floor.
+- Measurement note: `test-backend-ops perf` times only the last op of a test graph, which for the fused-op test cases is the unfused op, so it cannot time these kernels; nsys over the correctness run can.
+- Rejected in the same round: padding the cuBLAS output rows to 16 bytes for the 260-row down/inject matmul (`align2` kernel) changed nothing (418 vs 423 us per call).
+- End to end, against the same tree with this commit reverted, 4 interleaved `llama-bench` rounds (NVFP4-HQ, Recipe B environment): 4k 5,451 -> 5,495 tok/s, 8k 5,314 -> 5,355 (+0.8% each), ahead in all 8 pairs. Small but consistent, so it stays.
+- Test: `test-backend-ops -o DSV4_HC_UP_PRE` 15/15.
+- Caveat: [Forward and reverse Spark passes](RECIPES.html#dense-and-expert-prefill-on-patches-10-to-13). Cold prefill gained 0.57% and 0.02%. AgentPerf end to end gained 1.18% and 1.71%. Two long turns saved more generation time than the entire replay in each pass. A separate packing experiment changes the weight layout on top of patch 34. Its results are excluded from this column.
+
+## 13. Cache of the converted weights of the cuBLAS path
+
+- Commit: the `ggml-cuda : optional cache of the converted weights of the cuBLAS matmul path` commit (Clawma).
+- Why: with section 10, dense matmuls of 2,048+ tokens convert their Q8_0 weights to BF16 on every call: 348 conversion kernels and about 6 GB of writes per 4,096-token ubatch for Qwen4-35B-A3B, about 24 ms (2.5% of prefill).
+- What it does: With `GGML_CUDA_DENSE_WEIGHT_CACHE=1`, a weight-buffer tensor that the cuBLAS path converts is converted once and kept, keyed by device, address, type and size. Nothing is cached while a CUDA graph is captured. It costs 2 bytes of device memory per cached weight (about 6 GB here), and the weights must not change while the process runs.
+- Other models: [Inkling on the Dell](RECIPES.html#inkling-serving-on-the-dell) changed by +0.10% on AgentPerf end to end in [ten randomized pairs](inkling-2-mini/rtx6000-agent-validation.csv) (adjusted p = 0.984). The earlier +1.95% in the grid did not repeat. Cold NP1 gained 0.50% (10/10 faster, exploratory). [Muse on Dell](RECIPES.html#muse-serving-on-the-dell) increased AgentPerf end-to-end throughput by 2.18% (5/5 faster). [Bolt on Spark](RECIPES.html#bolt-prefill-on-dgx-spark) gained 2.76% at 8K in llama-bench and 3.10% in four-client cold prefill (5/5 each). The cache holds converted weights for dense cuBLAS operations. [Muse on Spark](RECIPES.html#muse-prefill-on-dgx-spark) gained 7.20% in 8K llama-bench and 5.47% in four-client cold prefill (5/5 each). Each process builds its own cache during warmup. The cache survives across requests in that process.
+- Test: `llama-perplexity` (4 x 4,096 tokens, NVFP4-HQ) gives the same result with and without the cache (5.6653 +/- 0.15726). `test-backend-ops` does not reach the cache: its weights are not in weight buffers.
+- Caveat: [Forward and reverse Spark passes](RECIPES.html#dense-and-expert-prefill-on-patches-10-to-13). Against 12, cold prefill gained 2.05% and 1.82%. AgentPerf spent less time on prompts but end-to-end throughput fell 2.30% and 2.25%.
+- Key: entries are keyed by the converted type, not its size, so an F16 and a BF16 copy of one weight cannot collide (fixed when section 14 started reading BF16 copies directly).
+- Performance with section 12, NVFP4-HQ, `llama-bench` two interleaved rounds: 8k prefill 4,302 / 4,324 -> 4,459 / 4,443 tok/s (+2.8% to +3.7%), 4k +1.8% to +2.9%, decode unchanged. Server, back to back against section 11: cold 8k prefill 3,524 -> 3,647 tok/s (+3.5%), AgentPerf single 81.2 -> 81.3, SpeedBench C=1 109.9 -> 109.9 per user.
+
+## 14. Single-pass hyper-connection step
+
+- Commit: the `ggml-cuda : single-pass hyper-connection step for qwen4exp prefill` commit (Clawma). This was candidate C4.
+- Why: after sections 7, 8, 12 and 13, a hyper-connection step still ran three kernels (nsys, 4,096 tokens, per call): section 7's fused norm (999 us), the cuBLAS down/inject matmul (549 us) and section 8's kernel (737 us). The norm wrote the normed streams `xn` (16 KB per token) only for the two kernels after it to read back. An earlier probe that added one extra 67 MB write per norm call cost 2.9% of prefill, so dropping that write and the matmul's read of it was worth a few percent.
+- Performance: [Qwen4 on RTX PRO 6000](RECIPES.html#warm-qwen4-prefill-on-rtx-pro-6000) gained 2.46% at 8K and lost 8.81% at 512 tokens in warm llama-bench. All five rounds agreed at both lengths. Spark gained 2.65% at 8K and 0.78% at 512.
+- Caveat: [Forward and reverse Spark passes](RECIPES.html#separating-grouped-mxfp8-from-the-weighted-reduction). Cold prefill gained 3.11% and 3.45%. AgentPerf end to end gained 2.72% and 3.81%, while the SpeedBench C1 change switched sign.
+- What it does: the 14 graph nodes from the combine's SIGMOID to the gated HC_PRE run as three kernels, and `xn` is never written.
+  - Kernel 1 takes 128 tokens of one stream per block. It combines, writes the new residual and the stream's rstd, and multiplies gamma*residual (rounded to BF16) by that stream's columns of the BF16 down/inject weights with `mma`. It writes the F32 partial product scaled by the rstd, so the normalization happens after the product. The weights come from the section 13 cache when it is on, else they are converted per call.
+  - Kernel 2 sums the four partial products in a fixed order and writes the scaled lo and inject rows and the SILU of the lo rows, each rounded to BF16 as the unfused ops round it.
+  - Section 8's kernel reads the new residual instead of `xn` and normalizes it in its epilogue, rounded as section 7 rounds it.
+  - It runs for BF16 streams and 64 or more tokens; otherwise sections 7 and 8 run. `graph_optimize` keeps the block output, the residual and the inject weights alive until the HC_PRE.
+- Test: `test-backend-ops -o DSV4_HC_MIX`, 12 cases (`n_embd` 32, 64, 2048; 7, 64, 65, 130 tokens), and up to 4,096 tokens in a scratch run. With the rstd scaling of section 8's epilogue removed, or one stream left out of the reduce, the 9 fused cases fail and the 7-token cases (old path) pass. The NMSE against the CPU is the same as for sections 7 and 8 (about 7e-5 at `n_embd` 2048).
+- Performance, NVFP4-HQ, against the deployed build (sections 7 to 13):
+  - `llama-bench`, two interleaved rounds: 8k prefill 4,488 / 4,539 -> 4,614 / 4,636 tok/s (+2.1% to +2.8%), 4k 4,626 / 4,597 -> 4,713 / 4,688 (+1.9% to +2.0%), decode unchanged.
+  - Server, back to back: cold 8k prefill 3,655 -> 3,771 tok/s (+3.2%), AgentPerf single end to end 81.8 -> 83.8 tok/s, SpeedBench C=1 107.6 -> 108.1 per user.
+- Accuracy: not bit-identical, because the matmul input is gamma*residual rounded to BF16 instead of the normed value rounded to BF16. wikitext-2, 12 x 2,048 tokens against the BF16 reference: mean KLD 0.0636 -> 0.0644 (+/- 0.0017), same top token 90.20% -> 90.32%, PPL ratio 1.0048 -> 1.0039. Against the deployed build itself the mean KLD is 0.053: MoE routing flips move the logits sideways, not further from BF16. Perplexity, 4 x 4,096 tokens: 5.6653 -> 5.6938 (+/- 0.158).
+- Rejected first version: one block per 32 tokens with all four streams, the rstd scaling done in registers and no reduce kernel. It was 0.5% to 1.3% slower than the deployed build (perplexity 5.6672). Its kernel took 1,688 us per call against 1,548 us for the norm and matmul it replaced: its 128 blocks re-read the 4.3 MB weight matrix from L2 for every 32 tokens (545 MB per call) and ran 256 synchronized steps each, in 1.33 waves. Splitting by stream reads the weights once per 128 tokens and needs 64 steps per block.
+- Hardware scope: BF16 `mma.sync`, so NVIDIA Ampere or newer; only hyper-connection (qwen4exp) models.
+
+## 15. MXFP8 dense matmuls (opt-in)
+
+**Prior work.** [#26157](https://github.com/ggml-org/llama.cpp/pull/26157) adds a CPU type. Michaelw9999’s [CUDA fork](https://github.com/michaelw9999/llama.cpp/blob/7a493c0988e2bbdd6ff310c80ecef6fb5478d798/ggml/src/ggml-cuda/mmq.cuh) reads native MXFP8 blocks. Clawma adds `GGML_CUDA_DENSE_MXFP8` to convert existing GGUF weights at runtime and cache them for cuBLASLt. No equivalent upstream PR found in the December 25 search.
+
+**Current implementation.** Commit `332085572` includes the [activation cache correction](PATCHES.html#dense-mxfp8-accuracy-retest). The original implementation shipped in 0.3–0.5. The original 0.3 measurements predate the correction. The cumulative sweeps below include it.
+
+[Original commit `98ba3037c`](https://github.com/joelagnel/llama.cpp/commit/98ba3037cc05404430d1ef3f32446bcbc3f1390f) includes weight conversion, caching and the dense GEMM. The native checkpoint check is a separate experiment.
+
+- Status: opt-in, deployed in clawma-0.3 (`GGML_CUDA_DENSE_MXFP8=1`).
+- Caveat: [Forward and reverse Spark passes](RECIPES.html#separating-grouped-mxfp8-from-the-weighted-reduction). The full dense MXFP8 path with the cache correction gained 3.69% and 4.12% in cold prefill over 14. Standalone 8k prefill gained 5.23% and 5.33%. On Spark, a separate scale correction fixed four errors on tiny inputs. WikiText scores matched at microbatch sizes 512 and 2,048. Prefill check.
+- Why: with section 10, the dense matmuls of 2,048+ tokens (GDN and attention projections, the shared expert, the router) run as BF16 cuBLAS GEMMs, about 145 ms per 4,096-token ubatch. HyperFlare runs its dense layers in MXFP8. A cuBLASLt micro-benchmark on the Spark (4,096 tokens) gave the same shapes at 85 to 91 TFLOPS in BF16, 145 to 185 in MXFP8 and 175 to 310 in NVFP4; for example `[2048 -> 8192]` takes 1.62 ms in BF16 and 0.90 ms in MXFP8.
+- What it does: Set `GGML_CUDA_DENSE_MXFP8=1` on Blackwell to run eligible dense matrix multiplications in MXFP8. Clawma converts and caches the weights once and converts the input activations during inference. The MXFP8 path needs at least 512 input columns and a multiplication that would otherwise use cuBLAS.
+  - cuBLASLt multiplies E4M3 values with one power-of-two scale per 32 values along K, using the OCP MX format and the `VEC32_UE8M0` scale layout.
+  - The weights are converted once (through BF16 for quantized types) and kept: 1 byte per weight plus the scales, half of what the section 13 BF16 copies take.
+  - src1 is quantized per call into a buffer per stream, and the next matmul that reads the same tensor in the same `graph_compute` call reuses it. Without that reuse the 616 quantize calls cost 56 ms per ubatch and the gain was +2.9% to +3.3%.
+- Other models: [Muse on Spark](RECIPES.html#muse-serving-on-dgx-spark) gained 16.70% on cold NP1 and 2.93% end to end on AgentPerf (5/5 each). The [32 long turns](muse-glimmer-1.5-30b/spark-14-15-turns.csv) saved 17.47 seconds waiting for first tokens per replay. [Muse on Dell](RECIPES.html#muse-serving-on-the-dell) increased AgentPerf end-to-end throughput by 5.16% (5/5 faster). [Bolt on Spark](RECIPES.html#bolt-prefill-on-dgx-spark) gained 1.60% at 8K in llama-bench and 1.21% in four-client cold prefill (5/5 each). Muse has dense Q4_K weights in all 52 blocks. [Muse on Spark](RECIPES.html#muse-prefill-on-dgx-spark) gained 23.29% in 8K llama-bench and 19.40% in four-client cold prefill (5/5 each). On Dell, dense MXFP8 gained 51.00% in llama-bench and 35.97% in four-client cold prefill (5/5 faster, 37 → 28 s per command). At 512 and 1,024 tokens the original kernels still run. Inkling gained 3.53% on Spark and 5.13% on Dell in llama-bench at 8K. Its four-client cold prefill improved 2.56% on Spark (5/5) and 1.57% on Dell. [Five Dell rounds](RECIPES.html#hyperflare-on-the-dell-rtx-pro-6000) · [Five Inkling pairs on Spark](RECIPES.html#inkling-prefill-on-dgx-spark) · [First Muse replay](muse-glimmer-1.5-30b/rtx6000-agentperf-14-15-r1.csv)
+- Test: `test-backend-ops -o MUL_MAT_BLOCK_SCALES`, 8 cases (Q8_0 and BF16 weights, whole and partial 128-row scale tiles, one matmul or two). Each block of 32 values gets its own power-of-two magnitude, so a wrong scale layout fails every case (NMSE 1.49); with the reuse ignoring which tensor it holds, the two cases whose matmuls read different tensors fail.
+- Performance, NVFP4-HQ, on top of section 14:
+  - `llama-bench`, two interleaved rounds: 8k prefill 4,596 / 4,638 -> 4,846 / 4,844 tok/s (+4.4% to +5.4%), 4k 4,693 / 4,723 -> 4,974 / 4,983 (+5.5% to +6.0%), decode unchanged.
+  - Server, back to back: cold 8k prefill 3,759 -> 3,926 tok/s (+4.4%), 55% of HyperFlare 0.7.9; AgentPerf single end to end 83.7 -> 83.1 tok/s; SpeedBench C=1 106.8 -> 109.7 per user.
+  - nsys: the dense GEMMs take about 85 ms instead of 140 ms per ubatch; quantizing src1 costs the rest.
+- Accuracy: wikitext-2, 12 x 2,048 tokens against the BF16 reference: mean KLD 0.0644 -> 0.0755, same top token 90.32% -> 89.47%, PPL ratio 1.0039 -> 1.0014. Deployed on 2026-12-23 ahead of the AA battery. The battery for the clawma-0.3 configuration (sections 15 to 17 on), run on an RTX PRO 6000, is GREEN overall: Stage 0 KL all, net of the BF16 floor, 0.037, same top token 92.7%; every Stage 1 part GREEN (qwen4/RESULTS.md). The live service then measured 4,276 to 4,279 tok/s on an 8k `/completion` probe after a first request of 3,268 (the weights are converted on first use); that probe is not the suite's method.
+- Next: write the MXFP8 src1 in the producers (the fused norms), as section 7 does for q8_1, so that no matmul quantizes its input.
+- Hardware scope: Blackwell only (block-scaled FP8 MMA); cuBLASLt 12.8 or newer.
+
+**Dense MXFP8 on the corrected stack.** Each row compares patch 14 to patch 15 in five rounds. Times are medians for one full llama-bench command, including warmups and all four sizes. The last column shows how the 8k change varies when omitting each round in turn. The reported change includes all five.
+
+| Model and device | 4k change | 8k tok/s on 14 → 15 | 8k change | Time on 14 → 15 | 8k change omitting one pair |
+|---|---:|---:|---:|---:|---:|
+| [Qwen4 · Spark](qwen4/spark-bench-samples.csv) | +5.47% | 4,609.14 → 4,850.18 | +5.23% | 23 → 22 s | +5.11% to +5.33% |
+| [Inkling · Spark](inkling-2-mini/spark-bench-samples.csv) | +3.58% | 1,548.38 → 1,603.02 | +3.53% | 39 → 38 s | +3.47% to +3.64% |
+| [Inkling · Dell](inkling-2-mini/rtx6000-bench-samples.csv) | +4.27% | 10,160.94 → 10,682.25 | +5.13% | 8 → 7 s | +4.04% to +5.71% |
+| [Muse · Spark](muse-glimmer-1.5-30b/spark-bench-samples.csv) | +24.15% | 1,155.29 → 1,424.33 | +23.29% | 53 → 44 s | +22.78% to +23.91% |
+| [Muse · Dell](muse-glimmer-1.5-30b/rtx6000-bench-samples.csv) | +51.53% | 5,331.74 → 8,050.72 | +51.00% | 12 → 9 s | +50.97% to +51.04% |
+| [Bolt · Spark](nemotron-3.5-bolt/spark-bench-samples.csv) | +1.39% | 1,364.96 → 1,386.84 | +1.60% | 44 → 43 s | +1.45% to +1.89% |
+| [Bolt · Dell](nemotron-3.5-bolt/rtx6000-bench-samples.csv) | +5.73% | 8,448.97 → 8,937.51 | +5.78% | 9 → 9 s | +5.77% to +5.80% |
+
+All seven model and device combinations favored patch 15 in every 8K pair. On Muse the Dell measured -0.07% at 512 tokens and -0.01% at 1,024. The long-prompt gain alone cannot establish a server or accuracy improvement. The earlier single-pass measurements below give the original context.
+
+**Muse Glimmer on RTX PRO 6000.** In the [first Dell pass](muse-glimmer-1.5-30b/rtx6000-cumulative.csv), patches 14 and 15 used the same UD-Q4_K_XL target and F32 activations. Each llama-bench result averages three samples. Each four-client run used DFlash2 and served 100,129 input tokens with zero reported cache hits. The same 12 prompts ran sequentially at NP1 with zero cached tokens. Repeat runs and a separate accuracy check are needed to assess the tradeoff on Muse.
+
+| Test | Patch 14 tok/s | Patch 15 tok/s | Change |
+|---|---:|---:|---:|
+| llama-bench 512 | 5,256.32 | 5,250.43 | -0.11% |
+| llama-bench 1,024 | 5,373.79 | 5,376.06 | +0.04% |
+| llama-bench 4,096 | 5,500.70 | 8,315.37 | +51.17% |
+| llama-bench 8,192 | 5,405.01 | 8,162.87 | +51.02% |
+| Cold 8k NP1/C1 | 4,730.17 | 6,768.49 | +43.09% |
+| Cold 8k NP4/C4 aggregate | 4,218.29 | 5,763.89 | +36.64% |
+
+**Four-client cold prefill on Muse.** The first three passes alternated build order. Each row compares patch 14 → 15. The [timed phase](muse-glimmer-1.5-30b/rtx6000-cold-np4-requests.csv) covers 12 requests. The [full command](muse-glimmer-1.5-30b/rtx6000-elapsed.csv) includes four warmups. Server startup took another 4 seconds per build.
+
+| Order | Aggregate input tok/s | Change | Timed phase | Full command | Median first token |
+|---|---:|---:|---:|---:|---:|
+| Forward | 4,218.29 → 5,763.89 | +36.64% | 23.74 → 17.37 s | 38 → 29 s | 5.31 → 2.86 s |
+| Reverse | 4,352.44 → 5,913.16 | +35.86% | 23.01 → 16.93 s | 36 → 28 s | 4.17 → 3.69 s |
+| Forward again | 4,282.54 → 5,763.80 | +34.59% | 23.38 → 17.37 s | 36 → 29 s | 4.33 → 2.81 s |
+
+Throughput improved in all three passes. The first-token gain varied from 0.48 to 2.45 seconds. Three pairs are still short of five.
+
+During the reverse pass, [median GPU memory in use](muse-glimmer-1.5-30b/rtx6000-np4-memory-r2.csv) rose from 25,092 MiB on patch 12 to 72,264 MiB on patches 13 and 14, then fell to 49,686 MiB on patches 15 and 16. Patch 13 caches converted dense weights. Patch 15 can store eligible weights in MXFP8 with one scale per 32 values. These device totals include other allocations. The [third pass](muse-glimmer-1.5-30b/rtx6000-np4-memory-r3.csv) recorded the same medians on 14 and 15, a 22,578 MiB difference. Each build ran twice with memory monitoring. The 500 ms readings within a run are observations of that run.
+
+The kernel selection code checks MMQ before MXFP8. This explains why the 512-column minimum in the MXFP8 kernel alone cannot predict which prompts benefit. All three 8k samples with patch 15 exceeded the fastest sample with patch 14. The next two builds also exceeded 8,180 tok/s at 8k.
+
+**Why AgentPerf’s median barely moved on Muse.** In the [first paired replay](muse-glimmer-1.5-30b/rtx6000-agentperf-14-15-r1.csv), median time to first token went from 174.54 to 175.00 ms. The 136 shorter turns dominated the median. The 32 longer turns all reached the first token sooner on patch 15. Server prompt processing also finished sooner on every one of those turns.
+
+| New tokens per turn | Turns | Total first-token wait on 14 | Total first-token wait on 15 | Server prompt time on 14 | Server prompt time on 15 |
+|---|---:|---:|---:|---:|---:|
+| Below 2,048 | 136 | 25.718 s | 25.710 s | 22.578 s | 22.610 s |
+| At least 2,048 | 32 | 24.380 s | 17.872 s | 23.565 s | 17.056 s |
+
+We grouped turns by uncached input length. A server can split a prompt across batches, so this grouping alone cannot tell us which kernel ran. Each turn stayed in the same group across builds. Of the 32 longer turns, 24 had identical cached and uncached lengths. End-to-end throughput rose 5.83% in this pair. All 168 turns belong to one replay per build and share cache history. Treat the gain as preliminary.
+
+### Dense MXFP8 accuracy retest
+
+The current implementation of patch 15 includes the tensor identity check and regression test in `332085572`. The comparison below isolates this check on the later stack with patch 33 enabled.
+
+[Patch 15](PATCHES.html#15-mxfp8-dense-matmuls-opt-in) reuses a quantized input across dense projections. When a different tensor occupied the same storage, the address, shape, type and stride could all match while the input had changed. The cache now requires the same tensor in the current graph. Projections reading a shared input can still reuse the conversion. This change leaves grouped expert matmuls and the weight cache alone.
+
+The regression test multiplies matrices of ones, doubles the input in place and repeats the product. The old CUDA path returned 512 for both. The corrected path returns 512 and 1,024. With `GGML_CUDA_DENSE_MXFP8=1`, `test-backend-tensor` passed on CUDA, CPU and the mock backend on RTX PRO 6000. Both server test runs passed all 521 assertions.
+
+At a 512-token microbatch limit on DGX Spark, perplexity changed from 7.116744 to 6.172427 and mean KLD from 0.380419 to 0.067168. The accuracy table covers the microbatch sizes and controls. The 2,048-token release check alone missed the problem on RTX. Use the expanded checks when changing activation reuse.
+
+[DGX Spark prefill](bench/dense-mxfp8-spark.csv) on NVFP4-HQ, BF16 activations, flash attention, dense and grouped MXFP8, grouped NVFP4, converted weight cache and patch 33 enabled on both sides. Four alternating pairs in AB, BA, AB, BA order. Each run used two repetitions per prompt with `llama-bench -b 4096 -ub 4096`. Parentheses give sample relative SD of the four per-run rates.
+
+| Prompt tokens | Original cache (tok/s) | Corrected cache (tok/s) | Change | Faster pairs |
+|---:|---:|---:|---:|---:|
+| 512 | 3401.75 (0.30%) | 3363.23 (0.15%) | -1.13% | 0/4 |
+| 1024 | 4581.18 (0.26%) | 4514.06 (0.33%) | -1.47% | 0/4 |
+| 4096 | 6103.14 (0.25%) | 6107.03 (0.13%) | +0.06% | 2/4 |
+| 8192 | 5904.22 (0.17%) | 5910.91 (0.13%) | +0.11% | 3/4 |
+
+This is a correctness fix. The prefill comparison measures its cost. The full server suite measures the cumulative build.
+
+## 16. Grouped MXFP8 GEMM for the other expert weights (opt-in)
+
+[Commit `0872e9043`](https://github.com/joelagnel/llama.cpp/commit/0872e9043a43e0cb6f60e940096b23f466a2e0ea) includes expert weight conversion, caching and the fused reduction in section 17. It moves the block quantizer from section 15 to `mxfp8.cuh` so both paths share it.
+
+- Status: opt-in, deployed in clawma-0.3 together with section 17 (`GGML_CUDA_MXFP8_GROUPED=1`).
+- Why: the MoE down projection in blocks 0–39 of NVFP4-HQ is Q8_0 (24 layers) or Q6_K (16 layers) and runs as MMQ: about 3.3 ms per layer at 4,096 tokens, 125 ms per ubatch. ncu shows it latency bound: 16.7% occupancy (255 registers, 58 KB shared memory), 78% of cycles with no eligible warp, and 53% excess sectors from the 16-bit loads of the 34-byte Q8_0 blocks.
+- What it does: With `GGML_CUDA_MXFP8_GROUPED=1`, an unfused MUL_MAT_ID whose weight type converts to BF16 runs through the CUTLASS grouped GEMM of section 11 as MXFP8 x MXFP8 (E4M3, one power-of-two scale per 32 values along K). The grouped code is templated on the format. The weights are converted once through BF16, 16 experts at a time, and kept (about 10.7 GB for the down experts of this model); each activation row is quantized by one warp. K must be a multiple of 256.
+- Other models: [Bolt on Spark](RECIPES.html#bolt-prefill-on-dgx-spark) gained 3.62% at 8K in llama-bench and 4.48% in four-client cold prefill (5/5 each). In five Dell 8k pairs, Bolt changed by +9.62% and Inkling by -0.01%. Inkling has Q8_0 expert weights in four blocks and NVFP4 in the other 20. Nemotron uses IQ2_XXS expert weights. Only eligible operations with separate input rows for each expert slot can use grouped MXFP8. Muse has no routed experts. · [Five Dell rounds](RECIPES.html#hyperflare-on-the-dell-rtx-pro-6000) of four-client cold prefill measured Inkling +0.10% (3/5), Muse +0.08% (3/5), Bolt +7.64% (5/5).
+- Short prompts: the MXFP8 and NVFP4 expert paths share the 32-row cutoff. All three batches on each of the [11 profiled AgentPerf turns](RECIPES.html#short-prompt-profile-on-dgx-spark) used the ungrouped path. The MXFP8 path can change precision, so a lower cutoff needs a separate accuracy check.
+- Caveat: [Forward and reverse Spark passes](RECIPES.html#separating-grouped-mxfp8-from-the-weighted-reduction). Grouping alone gained 0.30% and 0.49% in standalone 8k prefill. The original profile measured 1.68 ms per layer for the matrix product and another 1.33 ms to put its outputs back in token order. A separate direct conversion trial on the corrected patch 34 stack measured +2.01% at 8K on Spark. Standalone pairs · Cold 8K +1.89% (confirmed). On Spark, a separate scale correction fixed four errors on tiny inputs. WikiText scores matched at microbatch sizes 512 and 2,048. Prefill check.
+- Test: `test-backend-ops -o MUL_MAT_ID_BLOCK_SCALES`, Q8_0 and Q6_K weights with a power-of-two magnitude per block and distinct experts per token. With the env set, a weight scale code off by one fails all 4 cases (NMSE 0.25).
+- Hardware scope: Blackwell (SM120/SM121), built with `GGML_CUDA_NVFP4_GROUPED=ON`. Correctness and KLD were also checked on an RTX PRO 6000 (sm_120, built for `120a-real`; mean KLD 0.0761 with sections 15 to 17); performance only on GB10.
+
+## 17. MoE weighted reduction fused into the grouped GEMM
+
+- Commit: `ggml-cuda : grouped MXFP8 GEMM for the other expert weight types (opt-in)` (Clawma), one commit with section 16: the grouped GEMM alone did not help.
+- Status: deployed in clawma-0.3 for grouped operations that match the reduction and pass the memory checks.
+- Caveat: [Forward and reverse Spark passes](RECIPES.html#separating-grouped-mxfp8-from-the-weighted-reduction). Over 16, cold prefill gained 4.55% and 4.83%. Grouping and reduction together gained 5.45% and 5.95% over 15. AgentPerf end to end changed direction.
+- Why: the grouped GEMM writes its rows in expert order. The epilogue scattered them to `[N, n_used, n_tokens]` (1.33 ms per down layer) and the weighted reduction read them back (0.73 ms), both bandwidth bound.
+- What it does: when a MUL_MAT_ID on the grouped path is followed by the weighted reduction (`experts * weights`, or `(experts * expert_scale) * weights`, summed over the slots), one kernel reads the GEMM rows through the inverse of the row assignment and writes the token sums (0.73 ms). The MUL_MAT_ID result is never written. The output may share memory with the expert ids, which are only read before the GEMM; without that, the memory range check rejected 29 of the 39 down layers.
+- Test: `MUL_MAT_ID_BLOCK_SCALES` with `reduce` 1 and 2. Doubling the sums without an expert scale and dropping the expert scale fails both (NMSE 0.25 and 185); `MOE_DOWN_SUM` (79) and `MOE_REDUCE` (8) pass with the grouped paths on.
+- Performance, NVFP4-HQ, sections 16 and 17 on top of 15:
+  - `llama-bench`, two interleaved rounds: 8k prefill 4,847 / 4,870 -> 5,177 / 5,180 tok/s (+6.6%), 4k 4,962 / 4,982 -> 5,349 / 5,313 (+7.2%), decode unchanged.
+  - Server, back to back: cold 8k prefill 3,913 -> 4,152 tok/s (+6.1%), 58% of HyperFlare 0.7.9; AgentPerf single end to end 83.3 -> 84.7 tok/s; SpeedBench C=1 108.2 -> 108.6 per user.
+  - nsys at 4,096 tokens: the down projection takes 1.68 ms (GEMM) + 0.73 ms (reduction) + 0.25 ms (activation quantize) per layer, against 3.3 ms (MMQ) + 0.73 ms before.
+- Accuracy: The original joint WikiText-2 test of 16 and 17 used 12 × 2,048 tokens against BF16. Mean KLD rose from 0.0755 to 0.0781, top-1 agreement fell from 89.47% to 89.13% and the perplexity ratio rose from 1.0014 to 1.0076.
+
+## 18. Loads of the fused MoE reduction in flight together
+
+- Commit: `ggml-cuda : load the expert rows of the fused MoE reduction together` (Clawma), kept on branch `rel03-with-kred` of the working tree, not in clawma-0.3.
+- Status: not carried. Deployed for a few hours on 2026-12-23, then dropped after the A/B below showed no end-to-end gain.
+- What it does: the reduction kernel of section 17 loads the GEMM rows of up to 8 slots before it sums them, instead of loading and adding one slot at a time. The sum keeps the same order, so the results do not change.
+- Test: `MUL_MAT_ID_BLOCK_SCALES`, `MOE_DOWN_SUM` and `MOE_REDUCE` pass. Zeroing the last slot's rows fails the 4 reduce cases with 8 slots (NMSE 0.08 to 0.16).
+- Performance, NVFP4-HQ with dense and grouped MXFP8:
+  - ncu on GB10: 0.96 -> 0.68 ms per call.
+  - `llama-bench`, two interleaved rounds: 4k prefill 5,313 / 5,320 -> 5,301 / 5,329 tok/s, 8k 5,176 / 5,172 -> 5,183 / 5,184 (within noise).
+  - Against the clawma-0.3 code with only this commit reverted, 4 interleaved rounds: 4k 5,503 (reverted) vs 5,499 tok/s (with it), 8k 5,352 vs 5,352. About 11 ms per 4,096-token ubatch was expected; it does not show.
+- Accuracy: unchanged (same summation order).
+
+## 19. Conv state fused with BF16 activations
+
+**0.3 configuration.** The AA Deployment Accuracy Battery on RTX PRO 6000 was green for the standard profile with HLE pending. Stage 0 scored 96 positions with mean KL 0.0371 after the BF16 repeat floor and 92.7% top-1 agreement. This result covers the combined recipe. Later builds have separate WikiText checks.
+
+- Commits: `tests : cover the BF16 conv state + ssm_conv + silu graph` and `ggml-cuda : fuse the conv state with BF16 activations` (Clawma).
+- Status: always on.
+- Why: the conv-state fusion (cast, concat, the transposing CONT of the rollback graph, the state store, `ssm_conv` and SILU in one kernel) required every tensor to be F32, so with `--act-type bf16` it never fired.
+- What it does: both graph builders fuse with BF16 activations, the plain one and the replay one that the server uses whenever MTP drafting is on. The fused result is bit-exact with the unfused graph.
+- Test: `test-backend-ops -o SSM_CONV_STATE` 50/50, including BF16 cases for both builders and 10 exact-store cases. Reading a wrong channel in the BF16 kernel, or skipping the BF16 rounding of the window, fails the BF16 cases.
+- Caveat: [Forward and reverse Spark passes](RECIPES.html#queue-wakeups-and-draft-acceptance). Against 17 after dropping 18, cold prefill gained 4.72% and 5.86%. AgentPerf end to end fell 1.39% forward and rose 4.37% in reverse.
+- Performance, NVFP4-HQ with dense and grouped MXFP8, against section 18:
+  - `llama-bench`, two interleaved rounds: 4k prefill 5,314 / 5,340 -> 5,509 / 5,494 tok/s, 8k 5,192 / 5,179 -> 5,345 / 5,346 (+3.0% to +3.7%).
+  - Server, back to back: cold 8k prefill 4,078 -> 4,359 tok/s (+6.9%), 61% of HyperFlare 0.7.9; SpeedBench C=1 107.2 -> 108.4 per user; AgentPerf single end to end 80.7 -> 84.9 (the baseline arm ran low; treat as noise).
+  - The server gains more than `llama-bench` because, with MTP on, it uses the replay builder, whose unfused form also ran a transposing CONT ([1](PATCHES.html#1-ragged-ubatches-for-gdn-hybrid-models)).
+- Accuracy: unchanged (bit-exact).

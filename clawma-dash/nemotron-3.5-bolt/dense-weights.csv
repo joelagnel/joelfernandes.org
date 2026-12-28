@@ -1,0 +1,11 @@
+tensor,gguf_type,ne0,ne1,count,elements
+ssm_in.weight,NVFP4,4096,18560,40,3040870400
+ssm_out.weight,NVFP4,8192,4096,40,1342177280
+ffn_latent_down.weight,Q8_0,4096,1024,40,167772160
+ffn_latent_up.weight,Q8_0,1024,4096,40,167772160
+ffn_up_shexp.weight,IQ2_XXS,4096,5376,40,880803840
+ffn_down_shexp.weight,IQ2_XXS,5376,4096,40,880803840
+attn_output.weight,Q8_0,4096,4096,8,134217728
+attn_q.weight,Q8_0,4096,4096,8,134217728
+attn_k.weight,Q8_0,4096,256,8,8388608
+attn_v.weight,Q8_0,4096,256,8,8388608

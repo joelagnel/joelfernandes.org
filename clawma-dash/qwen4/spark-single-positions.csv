@@ -1,0 +1,71 @@
+benchmark,run,position,proposed,accepted
+SpeedBench C1,1,1,4738,3758
+SpeedBench C1,1,2,4733,2871
+SpeedBench C1,1,3,4618,2105
+SpeedBench C1,1,4,4537,1628
+SpeedBench C1,1,5,3078,1056
+SpeedBench C1,1,6,2888,838
+SpeedBench C1,1,7,2378,622
+AgentPerf,1,1,9782,7207
+AgentPerf,1,2,9643,5054
+AgentPerf,1,3,8711,3336
+AgentPerf,1,4,8133,2281
+AgentPerf,1,5,4803,1265
+AgentPerf,1,6,3669,888
+AgentPerf,1,7,3156,659
+SpeedBench C1,2,1,3942,3176
+SpeedBench C1,2,2,3939,2460
+SpeedBench C1,2,3,3936,1952
+SpeedBench C1,2,4,3913,1523
+SpeedBench C1,2,5,2977,1081
+SpeedBench C1,2,6,2867,878
+SpeedBench C1,2,7,2381,641
+AgentPerf,2,1,9231,6696
+AgentPerf,2,2,9081,4748
+AgentPerf,2,3,8483,3427
+AgentPerf,2,4,7532,2339
+AgentPerf,2,5,5252,1621
+AgentPerf,2,6,4626,1339
+AgentPerf,2,7,4206,1102
+SpeedBench C1,3,1,3920,3155
+SpeedBench C1,3,2,3917,2425
+SpeedBench C1,3,3,3912,1850
+SpeedBench C1,3,4,3882,1389
+SpeedBench C1,3,5,2469,842
+SpeedBench C1,3,6,2197,673
+SpeedBench C1,3,7,1862,504
+AgentPerf,3,1,10116,7692
+AgentPerf,3,2,9970,5245
+AgentPerf,3,3,8939,3182
+AgentPerf,3,4,6920,1795
+AgentPerf,3,5,4208,1043
+AgentPerf,3,6,3641,793
+AgentPerf,3,7,2846,615
+SpeedBench C1,4,1,4203,3309
+SpeedBench C1,4,2,4201,2517
+SpeedBench C1,4,3,3930,1819
+SpeedBench C1,4,4,3722,1394
+SpeedBench C1,4,5,2714,978
+SpeedBench C1,4,6,2546,780
+SpeedBench C1,4,7,2165,578
+AgentPerf,4,1,10284,7273
+AgentPerf,4,2,10132,4918
+AgentPerf,4,3,9300,3239
+AgentPerf,4,4,8210,2018
+AgentPerf,4,5,5587,1238
+AgentPerf,4,6,4648,927
+AgentPerf,4,7,4071,667
+SpeedBench C1,5,1,4260,3389
+SpeedBench C1,5,2,4254,2559
+SpeedBench C1,5,3,4142,1875
+SpeedBench C1,5,4,3865,1365
+SpeedBench C1,5,5,2659,894
+SpeedBench C1,5,6,2278,673
+SpeedBench C1,5,7,1779,459
+AgentPerf,5,1,9530,7075
+AgentPerf,5,2,9394,4962
+AgentPerf,5,3,8721,3286
+AgentPerf,5,4,7341,2132
+AgentPerf,5,5,4598,1374
+AgentPerf,5,6,3951,1104
+AgentPerf,5,7,3577,941
